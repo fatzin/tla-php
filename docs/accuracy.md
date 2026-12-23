@@ -51,12 +51,16 @@ applications were asked the same things on PHP with MySQL 8.4 and here. Status, 
 | --- | --- | --- | --- |
 | Laravel 13.48.0, with Sanctum | 47 | 86 | all |
 | Symfony 8.2.2, with API Platform 5.1.0 and Doctrine ORM 3.8.0 | 57 | 88 | all |
-| Slim 4.16.3, CodeIgniter 4.7.7, CakePHP 5.4.6, laminas-mvc 3.8.0, Mezzio 3.29.0, Yii 2.0.56, Yii 3 | 5 each | 14 each | all |
-| Pages without a framework: sessions, `mysqli`, forms, files | 14 | 35 | all |
+| Slim 4.16.3, CodeIgniter 4.7.7, CakePHP 5.4.6, laminas-mvc 3.8.0, Mezzio 3.29.0, Yii 2.0.56, Yii 3 | 15 each | 55 or 56 each | all |
+| Pages without a framework: sessions, `mysqli`, PDO, forms, files | 23 | 76 | all |
+
+The seven smaller frameworks have the same shop, each written as that framework wants it: rules of forms, an address that is there already, login with a session, messages that are shown once, CSRF tokens,
+orders with nested transactions, pages of orders with their lines, versions of rows, orders that are deleted but stay, a cache in a file, error pages and a command. `tests/Php/FrameworkAppsTest.php` also looks
+for races in them, two to four in each, which have to be found, and at the correct version of each, which has to end in "No error found". They were only compared with MySQL.
 
 `tests/Php/RoutesTest.php` starts from nothing in each of them: `tla routes` has to list the route with a known race, and `tla new` to write a scenario that finds it.
 
-These applications were written for this purpose and are small, those of the seven other frameworks above all. An application of yours uses more of its framework, and may meet something that is not
+These applications were written for this purpose and are small. An application of yours uses more of its framework, and may meet something that is not
 modelled: that is a message with a file and a line, and not a wrong answer. Requests at the same time were not compared with a running server in this form.
 
 ## PHP itself
