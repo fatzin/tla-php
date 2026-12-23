@@ -24,14 +24,17 @@ trait AsksPages
         if (is_file($this->file)) {
             unlink($this->file);
         }
+        // The states of a search and the code of an application refer to each other, and there are many of them in one process.
+        gc_collect_cycles();
+        gc_mem_caches();
     }
 
     /** @param list<string> $tables */
     private function checkAnswers(string $app, string $cases, string $answers, string $name, array $tables): void
     {
-        $case = (require "{$cases}/cases.php")[$name];
+        $case = PlainAnswers::readCases($cases, basename(dirname($answers)))[$name];
         $rows = var_export(require "{$cases}/rows.php", true);
-        $known = json_decode((string) file_get_contents($answers), true, 512, JSON_THROW_ON_ERROR)[$name];
+        $known = PlainAnswers::read($answers)[$name];
         $schema = realpath("{$cases}/schema.sql");
         $list = var_export($tables, true);
         $text = $this->runScenario($app, <<<PHP

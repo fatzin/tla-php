@@ -6,6 +6,7 @@ namespace TlaPhp\Tests\Php;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use TlaPhp\Scripts\PlainAnswers;
 
 require_once __DIR__ . '/AsksPages.php';
 
@@ -29,7 +30,7 @@ final class PlainAppTest extends TestCase
     #[DataProvider('provideCases')]
     public function testAnswersAsPhpDoes(string $name): void
     {
-        $this->checkAnswers(self::APP, self::APP, self::APP . '/answers.json', $name, ['users', 'products', 'coupons', 'redemptions']);
+        $this->checkAnswers(self::APP, self::APP, self::APP . '/answers.json', $name, PlainAnswers::PLAIN_TABLES);
     }
 
     /** Two requests with one coupon: both read it before either writes. */

@@ -683,7 +683,7 @@ final class Program
     {
         if (stripos($name, 'mysqli_') === 0) {
             $this->useStubs('mysqli.php');
-        } elseif (preg_match('/^(header|session_|http_response|setcookie|setrawcookie|fastcgi_|curl_(?!version)|mail$|opendir$|readdir$|rewinddir$|closedir$)/i', $name) === 1) {
+        } elseif (preg_match('/^(header|session_|filter_(input|has_var)|http_response|setcookie|setrawcookie|fastcgi_|curl_(?!version)|mail$|opendir$|readdir$|rewinddir$|closedir$)/i', $name) === 1) {
             $this->useStubs('web.php');
         } elseif (preg_match('/^(locale_(get|set)|numfmt_|datefmt_|msgfmt_|transliterator_|intl_)/i', $name) === 1) {
             $this->useStubs('intl.php');

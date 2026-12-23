@@ -25,7 +25,7 @@ abstract class Page
 
     public static function clear(): void
     {
-        [self::$status, self::$headers, self::$name, self::$id, self::$isStarted, self::$isStrict, self::$handler, self::$token, self::$before] = [200, [], 'PHPSESSID', '', false, false, null, null, null];
+        [self::$status, self::$headers, self::$name, self::$id, self::$isStarted, self::$isStrict, self::$handler, self::$token, self::$before, self::$limiter, self::$minutes, self::$sent] = [200, [], 'PHPSESSID', '', false, false, null, null, null, 'nocache', 180, []];
         self::$cookie = ['lifetime' => 0, 'path' => '/', 'domain' => '', 'secure' => false, 'partitioned' => false, 'httponly' => false, 'samesite' => ''];
     }
     public static function header(string $header, bool $isReplaced, int $status): void
@@ -61,6 +61,15 @@ abstract class Page
         $text .= ($options['secure'] ?? false ? '; secure' : '') . ($options['partitioned'] ?? false ? '; Partitioned' : '') . ($options['httponly'] ?? false ? '; HttpOnly' : '') . (($options['samesite'] ?? '') === '' ? '' : "; SameSite={$options['samesite']}");
         self::$headers[] = ['Set-Cookie', $text];
     }
+    /** @var array<int, array<int|string, mixed>> what the request came with, whatever the program does to $_GET and the others, for filter_input() */
+    public static array $sent = [];
+    public static function sent(string $function, int $type): array
+    {
+        if (!in_array($type, [INPUT_GET, INPUT_POST, INPUT_COOKIE, INPUT_ENV, INPUT_SERVER], true)) {
+            throw new \ValueError("{$function}(): Argument #1 (\$" . ($function === 'filter_has_var' ? 'input_type' : 'type') . ') must be an INPUT_* constant');
+        }
+        return self::$sent[$type] ?? \TlaPhp\unsupported("What {$function}() finds for this type is not modelled here");
+    }
     public static function atHeaders(?\Closure $callback): void { self::$before = $callback; }
     public static function send(): void
     {
@@ -88,7 +97,9 @@ abstract class Page
         if (self::$known !== null && !isset($_COOKIE[self::$name])) {
             self::logIn();
         }
-        self::$id = self::$id !== '' ? self::$id : (string) ($_COOKIE[self::$name] ?? '');
+        // An identifier that did not come from the cookie is told to the browser, and never one that did, however long the cookie lives.
+        $isFromCookie = self::$id === '';
+        self::$id = $isFromCookie ? (string) ($_COOKIE[self::$name] ?? '') : self::$id;
         $isNew = preg_match('/^[-,a-zA-Z0-9]{1,256}$/', self::$id) !== 1;
         self::$id = $isNew ? self::newId() : self::$id;
         self::open();
@@ -98,12 +109,10 @@ abstract class Page
             $isNew = true;
             self::open();
         }
-        if ($isNew || self::$cookie['lifetime'] > 0 || !isset($_COOKIE[self::$name])) {
+        if ($isNew || !$isFromCookie) {
             self::sendCookie();
         }
-        foreach ([['Expires', 'Thu, 19 Nov 1981 08:52:00 GMT'], ['Cache-Control', 'no-store, no-cache, must-revalidate'], ['Pragma', 'no-cache']] as [$name, $value]) {
-            self::header("{$name}: {$value}", true, 0);
-        }
+        self::limitCache();
         self::$isStarted = true;
         self::reload();
         if ($options['read_and_close'] ?? false) {
@@ -111,6 +120,25 @@ abstract class Page
             self::close();
         }
         return true;
+    }
+    public static string $limiter = 'nocache';
+    public static int $minutes = 180;
+    /** What the browser and proxies may keep of a page with a session. */
+    private static function limitCache(): void
+    {
+        $past = 'Expires: Thu, 19 Nov 1981 08:52:00 GMT';
+        $seconds = self::$minutes * 60;
+        $changed = is_file($_SERVER['SCRIPT_FILENAME'] ?? '') ? ['Last-Modified: ' . gmdate('D, d M Y H:i:s', filemtime($_SERVER['SCRIPT_FILENAME'])) . ' GMT'] : [];
+        $headers = match (self::$limiter) {
+            'nocache' => [$past, 'Cache-Control: no-store, no-cache, must-revalidate', 'Pragma: no-cache'],
+            'private' => [$past, "Cache-Control: private, max-age={$seconds}", ...$changed],
+            'private_no_expire' => ["Cache-Control: private, max-age={$seconds}", ...$changed],
+            'public' => ['Expires: ' . gmdate('D, d M Y H:i:s', time() + $seconds) . ' GMT', "Cache-Control: public, max-age={$seconds}", ...$changed],
+            default => [],
+        };
+        foreach ($headers as $header) {
+            self::header($header, true, 0);
+        }
     }
     /** Leaves the session as a login before this request did. */
     private static function logIn(): void
@@ -235,6 +263,8 @@ abstract class Page
         match ($name) {
             'name' => self::$name = (string) $value,
             'use_strict_mode' => self::$isStrict = (bool) $value,
+            'cache_limiter' => self::$limiter = (string) $value,
+            'cache_expire' => self::$minutes = (int) $value,
             'cookie_lifetime', 'cookie_path', 'cookie_domain', 'cookie_secure', 'cookie_httponly', 'cookie_samesite' => self::$cookie[substr($name, 7)] = $value,
             default => null,
         };
@@ -273,6 +303,24 @@ function setrawcookie(string $name, $value = '', $expires_or_options = 0, $path 
 }
 function fastcgi_finish_request(): bool { \TlaPhp\note('fastcgi_finish_request() sends the answer before the rest is done; here the answer counts as sent at the end'); return true; }
 
+function filter_has_var(int $input_type, string $var_name): bool { return isset(Page::sent('filter_has_var', $input_type)[$var_name]); }
+function filter_input(int $type, string $var_name, int $filter = FILTER_DEFAULT, array|int $options = 0): mixed
+{
+    $sent = Page::sent('filter_input', $type);
+    if (!array_key_exists($var_name, $sent)) {
+        if (is_array($options) && is_array($options['options'] ?? null) && array_key_exists('default', $options['options'])) {
+            return $options['options']['default'];
+        }
+        return ((is_array($options) ? $options['flags'] ?? 0 : $options) & FILTER_NULL_ON_FAILURE) !== 0 ? false : null;
+    }
+    return filter_var($sent[$var_name], $filter, $options);
+}
+function filter_input_array(int $type, array|int $options = FILTER_DEFAULT, bool $add_empty = true): array|false|null
+{
+    $sent = Page::sent('filter_input_array', $type);
+    return $sent === [] ? null : filter_var_array($sent, $options, $add_empty);
+}
+
 function session_start(array $options = []): bool { return Page::start($options); }
 function session_status(): int { return Page::$isStarted ? PHP_SESSION_ACTIVE : PHP_SESSION_NONE; }
 function session_id(?string $id = null): string|false { $before = Page::$id; $id === null ? null : Page::$id = $id; return $before; }
@@ -288,8 +336,8 @@ function session_encode(): string|false { return Page::$isStarted ? Page::encode
 function session_decode(string $data): bool { $_SESSION = Page::decode($data) + $_SESSION; return true; }
 function session_gc(): int|false { return 0; }
 function session_register_shutdown(): void {}
-function session_cache_limiter(?string $value = null): string|false { return 'nocache'; }
-function session_cache_expire(?int $value = null): int|false { return 180; }
+function session_cache_limiter(?string $value = null): string|false { $before = Page::$limiter; $value === null ? null : Page::$limiter = $value; return $before; }
+function session_cache_expire(?int $value = null): int|false { $before = Page::$minutes; $value === null ? null : Page::$minutes = $value; return $before; }
 function session_save_path(?string $path = null): string|false { return ''; }
 function session_module_name(?string $module = null): string|false { return 'files'; }
 function session_get_cookie_params(): array { return Page::$cookie; }

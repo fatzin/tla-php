@@ -1224,7 +1224,7 @@ class PDO
             }
             return $result;
         }
-        if ($this->configure_($sql)) {
+        if ($this->configure_($sql) || $this->transact_($sql)) {
             return 0;
         }
         if (\TlaPhp\is_ddl($sql)) {
@@ -1292,19 +1292,42 @@ class PDO
         return true;
     }
 
+    /** A transaction that is begun or ended as text is the one of beginTransaction(): the driver asks the server whether there is one. False for another statement. */
+    private function transact_(string $sql): bool
+    {
+        if (preg_match('/^\s*(begin|start\s+transaction|commit|rollback)(?:\s+(?:work|transaction))?\s*;?\s*$/i', $sql, $match) !== 1) {
+            return false;
+        }
+        $word = strtolower($match[1]);
+        if ($word === 'commit' || $word === 'rollback') {
+            // Without a transaction there is nothing to do, and that is no error.
+            $this->isOpen ? ($word === 'commit' ? $this->commit() : $this->rollBack()) : null;
+        } elseif (!$this->isOpen || $this->driver !== 'pgsql') {
+            // MySQL commits the one that is open, and PostgreSQL only warns and goes on with it.
+            $this->isOpen ? $this->commit() : null;
+            $this->beginTransaction();
+        }
+        return true;
+    }
+
     /** The savepoints that are open, the last one first. */
     private array $points = [];
 
     private function savePoint_(string $operation, string $name): void
     {
         if ($operation === 'savepoint') {
+            if (!$this->isOpen) {
+                // For MySQL it is over with its own statement.
+                $this->driver === 'pgsql' ? throw self::fail_('25P01', 7, 'No active sql transaction', 'ERROR:  SAVEPOINT can only be used in transaction blocks') : null;
+                return;
+            }
             array_unshift($this->points, $name);
             $this->do_('savepoint');
             return;
         }
         $at = array_search($name, $this->points, true);
         if (!$this->isOpen || $at === false) {
-            throw $this->driver === 'pgsql' ? new PDOException("SQLSTATE[3B001]: Invalid savepoint specification: 7 ERROR:  savepoint \"{$name}\" does not exist") : new PDOException("SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT {$name} does not exist");
+            throw $this->driver === 'pgsql' ? self::fail_('3B001', 7, 'Invalid savepoint specification', "ERROR:  savepoint \"{$name}\" does not exist") : self::fail_('42000', 1305, 'Syntax error or access violation', "SAVEPOINT {$name} does not exist");
         }
         for (; $at > 0; $at--) {
             array_shift($this->points);
@@ -1317,6 +1340,14 @@ class PDO
             // It stays, and one can go back to it again.
             $this->do_('savepoint');
         }
+    }
+
+    private static function fail_(string $state, int $number, string $kind, string $text): PDOException
+    {
+        $exception = new PDOException("SQLSTATE[{$state}]: {$kind}: {$number} {$text}", 0);
+        \TlaPhp\write_property($exception, 'code', $state);
+        $exception->errorInfo = [$state, $number, $text];
+        return $exception;
     }
 
     private function do_(string $operation, mixed ...$arguments): mixed

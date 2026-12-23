@@ -49,7 +49,7 @@ foreach ($names as $name) {
     $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator("{$apps}/frameworks/{$name}", \FilesystemIterator::SKIP_DOTS));
     foreach ($files as $file) {
         $path = "{$app}/" . substr($file->getPathname(), strlen("{$apps}/frameworks/{$name}/"));
-        if (basename($path) !== 'answers.json') {
+        if (!in_array($path, ["{$app}/answers.json", "{$app}/cases.php"], true)) {
             @mkdir(dirname($path), 0o777, true);
             copy($file->getPathname(), $path);
         }

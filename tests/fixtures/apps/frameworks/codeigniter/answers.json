@@ -1,242 +1,212 @@
 {
+    "start": {
+        "products": [
+            {"id":"1","name":"tea","price":"2.50","stock":"3"},
+            {"id":"2","name":"last cup","price":"1010.00","stock":"1"}
+        ],
+        "sales": [],
+        "users": [
+            {"id":"1","email":"ana@example.test","name":"Ana","password":"$2y$04$HASH","created_at":null},
+            {"id":"2","email":"ben@example.test","name":"Ben","password":"$2y$04$HASH","created_at":null}
+        ],
+        "orders": [
+            {"id":"1","user_id":"1","state":"open","total":"5.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"2","user_id":"2","state":"paid","total":"1010.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"3","user_id":"1","state":"open","total":"2.50","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null}
+        ],
+        "order_lines": [
+            {"id":"1","order_id":"1","product_id":"1","amount":"2","price":"2.50"},
+            {"id":"2","order_id":"2","product_id":"2","amount":"1","price":"1010.00"},
+            {"id":"3","order_id":"3","product_id":"1","amount":"1","price":"2.50"}
+        ]
+    },
     "list": {
         "answers": [
-            [
-                200,
-                "[{\"id\":\"2\",\"name\":\"last cup\",\"price\":\"1010.00\",\"stock\":\"1\"},{\"id\":\"1\",\"name\":\"tea\",\"price\":\"2.50\",\"stock\":\"3\"}]",
-                {
-                    "cache-control": "no-store, max-age=0, no-cache",
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ]
-        ],
-        "rows": {
-            "products": [
-                {
-                    "id": "1",
-                    "name": "tea",
-                    "price": "2.50",
-                    "stock": "3"
-                },
-                {
-                    "id": "2",
-                    "name": "last cup",
-                    "price": "1010.00",
-                    "stock": "1"
-                }
-            ],
-            "sales": []
-        }
+            [200,"[{\"id\":\"2\",\"name\":\"last cup\",\"price\":\"1010.00\",\"stock\":\"1\"},{\"id\":\"1\",\"name\":\"tea\",\"price\":\"2.50\",\"stock\":\"3\"}]",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}]
+        ]
     },
     "show": {
         "answers": [
-            [
-                200,
-                "{\"id\":\"2\",\"name\":\"last cup\",\"price\":\"1010.00\",\"stock\":\"1\"}",
-                {
-                    "cache-control": "no-store, max-age=0, no-cache",
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ],
-            [
-                404,
-                "{\"status\":404,\"error\":404,\"messages\":{\"error\":\"No such product\"}}",
-                {
-                    "cache-control": "no-store, max-age=0, no-cache",
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ],
-            [
-                404,
-                "\"\"",
-                {
-                    "cache-control": "no-store, max-age=0, no-cache",
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ]
-        ],
-        "rows": {
-            "products": [
-                {
-                    "id": "1",
-                    "name": "tea",
-                    "price": "2.50",
-                    "stock": "3"
-                },
-                {
-                    "id": "2",
-                    "name": "last cup",
-                    "price": "1010.00",
-                    "stock": "1"
-                }
-            ],
-            "sales": []
-        }
+            [200,"{\"id\":\"2\",\"name\":\"last cup\",\"price\":\"1010.00\",\"stock\":\"1\"}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [404,"{\"status\":404,\"error\":404,\"messages\":{\"error\":\"No such product\"}}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [404,"\"\"",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}]
+        ]
     },
     "add": {
         "answers": [
-            [
-                201,
-                "{\"id\":\"3\",\"name\":\"milk \\\"whole\\\"\",\"price\":\"1.20\",\"stock\":\"4\"}",
-                {
-                    "cache-control": "no-store, max-age=0, no-cache",
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ],
-            [
-                400,
-                "{\"status\":400,\"error\":400,\"messages\":{\"name\":\"The name field must contain a unique value.\"}}",
-                {
-                    "cache-control": "no-store, max-age=0, no-cache",
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ],
-            [
-                400,
-                "{\"status\":400,\"error\":400,\"messages\":{\"name\":\"The name field is required.\"}}",
-                {
-                    "cache-control": "no-store, max-age=0, no-cache",
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ],
-            [
-                200,
-                "[{\"id\":\"2\",\"name\":\"last cup\",\"price\":\"1010.00\",\"stock\":\"1\"},{\"id\":\"3\",\"name\":\"milk \\\"whole\\\"\",\"price\":\"1.20\",\"stock\":\"4\"},{\"id\":\"1\",\"name\":\"tea\",\"price\":\"2.50\",\"stock\":\"3\"}]",
-                {
-                    "cache-control": "no-store, max-age=0, no-cache",
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ]
+            [201,"{\"id\":\"3\",\"name\":\"milk \\\"whole\\\"\",\"price\":\"1.20\",\"stock\":\"4\"}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [400,"{\"status\":400,\"error\":400,\"messages\":{\"name\":\"The name field must contain a unique value.\"}}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [400,"{\"status\":400,\"error\":400,\"messages\":{\"name\":\"The name field is required.\"}}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [200,"[{\"id\":\"2\",\"name\":\"last cup\",\"price\":\"1010.00\",\"stock\":\"1\"},{\"id\":\"3\",\"name\":\"milk \\\"whole\\\"\",\"price\":\"1.20\",\"stock\":\"4\"},{\"id\":\"1\",\"name\":\"tea\",\"price\":\"2.50\",\"stock\":\"3\"}]",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}]
         ],
-        "rows": {
-            "products": [
-                {
-                    "id": "1",
-                    "name": "tea",
-                    "price": "2.50",
-                    "stock": "3"
-                },
-                {
-                    "id": "2",
-                    "name": "last cup",
-                    "price": "1010.00",
-                    "stock": "1"
-                },
-                {
-                    "id": "3",
-                    "name": "milk \"whole\"",
-                    "price": "1.20",
-                    "stock": "4"
-                }
-            ],
-            "sales": []
-        }
+        "products": [
+            {"id":"1","name":"tea","price":"2.50","stock":"3"},
+            {"id":"2","name":"last cup","price":"1010.00","stock":"1"},
+            {"id":"3","name":"milk \"whole\"","price":"1.20","stock":"4"}
+        ]
     },
     "take": {
         "answers": [
-            [
-                200,
-                "{\"left\":0}",
-                {
-                    "cache-control": "no-store, max-age=0, no-cache",
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ],
-            [
-                409,
-                "{\"status\":409,\"error\":409,\"messages\":{\"error\":\"Sold out\"}}",
-                {
-                    "cache-control": "no-store, max-age=0, no-cache",
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ],
-            [
-                404,
-                "{\"status\":404,\"error\":404,\"messages\":{\"error\":\"No such product\"}}",
-                {
-                    "cache-control": "no-store, max-age=0, no-cache",
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ]
+            [200,"{\"left\":0}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [409,"{\"status\":409,\"error\":409,\"messages\":{\"error\":\"Sold out\"}}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [404,"{\"status\":404,\"error\":404,\"messages\":{\"error\":\"No such product\"}}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}]
         ],
-        "rows": {
-            "products": [
-                {
-                    "id": "1",
-                    "name": "tea",
-                    "price": "2.50",
-                    "stock": "3"
-                },
-                {
-                    "id": "2",
-                    "name": "last cup",
-                    "price": "1010.00",
-                    "stock": "0"
-                }
-            ],
-            "sales": [
-                {
-                    "id": "1",
-                    "product_id": "2",
-                    "sold_at": "TIME"
-                }
-            ]
-        }
+        "products": [
+            {"id":"1","name":"tea","price":"2.50","stock":"3"},
+            {"id":"2","name":"last cup","price":"1010.00","stock":"0"}
+        ],
+        "sales": [
+            {"id":"1","product_id":"2","sold_at":"TIME"}
+        ]
     },
     "take_safely": {
         "answers": [
-            [
-                200,
-                "{\"left\":\"0\"}",
-                {
-                    "cache-control": "no-store, max-age=0, no-cache",
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ],
-            [
-                409,
-                "{\"status\":409,\"error\":409,\"messages\":{\"error\":\"Sold out\"}}",
-                {
-                    "cache-control": "no-store, max-age=0, no-cache",
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ],
-            [
-                200,
-                "{\"left\":\"2\"}",
-                {
-                    "cache-control": "no-store, max-age=0, no-cache",
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ]
+            [200,"{\"left\":\"0\"}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [409,"{\"status\":409,\"error\":409,\"messages\":{\"error\":\"Sold out\"}}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [200,"{\"left\":\"2\"}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}]
         ],
-        "rows": {
-            "products": [
-                {
-                    "id": "1",
-                    "name": "tea",
-                    "price": "2.50",
-                    "stock": "2"
-                },
-                {
-                    "id": "2",
-                    "name": "last cup",
-                    "price": "1010.00",
-                    "stock": "0"
-                }
-            ],
-            "sales": [
-                {
-                    "id": "1",
-                    "product_id": "2",
-                    "sold_at": null
-                },
-                {
-                    "id": "2",
-                    "product_id": "1",
-                    "sold_at": null
-                }
-            ]
-        }
+        "products": [
+            {"id":"1","name":"tea","price":"2.50","stock":"2"},
+            {"id":"2","name":"last cup","price":"1010.00","stock":"0"}
+        ],
+        "sales": [
+            {"id":"1","product_id":"2","sold_at":null},
+            {"id":"2","product_id":"1","sold_at":null}
+        ]
+    },
+    "register": {
+        "answers": [
+            [201,"{\"id\":3,\"email\":\"eve@example.test\",\"name\":\"Eve\"}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [400,"{\"status\":400,\"error\":400,\"messages\":{\"email\":\"The email field must contain a unique value.\"}}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [400,"{\"status\":400,\"error\":400,\"messages\":{\"name\":\"The name field is required.\",\"email\":\"The email field must contain a valid email address.\",\"password\":\"The password field must be at least 8 characters in length.\"}}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}]
+        ],
+        "users": [
+            {"id":"1","email":"ana@example.test","name":"Ana","password":"$2y$04$HASH","created_at":null},
+            {"id":"2","email":"ben@example.test","name":"Ben","password":"$2y$04$HASH","created_at":null},
+            {"id":"3","email":"eve@example.test","name":"Eve","password":"$2y$04$HASH","created_at":"TIME"}
+        ]
+    },
+    "login": {
+        "answers": [
+            [302,"",{"cache-control":"no-store, max-age=0, no-cache","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","location":"http://localhost:8080/index.php/login","pragma":"no-cache","set-cookie":"ci_session=ID; path=/; HttpOnly; SameSite=Lax"}],
+            [200,"<h1>Log in</h1>\n<p class=\"error\">Log in first</p>\n<form action=\"http://localhost:8080/index.php/login\" method=\"post\" accept-charset=\"utf-8\">\n<input type=\"hidden\" name=\"csrf_test_name\" value=\"TOKEN\"><input name=\"email\" value=\"\">\n<input name=\"password\" type=\"password\">\n<button>Log in</button>\n</form>",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","pragma":"no-cache","set-cookie":"csrf_cookie_name=ID; path=/; HttpOnly; SameSite=Lax"}],
+            [303,"",{"cache-control":"no-store, max-age=0, no-cache","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","location":"http://localhost:8080/index.php/login","pragma":"no-cache"}],
+            [200,"<h1>Log in</h1>\n<p class=\"error\">Nobody has this address and password</p>\n<form action=\"http://localhost:8080/index.php/login\" method=\"post\" accept-charset=\"utf-8\">\n<input type=\"hidden\" name=\"csrf_test_name\" value=\"TOKEN\"><input name=\"email\" value=\"ana&#x40;example.test\">\n<input name=\"password\" type=\"password\">\n<button>Log in</button>\n</form>",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","pragma":"no-cache"}],
+            [303,"",{"cache-control":"no-store, max-age=0, no-cache","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","location":"http://localhost:8080/index.php/account","pragma":"no-cache","set-cookie":"ci_session=ID; path=/; HttpOnly; SameSite=Lax"}],
+            [200,"<h1>Ana</h1>\n<p class=\"message\">Welcome, Ana</p>\n<form action=\"http://localhost:8080/index.php/logout\" method=\"post\" accept-charset=\"utf-8\">\n<input type=\"hidden\" name=\"csrf_test_name\" value=\"TOKEN\"><button>Log out</button>\n</form>",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","pragma":"no-cache","referrer-policy":"same-origin","x-content-type-options":"nosniff","x-download-options":"noopen","x-frame-options":"SAMEORIGIN","x-permitted-cross-domain-policies":"none"}],
+            [200,"<h1>Ana</h1>\n<form action=\"http://localhost:8080/index.php/logout\" method=\"post\" accept-charset=\"utf-8\">\n<input type=\"hidden\" name=\"csrf_test_name\" value=\"TOKEN\"><button>Log out</button>\n</form>",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","pragma":"no-cache","referrer-policy":"same-origin","x-content-type-options":"nosniff","x-download-options":"noopen","x-frame-options":"SAMEORIGIN","x-permitted-cross-domain-policies":"none"}],
+            [303,"",{"cache-control":"no-store, max-age=0, no-cache","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","location":"http://localhost:8080/index.php/login","pragma":"no-cache","set-cookie":"ci_session=deleted; path=/; HttpOnly; SameSite=Lax"}],
+            [302,"",{"cache-control":"no-store, max-age=0, no-cache","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","location":"http://localhost:8080/index.php/login","pragma":"no-cache","set-cookie":"ci_session=ID; path=/; HttpOnly; SameSite=Lax"}]
+        ]
+    },
+    "login_forged": {
+        "answers": [
+            [303,"",{"cache-control":"no-store, max-age=0, no-cache","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","location":"http://localhost:8080/index.php/login","pragma":"no-cache"}],
+            [302,"",{"cache-control":"no-store, max-age=0, no-cache","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","location":"http://localhost:8080/index.php/login","pragma":"no-cache"}]
+        ]
+    },
+    "order": {
+        "answers": [
+            [201,"{\"id\":\"4\",\"state\":\"open\",\"total\":1015,\"version\":\"1\",\"lines\":[{\"product\":\"tea\",\"amount\":2},{\"product\":\"last cup\",\"amount\":1}]}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [409,"{\"status\":409,\"error\":409,\"messages\":{\"error\":\"Product 2 is sold out\"}}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [400,"{\"status\":400,\"error\":400,\"messages\":{\"user_id\":\"The user_id field must only contain digits and must be greater than zero.\",\"lines.0.amount\":\"The lines.*.amount field must only contain digits and must be greater than zero.\"}}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [500,"\"\"",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [200,"[{\"id\":\"2\",\"name\":\"last cup\",\"price\":\"1010.00\",\"stock\":\"0\"},{\"id\":\"1\",\"name\":\"tea\",\"price\":\"2.50\",\"stock\":\"1\"}]",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}]
+        ],
+        "products": [
+            {"id":"1","name":"tea","price":"2.50","stock":"1"},
+            {"id":"2","name":"last cup","price":"1010.00","stock":"0"}
+        ],
+        "orders": [
+            {"id":"1","user_id":"1","state":"open","total":"5.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"2","user_id":"2","state":"paid","total":"1010.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"3","user_id":"1","state":"open","total":"2.50","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"4","user_id":"1","state":"open","total":"1015.00","version":"1","created_at":"TIME","updated_at":"TIME","deleted_at":null}
+        ],
+        "order_lines": [
+            {"id":"1","order_id":"1","product_id":"1","amount":"2","price":"2.50"},
+            {"id":"2","order_id":"2","product_id":"2","amount":"1","price":"1010.00"},
+            {"id":"3","order_id":"3","product_id":"1","amount":"1","price":"2.50"},
+            {"id":"4","order_id":"4","product_id":"1","amount":"2","price":"2.50"},
+            {"id":"5","order_id":"4","product_id":"2","amount":"1","price":"1010.00"}
+        ]
+    },
+    "orders": {
+        "answers": [
+            [200,"{\"orders\":[{\"id\":\"3\",\"state\":\"open\",\"total\":2.5,\"customer\":\"Ana\",\"lines\":[{\"product\":\"tea\",\"amount\":1}]},{\"id\":\"2\",\"state\":\"paid\",\"total\":1010,\"customer\":\"Ben\",\"lines\":[{\"product\":\"last cup\",\"amount\":1}]}],\"pages\":2,\"next\":\"http://localhost:8080/index.php/orders?page=2\",\"total\":3}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [200,"{\"orders\":[{\"id\":\"1\",\"state\":\"open\",\"total\":5,\"customer\":\"Ana\",\"lines\":[{\"product\":\"tea\",\"amount\":2}]}],\"pages\":2,\"next\":null,\"total\":3}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [200,"{\"orders\":[{\"id\":\"1\",\"state\":\"open\",\"total\":5,\"customer\":\"Ana\",\"lines\":[{\"product\":\"tea\",\"amount\":2}]}],\"pages\":2,\"next\":null,\"total\":3}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [200,"{\"orders\":[{\"id\":\"2\",\"state\":\"paid\",\"total\":1010,\"customer\":\"Ben\",\"lines\":[{\"product\":\"last cup\",\"amount\":1}]}],\"pages\":1,\"next\":null,\"total\":1}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [200,"{\"orders\":[],\"pages\":0,\"next\":\"http://localhost:8080/index.php/orders?state=%27+OR+1%3D1+--+\",\"total\":0}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}]
+        ]
+    },
+    "edit": {
+        "answers": [
+            [200,"{\"version\":2}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [409,"{\"status\":409,\"error\":409,\"messages\":{\"error\":\"Somebody changed it\"}}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [200,"{\"version\":3}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [404,"{\"status\":404,\"error\":404,\"messages\":{\"error\":\"No order 99\"}}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [200,"{\"id\":\"1\",\"state\":\"sent\",\"total\":5,\"version\":\"3\",\"lines\":[{\"product\":\"tea\",\"amount\":2}]}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}]
+        ],
+        "orders": [
+            {"id":"1","user_id":"1","state":"sent","total":"5.00","version":"3","created_at":"TIME","updated_at":"TIME","deleted_at":null},
+            {"id":"2","user_id":"2","state":"paid","total":"1010.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"3","user_id":"1","state":"open","total":"2.50","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null}
+        ]
+    },
+    "cancel": {
+        "answers": [
+            [200,"{\"id\":1}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [404,"{\"status\":404,\"error\":404,\"messages\":{\"error\":\"No order 1\"}}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [404,"\"\"",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [200,"{\"orders\":[{\"id\":\"3\",\"state\":\"open\",\"total\":2.5,\"customer\":\"Ana\",\"lines\":[{\"product\":\"tea\",\"amount\":1}]},{\"id\":\"2\",\"state\":\"paid\",\"total\":1010,\"customer\":\"Ben\",\"lines\":[{\"product\":\"last cup\",\"amount\":1}]}],\"pages\":1,\"next\":null,\"total\":2}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}]
+        ],
+        "products": [
+            {"id":"1","name":"tea","price":"2.50","stock":"5"},
+            {"id":"2","name":"last cup","price":"1010.00","stock":"1"}
+        ],
+        "orders": [
+            {"id":"1","user_id":"1","state":"open","total":"5.00","version":"1","created_at":"TIME","updated_at":"TIME","deleted_at":"TIME"},
+            {"id":"2","user_id":"2","state":"paid","total":"1010.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"3","user_id":"1","state":"open","total":"2.50","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null}
+        ]
+    },
+    "report": {
+        "answers": [
+            [200,"{\"paid\":1010,\"in_stock\":4}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [200,"{\"paid\":1010,\"in_stock\":4}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [200,"{\"paid\":0,\"in_stock\":4}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}]
+        ],
+        "products": [
+            {"id":"1","name":"tea","price":"2.50","stock":"2"},
+            {"id":"2","name":"last cup","price":"1010.00","stock":"2"}
+        ],
+        "sales": [
+            {"id":"1","product_id":"1","sold_at":"TIME"}
+        ],
+        "orders": [
+            {"id":"1","user_id":"1","state":"open","total":"5.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"2","user_id":"2","state":"paid","total":"1010.00","version":"1","created_at":"TIME","updated_at":"TIME","deleted_at":"TIME"},
+            {"id":"3","user_id":"1","state":"open","total":"2.50","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null}
+        ]
+    },
+    "broken": {
+        "answers": [
+            [500,"\"\"",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}],
+            [404,"\"\"",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}]
+        ]
+    },
+    "expire": {
+        "answers": [
+            [0,"\nCodeIgniter v4.7.7 Command Line Tool - Server Time: TIME UTC+00:00\n\nOrder 1 of 5 expired\n",[]],
+            [0,"\nCodeIgniter v4.7.7 Command Line Tool - Server Time: TIME UTC+00:00\n\nOrder 1 of 5 expired\n",[]],
+            [7,"\nCodeIgniter v4.7.7 Command Line Tool - Server Time: TIME UTC+00:00\n\n",[]],
+            [200,"{\"orders\":[{\"id\":\"3\",\"state\":\"open\",\"total\":2.5,\"customer\":\"Ana\",\"lines\":[{\"product\":\"tea\",\"amount\":1}]},{\"id\":\"2\",\"state\":\"paid\",\"total\":1010,\"customer\":\"Ben\",\"lines\":[{\"product\":\"last cup\",\"amount\":1}]}],\"pages\":1,\"next\":null,\"total\":2}",{"cache-control":"no-store, max-age=0, no-cache","content-type":"application/json;charset=utf-8"}]
+        ],
+        "orders": [
+            {"id":"1","user_id":"1","state":"open","total":"5.00","version":"1","created_at":"TIME","updated_at":"TIME","deleted_at":"TIME"},
+            {"id":"2","user_id":"2","state":"paid","total":"1010.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"3","user_id":"1","state":"open","total":"2.50","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null}
+        ]
     }
 }

@@ -7741,7 +7741,7 @@ final class Interpreter
             return $this->defined[$name];
         }
         if ($this->program->isWhole && in_array($name, ['STDIN', 'STDOUT', 'STDERR'], true)) {
-            return $this->defined[$name] = fopen('php://memory', 'w+'); // what a console application writes is taken from its output object
+            return $this->defined[$name] = $this->natives->openStandard(strtolower($name));
         }
         if ($name === '__COMPILER_HALT_OFFSET__' && $this->isCommandLine && ($offset = $this->program->findHalt($this->where()[0])) !== null) {
             return $offset;

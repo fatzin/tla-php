@@ -68,4 +68,54 @@ return [
         say($app->command('bin/report.php', [50]));
         say($app->command('bin/report.php'));
         CASE,
+    'register' => <<<'CASE'
+        $token = static fn ($page) => preg_match('/name="token" value="([^"]+)"/', $page->body, $match) === 1 ? ['token' => $match[1]] : [];
+        say($app->submit('/register.php', ['name' => 'Eve', 'email' => 'eve@example.test', 'password' => 'long enough']));
+        $page = $app->get('/register.php');
+        say($page);
+        say($app->submit('/register.php', $token($page) + ['name' => ' ', 'email' => 'no address', 'password' => 'short']));
+        say($app->submit('/register.php', $token($page) + ['name' => 'Eve', 'email' => 'eve@example.test', 'password' => 'long enough']));
+        say($app->get('/list.php'));
+        say($app->get('/list.php'));
+        say($app->submit('/register.php', $token($page) + ['name' => 'Eve <2>', 'email' => 'eve@example.test', 'password' => 'long enough']));
+        CASE,
+    'list' => <<<'CASE'
+        $app->request('POST', '/api.php/products', '{"name":"milk 100%","price":1.2}', ['Content-Type' => 'application/json']);
+        say($app->get('/list.php'));
+        say($app->get('/list.php?page=2'));
+        say($app->get('/list.php?page=x&by=cheap'));
+        say($app->get('/list.php?q=' . urlencode('0%')));
+        say($app->get('/list.php?q=nothing'));
+        CASE,
+    // Everything or nothing, and a part of it that may fail alone.
+    'transfer' => <<<'CASE'
+        $app->submit('/login.php', ['email' => 'ana@example.test', 'password' => 'secret']);
+        $give = static fn (string $body) => say($app->request('POST', '/transfer.php', $body, ['Content-Type' => 'application/json']));
+        $give('{"to":{"bob@example.test":0.25}}');
+        $give('{"to":{"bob@example.test":0.25,"nobody@example.test":0.25}}');
+        $give('{"to":{"bob@example.test":5}}');
+        $give('{"to":{"bob@example.test":0.5},"tip":3}');
+        $give('{"to":');
+        CASE,
+    'transactions' => <<<'CASE'
+        say($app->get('/transactions.php?with=mysqli'));
+        say($app->get('/transactions.php?with=pdo'));
+        CASE,
+    'sessions' => <<<'CASE'
+        foreach (['', '', 'long', 'twice', 'renewed', 'aborted', 'given', 'given', '', 'limit-', 'limit-private_no_expire', 'limit-private', 'limit-public'] as $how) {
+            say($app->get("/session.php?how={$how}"));
+        }
+        CASE,
+    'stats' => <<<'CASE'
+        say($app->get('/stats.php'));
+        $app->request('POST', '/api.php/products/1/buy', '{"count":2}', ['Content-Type' => 'application/json']);
+        say($app->get('/stats.php'));
+        say($app->get('/stats.php?clear=1'));
+        CASE,
+    'import' => <<<'CASE'
+        say($app->command('bin/import.php'));
+        say($app->command('bin/import.php', ['--file=nothing.csv']));
+        say($app->command('bin/import.php', ['--file=products.csv', '--dry-run']));
+        say($app->command('bin/import.php', ['--file=products.csv']));
+        CASE,
 ];

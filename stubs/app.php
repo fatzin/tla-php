@@ -313,6 +313,7 @@ final class Plain implements Framework
         $_COOKIE = $cookies->all;
         $_REQUEST = $form + $given;
         $_FILES = [];
+        Page::$sent = [INPUT_GET => $given, INPUT_POST => $form, INPUT_COOKIE => $cookies->all, INPUT_SERVER => $server];
         \TlaPhp\set_input((string) $body);
         [$text, $thrown, , $caught] = $this->run($this->public . $script);
         if ($thrown !== null && Page::$status === 200) {
@@ -377,6 +378,7 @@ final class Plain implements Framework
         }
         $_SERVER = ['argv' => $words, 'argc' => count($words), 'SCRIPT_NAME' => $name, 'SCRIPT_FILENAME' => $name, 'PHP_SELF' => $name, 'REQUEST_TIME' => time(), 'REQUEST_TIME_FLOAT' => (float) time()] + $_ENV;
         $_GET = $_POST = $_COOKIE = $_REQUEST = $_FILES = [];
+        Page::$sent = [INPUT_GET => [], INPUT_POST => [], INPUT_COOKIE => [], INPUT_SERVER => $_SERVER];
         [$text, $thrown, $code, $this->caught] = \TlaPhp\run_page($file, $this->root, ['argv' => $words, 'argc' => count($words)]);
         \PDO::leave_();
         if ($thrown !== null) {

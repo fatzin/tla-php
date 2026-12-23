@@ -6,6 +6,7 @@ namespace TlaPhp\Tests\Php;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use TlaPhp\Scripts\PlainAnswers;
 
 require_once __DIR__ . '/AsksPages.php';
 
@@ -24,7 +25,7 @@ final class FrameworkAppsTest extends TestCase
     public static function provideCases(): iterable
     {
         foreach (self::NAMES as $app) {
-            foreach (array_keys(require self::APPS . '/frameworks/cases.php') as $name) {
+            foreach (array_keys(PlainAnswers::readCases(self::APPS . '/frameworks', $app)) as $name) {
                 yield "{$app} {$name}" => [$app, $name];
             }
         }
@@ -34,7 +35,7 @@ final class FrameworkAppsTest extends TestCase
     public function testAnswersAsPhpDoes(string $app, string $name): void
     {
         $this->needApp($app);
-        $this->checkAnswers(self::APPS . "/built/{$app}", self::APPS . '/frameworks', self::APPS . "/frameworks/{$app}/answers.json", $name, ['products', 'sales']);
+        $this->checkAnswers(self::APPS . "/built/{$app}", self::APPS . '/frameworks', self::APPS . "/frameworks/{$app}/answers.json", $name, PlainAnswers::TABLES);
     }
 
     /** @return iterable<string, array{string}> */
@@ -50,11 +51,45 @@ final class FrameworkAppsTest extends TestCase
     public function testFindsTheRaceOfTwoRequests(string $app): void
     {
         $this->needApp($app);
-        self::assertStringContainsString('Not true when everything has finished: Last::isSoldOnce()', $this->race($app, 'take'));
-        self::assertStringContainsString('No error found in Last', $this->race($app, 'take-safely'));
+        $isSoldOnce = "count(Model::rows('sales')) === 1";
+        self::assertStringContainsString('Not true when everything has finished: Last::isTrue()', $this->race($app, "submit('/products/2/take', [])", $isSoldOnce));
+        self::assertStringContainsString('No error found in Last', $this->race($app, "submit('/products/2/take-safely', [])", $isSoldOnce));
     }
 
-    private function race(string $app, string $action): string
+    /**
+     * The request with the mistake, the one without it, and what has to be true in the end.
+     *
+     * - cancel: whoever deletes an order puts back what was in it, and both saw that it was there.
+     * - edit: both are told that theirs was saved, and one of them is lost.
+     * - register: the rule finds no such address for both, and the index answers one of them with an error 500.
+     *
+     * @return iterable<string, array{string, string, string, string}>
+     */
+    public static function provideOtherRaces(): iterable
+    {
+        $body = "'{\"version\":1,\"state\":\"paid\"}', ['Content-Type' => 'application/json', 'Accept' => 'application/json']";
+        $user = "['name' => 'Eve', 'email' => 'eve@example.test', 'password' => 'long enough']";
+        $races = [
+            'cancel' => ["request('DELETE', '/orders/1')", "request('POST', '/orders/1/cancel')", "Model::rows('products')[0]['stock'] === 5"],
+            'edit' => ["request('PUT', '/orders/1', {$body})", "request('PATCH', '/orders/1/state', {$body})", 'count(array_filter(App::answers(), fn ($status) => $status === 200)) === 1'],
+            'register' => ["submit('/register', {$user})", "submit('/register-safely', {$user})", 'max(App::answers()) < 500'],
+        ];
+        foreach (['codeigniter' => ['cancel', 'edit', 'register']] as $app => $names) {
+            foreach ($names as $name) {
+                yield "{$app} {$name}" => [$app, ...$races[$name]];
+            }
+        }
+    }
+
+    #[DataProvider('provideOtherRaces')]
+    public function testFindsAnotherRace(string $app, string $wrong, string $right, string $property): void
+    {
+        $this->needApp($app);
+        self::assertStringContainsString('Not true when everything has finished: Last::isTrue()', $this->race($app, $wrong, $property));
+        self::assertStringContainsString('No error found in Last', $this->race($app, $right, $property));
+    }
+
+    private function race(string $app, string $request, string $property): string
     {
         $directory = realpath(self::APPS . '/frameworks');
         return $this->runScenario(self::APPS . "/built/{$app}", <<<PHP
@@ -67,8 +102,8 @@ final class FrameworkAppsTest extends TestCase
                         Model::insert(\$table, \$row);
                     }
                 }
-                #[Process(times: 2)] public function take(App \$app): void { \$app->submit('/products/2/{$action}', []); }
-                #[AtEnd] public function isSoldOnce(): bool { return count(Model::rows('sales')) === 1; }
+                #[Process(times: 2)] public function send(App \$app): void { \$app->{$request}; }
+                #[AtEnd] public function isTrue(): bool { return {$property}; }
             }
             PHP);
     }

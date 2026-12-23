@@ -40,7 +40,7 @@ final class Natives
 
     /** The body of the request, for php://input. */
     public string $input = '';
-    /** @var array<int, true> streams whose text is output of the program: php://output */
+    /** @var array<int, bool> streams whose text is output of the program, and whether it goes past the buffers: php://output does not, php://stdout does */
     private array $shown = [];
     /** @var array<string, string> the kind of each function */
     private static array $kinds = [];
@@ -189,6 +189,10 @@ final class Natives
 
     private function isOfKind(string $name, ?string $kind): bool
     {
+        // A command of an application asks for its options too.
+        if ($name === 'getopt' && $this->interpreter->isPage) {
+            return true;
+        }
         return ($kind === 'own' && $name !== 'print' && (PHP_VERSION_ID >= 80400 || ($name !== 'exit' && $name !== 'die'))) || ($kind !== null && ($kind !== 'disk' || $this->interpreter->isCommandLine) && ($name === 'getopt' || isset(Headers::FUNCTIONS[$name]) || self::reflect($name) !== null));
     }
 
@@ -558,7 +562,12 @@ final class Natives
         foreach ($args as $stream) {
             if (is_resource($stream) && isset($this->shown[get_resource_id($stream)])) {
                 rewind($stream);
-                $this->interpreter->output .= stream_get_contents($stream);
+                $text = (string) stream_get_contents($stream);
+                if ($this->shown[get_resource_id($stream)] && $this->interpreter->buffers !== []) {
+                    $this->interpreter->buffers[0][0] .= $text;
+                } else {
+                    $this->interpreter->output .= $text;
+                }
                 ftruncate($stream, 0);
                 rewind($stream);
             }
@@ -586,9 +595,19 @@ final class Natives
             }
         }
         if (isset($this->shown[get_resource_id($stream)])) {
-            $this->shown[get_resource_id($copy)] = true;
+            $this->shown[get_resource_id($copy)] = $this->shown[get_resource_id($stream)];
         }
         return $copy;
+    }
+
+    /** What a command writes to STDOUT is its output, whichever way it does that. */
+    public function openStandard(string $name): mixed
+    {
+        $stream = fopen('php://memory', 'w+');
+        if ($name === 'stdout' && $this->interpreter->isPage && !$this->interpreter->isRequest) {
+            $this->shown[get_resource_id($stream)] = true;
+        }
+        return $stream;
     }
 
     /** @param array<int|string, mixed> $args */
@@ -610,11 +629,11 @@ final class Natives
             }
             if ($path === 'php://output') {
                 $stream = fopen('php://memory', 'w+');
-                $this->shown[get_resource_id($stream)] = true;
+                $this->shown[get_resource_id($stream)] = false;
                 return $stream;
             }
             if (preg_match('~^php://(stdin|stdout|stderr)$~', $path) === 1) {
-                return fopen('php://memory', 'w+');
+                return $this->openStandard(substr($path, 6));
             }
             if (str_contains($path, '://')) {
                 throw $this->interpreter->unsupported("fopen('{$path}') is not modelled");
@@ -2085,9 +2104,9 @@ final class Natives
                 if ($interpreter->isCommandLine) {
                     return password_hash($args[0], $args[1], $args[2] ?? []);
                 }
-                return 'hash:' . md5($args[0]);
+                return Passwords::hash($args[0], $args[1], $args[2] ?? []);
             case 'password_verify':
-                return str_starts_with($args[1], 'hash:') ? $args[1] === 'hash:' . md5($args[0]) : password_verify($args[0], $args[1]);
+                return $interpreter->isCommandLine ? password_verify($args[0], $args[1]) : Passwords::verify($args[0], $args[1]);
             case 'error_log':
                 if ($interpreter->isCommandLine) {
                     if (($args[1] ?? 0) === 2) {
