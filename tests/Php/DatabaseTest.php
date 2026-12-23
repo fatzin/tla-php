@@ -6,6 +6,7 @@ namespace TlaPhp\Tests\Php;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use TlaPhp\Php\Run\World\Catalog;
 use TlaPhp\Php\Run\World\Database;
 use TlaPhp\Php\Run\World\DatabaseFailure;
 use TlaPhp\Php\Run\World\Sql;
@@ -48,6 +49,23 @@ final class DatabaseTest extends TestCase
             }
             self::assertSame(SimulatedSchedule::normalize($rows), SimulatedSchedule::normalize($schedule->getRows()), $log);
         }
+    }
+
+    /** CakePHP asks this of every table since 5.3. Checks are not modelled, so there are none. */
+    public function testTheSchemaKnowsTheTableOfChecks(): void
+    {
+        $database = new Database();
+        $database->declare('orders', ['id' => ['type' => 'int', 'nullable' => false, 'default' => null, 'unsigned' => false, 'scale' => 0]], 'id');
+        $query = <<<'SQL'
+            SELECT cc.CONSTRAINT_NAME AS name, cc.CHECK_CLAUSE AS expression
+            FROM INFORMATION_SCHEMA.CHECK_CONSTRAINTS AS cc
+            INNER JOIN INFORMATION_SCHEMA.TABLE_CONSTRAINTS AS tc ON (
+                tc.CONSTRAINT_SCHEMA = cc.CONSTRAINT_SCHEMA AND tc.CONSTRAINT_NAME = cc.CONSTRAINT_NAME
+            )
+            WHERE tc.CONSTRAINT_SCHEMA = ? AND tc.TABLE_NAME = ? AND tc.CONSTRAINT_TYPE = 'CHECK'
+            SQL;
+        self::assertSame([], Catalog::read($database, $query, ['app', 'orders'], 'app'));
+        self::assertSame([['name' => 'PRIMARY']], Catalog::read($database, "SELECT CONSTRAINT_NAME AS name FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS WHERE TABLE_NAME = 'orders'", [], 'app'));
     }
 
     public function testAnUpdateThatChangesNothingLeavesTheSnapshotAsItIs(): void

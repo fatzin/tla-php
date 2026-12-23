@@ -60,7 +60,7 @@ final class Catalog
         $parts = preg_split("/('(?:[^'\\\\]|''|\\\\.)*'|\"[^\"]*\"|`[^`]*`)/", $sql, -1, PREG_SPLIT_DELIM_CAPTURE);
         foreach ($parts as $index => $part) {
             if ($index % 2 === 1) {
-                $isTable = in_array(strtolower(substr($part, 1, -1)), ['information_schema', 'tables', 'columns', 'statistics', 'views', 'schemata', 'key_column_usage', 'referential_constraints', 'table_constraints'], true);
+                $isTable = in_array(strtolower(substr($part, 1, -1)), ['information_schema', 'tables', 'columns', 'statistics', 'views', 'schemata', 'key_column_usage', 'referential_constraints', 'table_constraints', 'check_constraints'], true);
                 $isColumn = !$isPostgres && preg_match('/^`[A-Z_]+`$/', $part) === 1 && preg_match('/\bas\s*$/i', $parts[$index - 1]) !== 1;
                 $parts[$index] = $isColumn || $part[0] !== "'" && $isTable && preg_match('/(?:from|join|\.)\s*$/i', $parts[$index - 1]) === 1 ? strtolower($part) : $part;
                 continue;
@@ -144,6 +144,8 @@ final class Catalog
             'information_schema.key_column_usage' => [['constraint_schema', 'constraint_name', 'table_schema', 'table_name', 'column_name', 'ordinal_position', 'position_in_unique_constraint', 'referenced_table_schema', 'referenced_table_name', 'referenced_column_name'], $usage],
             'information_schema.referential_constraints' => [['constraint_schema', 'constraint_name', 'unique_constraint_name', 'update_rule', 'delete_rule', 'table_name', 'referenced_table_name'], $references],
             'information_schema.table_constraints' => [['constraint_schema', 'constraint_name', 'table_schema', 'table_name', 'constraint_type'], $constraints],
+            // Checks are not modelled, which a note says where the table is read
+            'information_schema.check_constraints' => [['constraint_catalog', 'constraint_schema', 'constraint_name', 'check_clause'], []],
         ];
         // What is the same in every row, or what the tables here do not say.
         $same = [
@@ -235,6 +237,7 @@ final class Catalog
             'information_schema.schemata' => [['catalog_name', 'schema_name'], [[$name, 'information_schema'], [$name, 'pg_catalog'], [$name, 'public']]],
             'information_schema.tables' => [['table_catalog', 'table_schema', 'table_name', 'table_type'], $tables],
             'information_schema.views' => [['table_catalog', 'table_schema', 'table_name', 'view_definition'], []],
+            'information_schema.check_constraints' => [['constraint_catalog', 'constraint_schema', 'constraint_name', 'check_clause'], []],
             'information_schema.columns' => [['table_catalog', 'table_schema', 'table_name', 'column_name', 'ordinal_position', 'column_default', 'is_nullable', 'data_type', 'udt_name', 'character_maximum_length', 'numeric_precision', 'numeric_scale', 'is_identity'], $columns],
         ];
     }
