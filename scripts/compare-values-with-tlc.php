@@ -230,7 +230,7 @@ for ($round = 1; $modules !== [] && $round <= 40; $round++) {
         $assumes = implode('', array_map(static fn (string $text, int $i) => "ASSUME PrintT(<<\"@{$i}\", {$text}>>)\n", $texts, array_keys($texts)));
         file_put_contents("{$directory}/{$name}.tla", "---- MODULE {$name} ----\nEXTENDS Integers, Sequences, FiniteSets, TLC\n{$folds}{$assumes}====\n");
         file_put_contents("{$directory}/{$name}.cfg", '');
-        $commands[] = [$name, 'tlc', ['java', '-Xmx600m', '-XX:+UseSerialGC', '-XX:TieredStopAtLevel=1', '-cp', $paths[0], 'tlc2.TLC', '-metadir', "{$directory}/{$name}.meta", '-config', "{$name}.cfg", "{$name}.tla"]];
+        $commands[] = [$name, 'tlc', ['java', '-Xmx600m', '-XX:+UseSerialGC', '-XX:TieredStopAtLevel=1', '-cp', realpath($paths[0]), 'tlc2.TLC', '-metadir', "{$directory}/{$name}.meta", '-config', "{$name}.cfg", "{$name}.tla"]];
         $commands[] = [$name, 'ours', [PHP_BINARY, dirname(__DIR__) . '/bin/tla', 'check', "{$name}.tla", '-config', "{$name}.cfg", '-metadir', "{$directory}/{$name}.meta"]];
     }
     $running = [];
