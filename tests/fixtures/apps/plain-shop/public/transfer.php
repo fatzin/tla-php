@@ -8,7 +8,8 @@ $user = need_user();
 $input = json_decode(file_get_contents('php://input'), true);
 if (json_last_error() !== JSON_ERROR_NONE || !is_array($input['to'] ?? null)) {
     http_response_code(400);
-    exit(json_encode(['error' => json_last_error_msg()]));
+    // Since PHP 8.6 it also says where.
+    exit(json_encode(['error' => preg_replace('/ near location .*/', '', json_last_error_msg())]));
 }
 $db->begin_transaction();
 try {

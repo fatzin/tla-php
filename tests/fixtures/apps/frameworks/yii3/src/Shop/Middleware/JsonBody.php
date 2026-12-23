@@ -23,7 +23,7 @@ final readonly class JsonBody implements MiddlewareInterface
         if (str_starts_with($request->getHeaderLine('Content-Type'), 'application/json')) {
             $data = json_decode((string) $request->getBody(), true);
             if (!is_array($data)) {
-                return $this->answers->say(['error' => 'This is no JSON: ' . json_last_error_msg()], 400);
+                return $this->answers->say(['error' => 'This is no JSON: ' . preg_replace('/ near location .*/', '', json_last_error_msg())], 400);
             }
             $request = $request->withParsedBody($data);
             $this->current->set($request);
