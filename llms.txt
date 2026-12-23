@@ -1,6 +1,7 @@
 # TLA-PHP
 
-> Checks PHP applications for bugs that need two requests at once, a job that runs twice, or a server that stops half-way. It interprets the application's own code in every
+> Checks PHP against rules that you write down, by trying every order: of the public methods of one class, and in an application of two requests at once, a job that runs
+> twice, or a server that stops half-way. It interprets the application's own code in every
 > order of its SQL statements, commits, cache operations and jobs, on models of the database (MySQL, PostgreSQL), the queue, the cache and the clock. Works with Laravel,
 > Symfony with Doctrine and API Platform, CodeIgniter 4, CakePHP 5, Yii 2 and 3, Laminas, Mezzio, Slim 4 and plain PHP. PHP 8.3 or later with bcmath. No database and no server is needed.
 

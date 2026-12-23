@@ -71,7 +71,7 @@ final class Site
             }
             $this->writePages($name, $menu, $listed);
         }
-        $this->write('index.html', $this->render('home', ['root' => '', 'title' => 'TLA-PHP', 'description' => 'Finds the bugs in PHP applications that need two requests at the same time, by running your code in every order.', 'path' => ''] + $this->countBugs()));
+        $this->write('index.html', $this->render('home', ['root' => '', 'title' => 'TLA-PHP', 'description' => 'Finds the order of calls, requests and jobs that breaks a rule of your PHP code, by trying every one.', 'path' => ''] + $this->countBugs()));
         $this->checkFrontPage();
         $this->write('404.html', $this->render('missing', ['root' => '/tla-php/', 'title' => 'Not found', 'description' => '', 'path' => '404.html']));
         $this->write('search.json', json_encode($this->getSearchIndex(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));

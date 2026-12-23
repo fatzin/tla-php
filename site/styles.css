@@ -59,6 +59,14 @@
         .good { @apply font-semibold text-good; }
     }
 
+    /* The example of the front page: the method of the step, and the rule */
+    [data-code-step][data-on] { @apply bg-one/13 shadow-[inset_3px_0_var(--color-one)]; }
+    [data-rule="holds"] { @apply bg-good/9 shadow-[inset_3px_0_var(--color-good)]; }
+    [data-rule="violated"] { @apply bg-bad/13 shadow-[inset_3px_0_var(--color-bad)]; }
+    [data-rule][data-first]::after { @apply ml-5 font-sans font-semibold; }
+    [data-rule="holds"][data-first]::after { @apply text-good; content: '✓ holds'; }
+    [data-rule="violated"][data-first]::after { @apply text-bad; content: '✕ violated'; }
+
     /* The text of a page comes from Markdown, without classes */
     .prose {
         @apply wrap-anywhere;

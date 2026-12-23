@@ -149,7 +149,7 @@ if (table) {
     }));
 }
 
-// The example of the front page: two requests, one lamp. The steps, the lines and the end are those that `tla php` prints
+// The second example: two requests, one lamp. The steps, the lines and the end are those that `tla php` prints
 // for tests/fixtures/scenarios/laravel/scenarios/PlaceOrderScenario.php; the counts are of its two scenarios.
 const demo = document.querySelector('[data-demo]');
 if (demo) {
@@ -218,8 +218,8 @@ if (demo) {
             [text, result] = ['throw OutOfStock', 'Only 0 left'];
         }
         buyer.at = name === 'refuse' || name === 'commit' ? 4 : buyer.at + 1;
-        const item = Object.assign(document.createElement('li'), { className: 'grid min-h-8.5 grid-cols-2 bg-linear-to-r from-line to-line bg-[length:1px_100%] bg-center bg-no-repeat motion-safe:animate-arrive' });
-        const cell = Object.assign(document.createElement('span'), { className: `px-2 py-1.5 wrap-anywhere text-ink sm:px-3 ${who ? 'col-start-2' : ''}` });
+        const item = Object.assign(document.createElement('li'), { className: 'grid grid-cols-2 bg-linear-to-r from-line to-line bg-[length:1px_100%] bg-center bg-no-repeat motion-safe:animate-arrive' });
+        const cell = Object.assign(document.createElement('span'), { className: `px-2 py-1 wrap-anywhere text-ink sm:px-3 ${who ? 'col-start-2' : ''}` });
         cell.append(Object.assign(document.createElement('b'), { className: who ? 'text-two' : 'text-one', textContent: `${log.children.length + 1}. ` }), text, ' ', Object.assign(document.createElement('i'), { className: 'text-quiet not-italic', textContent: result && `→ ${result}` }));
         item.append(cell);
         log.append(item);

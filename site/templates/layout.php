@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= $e($title === 'TLA-PHP' ? 'TLA-PHP: finds race conditions in PHP applications' : "{$title} - TLA-PHP") ?></title>
+<title><?= $e($title === 'TLA-PHP' ? 'TLA-PHP: finds the order that breaks your PHP' : "{$title} - TLA-PHP") ?></title>
 <meta name="description" content="<?= $e($description) ?>">
 <link rel="canonical" href="<?= $url . $path ?>">
 <meta property="og:title" content="<?= $e($title) ?>">

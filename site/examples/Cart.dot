@@ -1,0 +1,35 @@
+strict digraph DiskGraph {
+node [shape=box,style=rounded]
+nodesep=0.35;
+subgraph cluster_graph {
+color="white";
+4163365458368832695 [label="/\\ lamps = 0\n/\\ discount = 0",style = filled]
+4163365458368832695 -> -6435171781795416058 [label="addLamp",color="black",fontcolor="black"];
+-6435171781795416058 [label="/\\ lamps = 1\n/\\ discount = 0",tooltip="/\\ lamps = 1\n/\\ discount = 0"];
+4163365458368832695 -> 4163365458368832695 [label="removeLamp",color="black",fontcolor="black"];
+4163365458368832695 -> 4163365458368832695 [label="useCoupon",color="black",fontcolor="black"];
+-6435171781795416058 -> 7707436433571063015 [label="addLamp",color="black",fontcolor="black"];
+7707436433571063015 [label="/\\ lamps = 2\n/\\ discount = 0",tooltip="/\\ lamps = 2\n/\\ discount = 0"];
+-6435171781795416058 -> 4163365458368832695 [label="removeLamp",color="black",fontcolor="black"];
+-6435171781795416058 -> -1485182992924013058 [label="useCoupon",color="black",fontcolor="black"];
+-1485182992924013058 [label="/\\ lamps = 1\n/\\ discount = 10",tooltip="/\\ lamps = 1\n/\\ discount = 10"];
+7707436433571063015 -> 7707436433571063015 [label="addLamp",color="black",fontcolor="black"];
+7707436433571063015 -> -6435171781795416058 [label="removeLamp",color="black",fontcolor="black"];
+7707436433571063015 -> -5575085086910387242 [label="useCoupon",color="black",fontcolor="black"];
+-5575085086910387242 [label="/\\ lamps = 2\n/\\ discount = 10",tooltip="/\\ lamps = 2\n/\\ discount = 10"];
+-1485182992924013058 -> -5575085086910387242 [label="addLamp",color="black",fontcolor="black"];
+-1485182992924013058 -> 3972059677021495695 [label="removeLamp",color="black",fontcolor="black"];
+3972059677021495695 [label="/\\ lamps = 0\n/\\ discount = 10",tooltip="/\\ lamps = 0\n/\\ discount = 10"];
+-1485182992924013058 -> -1485182992924013058 [label="useCoupon",color="black",fontcolor="black"];
+-5575085086910387242 -> -5575085086910387242 [label="addLamp",color="black",fontcolor="black"];
+-5575085086910387242 -> -1485182992924013058 [label="removeLamp",color="black",fontcolor="black"];
+-5575085086910387242 -> -5575085086910387242 [label="useCoupon",color="black",fontcolor="black"];
+3972059677021495695 -> -1485182992924013058 [label="addLamp",color="black",fontcolor="black"];
+3972059677021495695 -> 3972059677021495695 [label="removeLamp",color="black",fontcolor="black"];
+3972059677021495695 -> 3972059677021495695 [label="useCoupon",color="black",fontcolor="black"];
+{rank = same; 4163365458368832695;}
+{rank = same; -6435171781795416058;}
+{rank = same; 7707436433571063015;-1485182992924013058;}
+{rank = same; -5575085086910387242;3972059677021495695;}
+}
+}

@@ -1,0 +1,81 @@
+{
+    "status": "violation",
+    "exitCode": 12,
+    "class": "Cart",
+    "file": "Cart.php",
+    "problem": {
+        "message": "Invariant violated: Cart::totalIsNeverNegative()",
+        "file": "Cart.php",
+        "line": 37
+    },
+    "violated": {
+        "name": "Cart::totalIsNeverNegative()",
+        "file": "Cart.php",
+        "line": 37
+    },
+    "alsoViolated": [],
+    "neverFinished": [],
+    "trace": [
+        {
+            "call": null,
+            "properties": {
+                "lamps": 0,
+                "discount": 0
+            }
+        },
+        {
+            "call": {
+                "method": "addLamp",
+                "arguments": {},
+                "file": "Cart.php",
+                "line": 10
+            },
+            "properties": {
+                "lamps": 1,
+                "discount": 0
+            }
+        },
+        {
+            "call": {
+                "method": "useCoupon",
+                "arguments": {},
+                "file": "Cart.php",
+                "line": 24
+            },
+            "properties": {
+                "lamps": 1,
+                "discount": 10
+            }
+        },
+        {
+            "call": {
+                "method": "removeLamp",
+                "arguments": {},
+                "file": "Cart.php",
+                "line": 17
+            },
+            "properties": {
+                "lamps": 0,
+                "discount": 10
+            }
+        }
+    ],
+    "failedCall": null,
+    "loop": null,
+    "checked": [
+        {
+            "name": "Cart::totalIsNeverNegative()",
+            "file": "Cart.php",
+            "line": 37
+        }
+    ],
+    "notChecked": [],
+    "notInModel": [],
+    "notes": [],
+    "isBounded": false,
+    "states": {
+        "distinct": 6,
+        "generated": 12,
+        "depth": 4
+    }
+}

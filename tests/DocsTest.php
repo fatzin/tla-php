@@ -61,6 +61,34 @@ final class DocsTest extends TestCase
         return substr($whole, 0, $old->getStartFilePos()) . $code . substr($whole, $old->getEndFilePos() + 1);
     }
 
+    /** The front page of the site shows what TLA-PHP makes of its example. */
+    public function testTheExampleOfTheSiteIsWhatTheToolSays(): void
+    {
+        $examples = self::ROOT . '/site/examples';
+        $before = (string) getcwd();
+        $directory = (string) tempnam(sys_get_temp_dir(), 'tla-site-');
+        unlink($directory);
+        mkdir($directory);
+        $run = static function (int $expected, string ...$arguments): string {
+            [$out, $errors] = [fopen('php://memory', 'w+'), fopen('php://memory', 'w+')];
+            self::assertSame($expected, (new Application($out, $errors))->run(array_values($arguments)), (string) stream_get_contents($errors, offset: 0));
+            return (string) stream_get_contents($out, offset: 0);
+        };
+        try {
+            $run(0, 'php', "{$examples}/Cart.php", '--write', $directory);
+            $run(12, 'check', '-continue', '-dump', 'dot,actionlabels', "{$directory}/Cart.dot", "{$directory}/Cart.tla");
+            self::assertFileEquals("{$directory}/Cart.tla", "{$examples}/Cart.tla");
+            self::assertFileEquals("{$directory}/Cart.dot", "{$examples}/Cart.dot");
+            chdir($examples);
+            $said = json_decode($run(12, 'php', 'Cart.php', '--json'), true, flags: JSON_THROW_ON_ERROR);
+            self::assertSame(json_decode((string) file_get_contents("{$examples}/Cart.json"), true, flags: JSON_THROW_ON_ERROR)['trace'], $said['trace']);
+        } finally {
+            chdir($before);
+            array_map(unlink(...), array_filter(["{$directory}/Cart.tla", "{$directory}/Cart.cfg", "{$directory}/Cart.dot"], is_file(...)));
+            rmdir($directory);
+        }
+    }
+
     /** Every link to a file, and to a heading of one, leads somewhere. */
     public function testLinksLeadSomewhere(): void
     {

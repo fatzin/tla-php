@@ -1,7 +1,11 @@
 # TLA-PHP
 
-Finds the bugs in PHP applications that need two requests at the same time, a job that runs twice, or a server that stops half-way.
-It runs your code in every order of its steps and shows the one that breaks a rule you wrote down.
+Finds the order that breaks your PHP. You write down what must always be true, TLA-PHP tries every order, and shows the steps that break it.
+
+- **In one class**: every public method, at any time, with any of its arguments. A coupon that stays in an empty cart needs only one user.
+- **In an application**: two requests at the same time, a job that runs twice, or a server that stops half-way.
+
+What you can rely on:
 
 - **No database, no server.** Your code is parsed and interpreted, never executed. The database, queue, cache and clock are models of the real ones.
 - **For the applications people write**: Laravel, Symfony with Doctrine, CodeIgniter, CakePHP, Yii, Laminas, Slim and plain PDO, with MySQL or PostgreSQL.
