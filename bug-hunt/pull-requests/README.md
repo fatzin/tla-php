@@ -1,6 +1,7 @@
 # The changes for the frameworks
 
-One change for each project, with a test that fails without it. **None has been sent yet.**
+One change for each project, with a test that fails without it. **None has been sent yet.** Fourteen are to be sent:
+a maintainer of yiisoft/cache-file has [a change of the same kind](https://github.com/yiisoft/cache-file/pull/114) open.
 Each page has how the bug was found and the text to send, which explains the problem and the change.
 
 Two of the fifteen came out of a model (Laravel and Symfony). Three were read first and then shown by `tla php` on the real
@@ -22,7 +23,7 @@ code (Slim, yiisoft/cache and laravel-wallet). The other ten came from reading a
 | yiisoft/cache | [An old value is stored as fresh](yii-cache.md) | all |
 | yiisoft/cache-db | [The key `"0"`](yii-cache-db.md) | all on SQLite |
 | bavix/laravel-wallet | [A balance that is not saved](laravel-wallet.md) | all on SQLite |
-| yiisoft/cache-file | [An exception of the garbage collection](yii-cache-file.md) | all |
+| yiisoft/cache-file | [An exception of the garbage collection](yii-cache-file.md), not to be sent | all |
 
 In the container that ran them, seven tests failed with and without the changes: four of laravel-wallet, Laravel's
 `testImage` and one for FTP need extensions, and one of Laminas expects a directory that cannot

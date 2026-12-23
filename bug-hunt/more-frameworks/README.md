@@ -42,7 +42,7 @@ With the corrected classes, the first two end in "No error found".
 | yiisoft/mutex | An object that did not get the lock releases that of another object when it is destroyed. | [change ready](../pull-requests/yii-mutex.md) |
 | yiisoft/cache | The second row of the table above. | [change ready](../pull-requests/yii-cache.md) |
 | yiisoft/cache-db | The key `"0"` can be written, but not read or deleted. | [change ready](../pull-requests/yii-cache-db.md) |
-| yiisoft/cache-file | `set()` throws when two processes collect the same expired file. | [change ready](../pull-requests/yii-cache-file.md) |
+| yiisoft/cache-file | `set()` throws when two processes collect the same expired file. | [#114](https://github.com/yiisoft/cache-file/pull/114) is open |
 | yiisoft/rate-limiter | The last row of the table above. Its tests expect a limit of 2 to stop the second request, so this may be intended. | |
 
 ## Packages for Laravel and Symfony

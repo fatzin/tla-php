@@ -341,7 +341,10 @@
         {
           "title": "set() throws when two processes collect the same expired file",
           "page": "pull-requests/yii-cache-file.md",
-          "patch": "yii-cache-file"
+          "upstream": {
+            "url": "https://github.com/yiisoft/cache-file/pull/114",
+            "state": "open"
+          }
         }
       ]
     },

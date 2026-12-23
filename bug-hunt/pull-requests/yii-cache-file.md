@@ -8,6 +8,8 @@
 
 Reading, with one question in mind: what if another process removes the file first? It was then reproduced on the real classes, next to a control. TLA-PHP had no part in finding it. Four processes threw 11,731 exceptions in 186,230 calls, with garbage collected at each one.
 
+**Not to be sent.** A maintainer opened [#114](https://github.com/yiisoft/cache-file/pull/114) for the same problem in October 2026, before this hunt. It also keeps the directories that others write to.
+
 ## Text
 
 | Q             | A
