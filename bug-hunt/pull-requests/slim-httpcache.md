@@ -24,6 +24,8 @@ When a page changes twice within one second, a browser that has the first versio
 2. The page changes in the same second: the ETag is now `"new"`, `Last-Modified` is the same.
 3. The browser sends both headers. The ETag does not match, but the date does, so the answer is `304`.
 
-[RFC 9110, 13.1.3](https://www.rfc-editor.org/rfc/rfc9110#section-13.1.3) says that `If-Modified-Since` must be ignored when the request has `If-None-Match`, which is the more accurate of the two.
+[RFC 9110, 13.1.3](https://www.rfc-editor.org/rfc/rfc9110#section-13.1.3) says that `If-Modified-Since` must be ignored when the request has `If-None-Match`, which is the more accurate of the two. #26 put the two checks in the right order; this change also skips the second one.
+
+The new test gets a `304` without the change. The others pass as before.
 
 [TLA-PHP](https://github.com/fatzin/tla-php), a model checker for PHP, shows it on this class in four steps: [the check](https://github.com/fatzin/tla-php/blob/main/bug-hunt/pull-requests/slim-httpcache.md).

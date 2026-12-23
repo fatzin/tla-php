@@ -2,7 +2,8 @@
 
 One change for each project, with a test that fails without it. **None has been sent yet.** Fourteen are to be sent:
 a maintainer of yiisoft/cache-file has [a change of the same kind](https://github.com/yiisoft/cache-file/pull/114) open.
-Each page has how the bug was found and the text to send, which explains the problem and the change.
+Each page has how the bug was found and the text to send, which explains the problem and the change. For Laravel it is only an explanation: they ask
+that whoever sends a change writes its description.
 
 Two of the fifteen came out of a model (Laravel and Symfony). Three were read first and then shown by `tla php` on the real
 code (Slim, yiisoft/cache and laravel-wallet). The other ten came from reading alone. Only the texts of the first five mention TLA-PHP.

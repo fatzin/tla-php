@@ -10,7 +10,9 @@ A TLA+ model of the lock file, checked with `tla check`: each call to the file s
 The first counterexample already had two owners. The model also shaped the change: it showed that the first half alone is
 [not enough](README.md#the-file-lock-of-laravel-checked-before-it-was-written). Real processes then confirmed both, before and after.
 
-## Text
+## The bug and the change
+
+Laravel [asks](https://laravel.com/docs/contributions#ai-generated-contributions) that whoever sends a change writes its description. So this is not a text to paste: it is what the description has to explain.
 
 `Cache::lock()` on the `file` driver can be held by two processes at the same time.
 

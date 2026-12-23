@@ -35,6 +35,8 @@ $lock->getRemainingLifetime(); // about 300, should be 6
 
 Now the lifetime that the key had is put back when `acquire()` or `acquireRead()` ends in a conflict. A key that had none is left as it was.
 
+#66604 fixed the automatic release in the same case: stores such as `RedisStore` keep the lock that the key had before.
+
 In `acquireRead()` the fallback for stores without read locks moved before the reset, so that `acquire()` sees the lifetime.
 
 I found this with [TLA-PHP](https://github.com/fatzin/tla-php), a model checker for PHP: [the model and the steps](https://github.com/fatzin/tla-php/blob/main/bug-hunt/pull-requests/symfony.md).
