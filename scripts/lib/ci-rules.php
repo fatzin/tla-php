@@ -19,8 +19,8 @@ final class CiRules
      */
     public const array JOBS = ['test', 'action', 'corpus', 'tlc', 'mysql', 'postgres', 'symfony', 'laravel', 'plain', 'frameworks'];
 
-    /** The tests that read the documentation. They run for every change. */
-    public const array DOCS_TESTS = ['tests/DocsTest.php', 'tests/Cli/ManualCommandTest.php', 'tests/Api/ApiDocsTest.php', 'tests/Api/TlaTest.php'];
+    /** The tests that read the documentation or the website. They run for every change. */
+    public const array DOCS_TESTS = ['tests/DocsTest.php', 'tests/Cli/ManualCommandTest.php', 'tests/Api/ApiDocsTest.php', 'tests/Api/TlaTest.php', 'tests/Php/WithoutFibersTest.php'];
 
     /** The jobs that run PHP code, with `tla php` or with the models of the databases. */
     private const array PHP_JOBS = ['mysql', 'postgres', 'symfony', 'laravel', 'plain', 'frameworks'];
