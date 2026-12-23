@@ -57,6 +57,28 @@ final class ObjectCheckerTest extends TestCase
         self::assertSame("'Refused 1'", explode(', ', rtrim($report->steps[2]['state']['events'][0], ']'))[1]);
     }
 
+    /** A method can see that an argument was left out, which its default value does not show. */
+    public function testLeavesOutArgumentsWhereTheMethodCanSeeIt(): void
+    {
+        $report = $this->check(<<<'PHP'
+            private string $did = '';
+            public function add(#[Values(1)] int $to, #[Values(2)] int $by = 2, bool $twice = false): void { $this->did = func_num_args() . ' ' . $to . $by . ($twice ? 'y' : 'n'); }
+            #[Invariant] public function wasToldAll(): bool { return $this->did !== '1 12n'; }
+            PHP);
+        self::assertSame(12, $report->exitCode, $report->toText());
+        self::assertSame(['new Example()', 'add(to: 1)'], self::calls($report));
+
+        // Every other way to call it: without the last one, and with all of them.
+        $report = $this->check(<<<'PHP'
+            private string $did = '';
+            public function add(#[Values(1)] int $to, #[Values(2)] int $by = 2, bool $twice = false): void { $this->did = count(func_get_args()) . ' ' . $to . $by . ($twice ? 'y' : 'n'); }
+            #[Invariant] public function isKnown(): bool { return in_array($this->did, ['', '1 12n', '2 12n', '3 12n', '3 12y'], true); }
+            PHP);
+        self::assertSame(0, $report->exitCode, $report->toText());
+        self::assertStringContainsString('5 distinct states', $report->toText());
+        self::assertStringContainsString('Example::add() is called without more arguments than it declares', $report->toText());
+    }
+
     public function testChecksTemporalPropertiesOnTheStatesItFound(): void
     {
         // Canceled only once it is paid, and active only after the gateway answered.

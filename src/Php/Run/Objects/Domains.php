@@ -44,7 +44,19 @@ final class Domains
     {
         $lists = [[]];
         $errors = [];
-        foreach ($method->params as $param) {
+        // Such a method can do something else when it is called without the arguments that it does not need.
+        $shorter = [];
+        $needed = 0;
+        foreach ($method->readsAllArguments() ? $method->params : [] as $index => $param) {
+            $needed = $param->default === null && !$param->variadic ? $index + 1 : $needed;
+        }
+        if ($method->readsAllArguments() && ($method->params === [] || !$method->params[array_key_last($method->params)]->variadic)) {
+            $this->interpreter->notes["{$method->getLabel()} is called without more arguments than it declares"] = true;
+        }
+        foreach ($method->params as $index => $param) {
+            if ($method->readsAllArguments() && $index >= $needed && !$param->variadic) {
+                array_push($shorter, ...$lists);
+            }
             if ($param->variadic) {
                 $this->interpreter->notes["{$method->getLabel()} is called without values for its variadic parameter"] = true;
                 break;
@@ -69,7 +81,7 @@ final class Domains
         if ($errors !== []) {
             throw new TranslationFailure($errors);
         }
-        return $lists;
+        return [...$shorter, ...$lists];
     }
 
     private function fail(string $reason, Node $node, FunctionDef $method): PhpSourceError

@@ -117,12 +117,12 @@ final readonly class FunctionDef
         return $known;
     }
 
-    /** Whether it asks for its arguments with func_get_args() or func_num_args(), so it may take more than it declares. */
+    /** Whether it asks for its arguments with a function such as func_get_args(), so it may take more than it declares, and see which were left out. */
     public function readsAllArguments(): bool
     {
         $known = $this->node->getAttribute('readsAllArguments');
         if ($known === null) {
-            $known = (new NodeFinder())->findFirst($this->body ?? [], static fn (Node $node) => $node instanceof Node\Expr\FuncCall && $node->name instanceof Node\Name && in_array($node->name->toLowerString(), ['func_get_args', 'func_num_args'], true)) !== null;
+            $known = (new NodeFinder())->findFirst($this->body ?? [], static fn (Node $node) => $node instanceof Node\Expr\FuncCall && $node->name instanceof Node\Name && in_array($node->name->toLowerString(), ['func_get_args', 'func_get_arg', 'func_num_args'], true)) !== null;
             $this->node->setAttribute('readsAllArguments', $known);
         }
         return $known;
