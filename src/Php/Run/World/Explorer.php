@@ -73,6 +73,8 @@ final class Explorer
     /** @var array<string, array<string, array{world: array<string, mixed>, cache: array<string, true>}>> how they can end one after the other, by who was left out and by outcome */
     private array $serial = [];
     private ?Garbage $garbage = null;
+    /** What a process has when the application has started, false when each has to start it, and null before the first one did. */
+    private Snapshot|false|null $started = null;
     /** @var array<int, Paused> processes that wait in memory for the answer of the node where they are */
     private array $paused = [];
     /** @var array<string, true>|null classes of the exceptions that processes also end with one after the other */
@@ -308,15 +310,30 @@ final class Explorer
     {
         $interpreter = $this->interpreter;
         $this->dropGarbage();
-        $interpreter->bridge = $replay = new Replay($log, $now, true);
+        $interpreter->bridge = $replay = new Replay($log, $now, true, $this->settings['database']);
         $interpreter->reset();
         $interpreter->natives->seed = $seed;
         $interpreter->home = $this->homeOf($spec);
         $fiber = new \Fiber(function () use ($spec): void {
-            $scenario = Copier::copy($this->prototype, $this->interpreter);
+            $scenario = $this->begin();
             $spec[0] === 'method' ? $this->callRuntime('run', [$scenario, $spec[1]]) : $this->callRuntime('work', [$scenario, $spec[1]]);
         });
         return $this->goOn($fiber, $replay, $spec, $log, $seed, $now);
+    }
+
+    /** Starts the application of a process or of a rule, or takes one that has started. */
+    private function begin(): Obj
+    {
+        $interpreter = $this->interpreter;
+        if ($this->started instanceof Snapshot && ($interpreter->bridge instanceof Replay ? $interpreter->bridge->skip($this->started->times) : $this->started->isAt($this->world->state['now']))) {
+            return $this->started->restore($interpreter);
+        }
+        $scenario = Copier::copy($this->prototype, $interpreter);
+        $this->callRuntime('start', [$scenario]);
+        if ($this->started === null) {
+            $this->started = $this->program->isWhole && $interpreter->bridge instanceof Replay && !$interpreter->bridge->isAsked && $interpreter->natives->tokens === 0 ? Snapshot::take($scenario, $interpreter->bridge->times, $interpreter) ?? false : false;
+        }
+        return $scenario;
     }
 
     /**
@@ -1220,7 +1237,7 @@ final class Explorer
         $this->interpreter->reset();
         $function = $this->scenario->getMethod($method) ?? throw new \LogicException($method);
         try {
-            $value = $this->interpreter->guard(fn () => $this->callRuntime('run', [Copier::copy($this->prototype, $this->interpreter), $method]));
+            $value = $this->interpreter->guard(fn () => $this->callRuntime('run', [$this->begin(), $method]));
         } catch (Thrown $thrown) {
             throw new PropertyThrew("{$method}() threw " . $this->describeException($thrown->object), [$thrown->object->props['file'], $thrown->object->props['line']], $id);
         } catch (Halt $halt) {

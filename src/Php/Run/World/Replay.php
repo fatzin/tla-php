@@ -23,8 +23,46 @@ final class Replay implements Bridge
      * @param list<list<mixed>> $log those of the clock have 'now' as their third part
      * @param int|null $now what the clock says after the end of the log, up to the next operation
      */
-    public function __construct(private readonly array $log, private ?int $now = null, private readonly bool $canPause = false)
+    public function __construct(private readonly array $log, private ?int $now = null, private readonly bool $canPause = false, private readonly string $dialect = 'mysql')
     {
+    }
+
+    /** Whether the process asked for more than the time. */
+    public bool $isAsked = false;
+    /** @var list<array{int, Suspended}> what time it was each time the process asked, before it asked for anything else */
+    public array $times = [];
+
+    /**
+     * Goes on after the start of the application, which another process did.
+     *
+     * @param list<array{int, Suspended}> $times what that one was told of the time
+     * @return bool false when this one would be told something else
+     */
+    public function skip(array $times): bool
+    {
+        [$at, $readings] = [$this->at, $this->readings];
+        foreach ($times as [$now, $reading]) {
+            if (isset($this->log[$at]) ? ($this->log[$at][2] ?? null) !== 'now' || $this->log[$at][1] !== $now : $this->now !== $now) {
+                return false;
+            }
+            isset($this->log[$at]) ? $at++ : $readings[] = $reading;
+        }
+        [$this->at, $this->readings] = [$at, $readings];
+        return true;
+    }
+
+    public function call(string $operation, array $arguments, Interpreter $interpreter): mixed
+    {
+        if ($operation === 'dialect') {
+            return $this->dialect;
+        }
+        if ($this->isAsked || $operation !== 'now') {
+            $this->isAsked = true;
+            return $this->find($operation, $arguments, $interpreter);
+        }
+        $now = $this->find($operation, $arguments, $interpreter);
+        $this->times[] = [$now, new Suspended($operation, $arguments, ...$interpreter->origin())];
+        return $now;
     }
 
     /** The operation whose answer a paused process waits for. */
@@ -42,7 +80,8 @@ final class Replay implements Bridge
         [$this->answer, $this->now, $this->wait, $this->readings] = [$answer, $now, null, []];
     }
 
-    public function call(string $operation, array $arguments, Interpreter $interpreter): mixed
+    /** @param list<mixed> $arguments */
+    private function find(string $operation, array $arguments, Interpreter $interpreter): mixed
     {
         if ($operation === 'now' && !isset($this->log[$this->at]) && $this->now !== null) {
             $this->readings[] = new Suspended($operation, $arguments, ...$interpreter->origin());

@@ -67,7 +67,8 @@ final class Types
     public function allows(Node $type, mixed $value, ?ClassDef $self, ?ClassDef $static): bool
     {
         if ($type instanceof Node\Identifier) {
-            return match ($type->toLowerString()) {
+            // The parser writes those of PHP in small letters.
+            return match ($type->name) {
                 'mixed' => true,
                 'int' => is_int($value),
                 'float' => is_float($value),
@@ -86,13 +87,15 @@ final class Types
             };
         }
         if ($type instanceof Node\Name) {
-            $name = match ($type->toLowerString()) {
-                'self' => $self?->name ?? '',
-                'static' => $static?->name ?? '',
-                'parent' => $self?->parent?->name ?? '',
-                default => $type->toString(),
-            };
-            return $value instanceof Obj && $this->interpreter->isInstance($value, $name);
+            if (!$value instanceof Obj) {
+                return false;
+            }
+            $name = $type->isSpecialClassName() ? match ($type->toLowerString()) {
+                'self' => $self->name ?? '',
+                'static' => $static->name ?? '',
+                default => $self?->parent?->name ?? '',
+            } : $type->name;
+            return $value->class === $name || $this->interpreter->isInstance($value, $name);
         }
         if ($type instanceof Node\NullableType) {
             return $value === null || $this->allows($type->type, $value, $self, $static);

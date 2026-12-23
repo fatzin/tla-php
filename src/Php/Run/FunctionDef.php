@@ -11,6 +11,9 @@ use PhpParser\NodeFinder;
 final readonly class FunctionDef
 {
     public bool $takesReferences;
+    /** Whether it stands for one of PHP or of a framework. */
+    public bool $isStub;
+    private int $line;
 
     /** @param array<Node\Param> $params */
     public function __construct(
@@ -35,6 +38,8 @@ final readonly class FunctionDef
             $takesReferences = $takesReferences || $param->byRef;
         }
         $this->takesReferences = $takesReferences;
+        $this->isStub = str_starts_with($file, Program::getStubDirectory());
+        $this->line = $node instanceof Node\Stmt\ClassMethod || $node instanceof Node\Stmt\Function_ ? $node->name->getStartLine() : $node->getStartLine();
     }
 
     /**
@@ -71,7 +76,7 @@ final readonly class FunctionDef
 
     public function getLine(): int
     {
-        return $this->node instanceof Node\Stmt\ClassMethod || $this->node instanceof Node\Stmt\Function_ ? $this->node->name->getStartLine() : $this->node->getStartLine();
+        return $this->line;
     }
 
     /** Whether a hook uses the value of its own property, `$this->name`. */

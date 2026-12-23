@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace TlaPhp\Cli;
 
 /**
- * Runs bin/tla again in a PHP without Xdebug and with OPcache's JIT, as
- * composer/xdebug-handler does for Composer. Xdebug slows every call down and
- * turns the JIT off; its step debugger also prints a warning on every run.
+ * Runs bin/tla again in a PHP without Xdebug, as composer/xdebug-handler does
+ * for Composer. Xdebug slows every call down and turns the JIT of OPcache off;
+ * its step debugger also prints a warning on every run.
+ *
+ * The JIT makes a long check of a specification a quarter faster. `tla php`
+ * runs too much different code for too short a time: it is slower with it.
  *
  * Set TLA_PHP_ALLOW_XDEBUG=1 to keep Xdebug, for example to profile.
  */
@@ -24,6 +27,10 @@ final class Restart
      */
     public static function run(array $argv): ?int
     {
+        $gainsFromJit = ($argv[1] ?? '') !== 'php';
+        if (!$gainsFromJit && (int) ini_get('opcache.jit_buffer_size') > 0) {
+            @ini_set('opcache.jit', 'off'); // says so where the JIT is off already
+        }
         if (!extension_loaded('xdebug') || getenv('TLA_PHP_ALLOW_XDEBUG') !== false || getenv(self::RESTARTED) !== false) {
             return null;
         }
@@ -32,7 +39,7 @@ final class Restart
             return null;
         }
         $command = [PHP_BINARY, '-n', '-c', $ini];
-        foreach (self::JIT as $setting) {
+        foreach ($gainsFromJit ? self::JIT : ['opcache.jit=disable'] as $setting) {
             $command[] = '-d';
             $command[] = $setting;
         }

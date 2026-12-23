@@ -80,5 +80,7 @@ hide a race for years. The scenario does not know of them, and the next change o
   install TLA-PHP in a directory of its own, and call it from the project: `composer require --working-dir=../tools tla-php/tla`, then `../tools/vendor/bin/tla doctor`.
 - **`needs the intl extension in the PHP that runs this command`**: CakePHP and CodeIgniter need `intl` themselves. Run `tla` with the PHP that runs the application.
 - **`MissingAppKeyException`** in Laravel: there is no `.env`, as after a fresh clone. `cp .env.example .env && php artisan key:generate`.
-- **It is slow**: `tla` starts PHP again without Xdebug, unless `TLA_PHP_ALLOW_XDEBUG=1` is set. OPcache with its JIT makes it faster: `opcache.enable_cli=1`.
+- **It is slow**: `tla` starts PHP again without Xdebug, unless `TLA_PHP_ALLOW_XDEBUG=1` is set. No other setting of PHP is needed.
+  With `--project`, the first second or more goes to reading the code of the framework; the application then starts once, and every order goes on from a copy of it. So the number of states decides the rest: see how many there are in the last line,
+  and use fewer processes, fewer rows or `--max-states`. A scenario that reads the database in `boot()` or in a service provider starts the application again for every order, which is much slower.
 - **`--project needs the directory of an application`**: the one with the `composer.json`.

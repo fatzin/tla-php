@@ -41,6 +41,11 @@ final class Files
         [$this->own, $this->directories, $this->open, $this->paths, $this->locks, $this->temporary] = [[], [], [], [], [], 0];
     }
 
+    public function copy(): self
+    {
+        return $this->open === [] && $this->paths === [] && $this->locks === [] ? clone $this : throw new World\NotCopied('an open stream');
+    }
+
     /** The path without `.` and `..`, from the root of the host. */
     public function clean(string $path): string
     {

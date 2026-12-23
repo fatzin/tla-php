@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace TlaPhp\Php\Run\World;
 
+use TlaPhp\Php\Run\FiberObj;
 use TlaPhp\Php\Run\GeneratorObj;
 use TlaPhp\Php\Run\Interpreter;
 use TlaPhp\Php\Run\Lambda;
+use TlaPhp\Php\Run\MortalObj;
 use TlaPhp\Php\Run\Obj;
 
 /** Copies objects with everything they refer to, keeping what is shared shared. */
@@ -22,7 +24,15 @@ final class Copier
     /** @var list<array{Obj, string, string}> properties that are references: the copy, the name and the identifier */
     private array $bound = [];
 
-    private function __construct(private readonly Interpreter $interpreter)
+    /** @var list<array{Obj, Obj}> each WeakMap and WeakReference with its copy, when all of a process is copied */
+    private array $weak = [];
+    /** @var array<int, resource> the copy of each stream */
+    private array $streams = [];
+    /** @var list<array{Lambda, Lambda}> each closure with its copy, when all of a process is copied */
+    public array $lambdas = [];
+
+    /** @param bool $isWhole whether it copies all of a process: then nothing may be shared with it, not even what a scenario never sees */
+    public function __construct(private readonly Interpreter $interpreter, private readonly bool $isWhole = false)
     {
         $this->copies = new \SplObjectStorage();
     }
@@ -31,12 +41,32 @@ final class Copier
     {
         $copier = new self($interpreter);
         $copy = $copier->copyObject($object);
-        foreach ($copier->bound as [$holder, $name, $id]) {
-            if ($copier->shares[$id] > 1) {
-                $interpreter->watchReference($holder, $name);
+        $copier->watch();
+        return $copy;
+    }
+
+    /** The properties that are references in the copy too are watched as those of the original. */
+    public function watch(): void
+    {
+        foreach ($this->bound as [$holder, $name, $id]) {
+            if ($this->shares[$id] > 1) {
+                $this->interpreter->watchReference($holder, $name);
             }
         }
-        return $copy;
+    }
+
+    public function findCopy(Obj $object): ?Obj
+    {
+        return $this->copies[$object] ?? null;
+    }
+
+    /** Copies what the WeakMaps hold, which may lead to more of them. */
+    public function copyWeak(): void
+    {
+        while ($this->weak !== []) {
+            [$object, $copy] = array_shift($this->weak);
+            $this->interpreter->natives->copyWeakly($object, $copy, $this);
+        }
     }
 
     public static function copyValue(mixed $value, Interpreter $interpreter): mixed
@@ -124,7 +154,7 @@ final class Copier
         return true;
     }
 
-    private function copyObject(Obj $object): Obj
+    public function copyObject(Obj $object): Obj
     {
         if (isset($this->copies[$object])) {
             return $this->copies[$object];
@@ -135,13 +165,44 @@ final class Copier
         if ($this->interpreter->classOf($object)->isEnum()) {
             return $object;
         }
-        $copy = clone $object;
+        if ($this->isWhole && ($object->host !== null || $object instanceof FiberObj)) {
+            throw new NotCopied("an object of {$object->class}");
+        }
+        $copy = $this->isWhole && $object instanceof Lambda && $object->invokes !== null ? $this->remake($object) : clone $object;
         $this->copies[$object] = $copy;
         $copy->props = $this->copyArray($object->props, $copy);
+        if ($this->isWhole) {
+            if ($object instanceof MortalObj && $copy instanceof MortalObj) {
+                $copy->isDestroyed = $object->isDestroyed;
+            }
+            $copy->lazy = $object->lazy === null ? null : $this->copyLambda($object->lazy);
+            $copy->instance = $object->instance === null ? null : $this->copyObject($object->instance);
+            $copy->initializer = $this->copyArray([$object->initializer])[0];
+            if ($object instanceof Lambda && $copy instanceof Lambda) {
+                $this->lambdas[] = [$object, $copy];
+            } elseif ($object->class === 'WeakMap' || $object->class === 'WeakReference') {
+                $this->weak[] = [$object, $copy];
+            }
+        }
         if ($object instanceof Lambda && $copy instanceof Lambda) {
             $copy->bound = $this->copyArray($object->bound);
             $copy->object = $object->object === null ? null : $this->copyObject($object->object);
         }
+        return $copy;
+    }
+
+    private function copyLambda(Lambda $lambda): Lambda
+    {
+        $copy = $this->copyObject($lambda);
+        return $copy instanceof Lambda ? $copy : throw new \LogicException('The copy of a closure is none');
+    }
+
+    /** What `$closure->__invoke(...)` gives knows its closure from the start. */
+    private function remake(Lambda $lambda): Lambda
+    {
+        $invokes = $lambda->invokes === null ? null : $this->copyLambda($lambda->invokes);
+        $copy = new Lambda($lambda->function, [], null, $lambda->scope, $lambda->static, $lambda->native, $invokes, $lambda->magic);
+        $copy->isBare = $lambda->isBare;
         return $copy;
     }
 
@@ -153,7 +214,7 @@ final class Copier
     private function isPlain(array $items): bool
     {
         foreach ($items as $key => $item) {
-            if (is_array($item) || $item instanceof Obj || ($this->interpreter->madeReferences && \ReflectionReference::fromArrayElement($items, $key) !== null)) {
+            if (is_array($item) || is_object($item) || is_resource($item) || ($this->interpreter->madeReferences && \ReflectionReference::fromArrayElement($items, $key) !== null)) {
                 return false;
             }
         }
@@ -165,7 +226,7 @@ final class Copier
      * @param Obj|null $holder the copy whose properties they are
      * @return array<int|string, mixed>
      */
-    private function copyArray(array $items, ?Obj $holder = null): array
+    public function copyArray(array $items, ?Obj $holder = null): array
     {
         if ($this->isPlain($items)) {
             return $items;
@@ -182,6 +243,13 @@ final class Copier
                     $this->bound[] = [$holder, (string) $key, $id];
                 }
                 continue;
+            }
+            if ($this->isWhole && is_resource($item)) {
+                $copy[$key] = $this->streams[get_resource_id($item)] ??= $this->interpreter->natives->copyStream($item);
+                continue;
+            }
+            if ($this->isWhole && is_object($item) && !$item instanceof Obj) {
+                throw new NotCopied('an object of ' . $item::class);
             }
             $copy[$key] = $item instanceof Obj ? $this->copyObject($item) : (is_array($item) ? $this->copyArray($item) : $item);
         }

@@ -97,10 +97,13 @@ class ReflectionAttribute implements Reflector
             throw new Error("Class \"{$name}\" not found");
         }
         $names = \TlaPhp\reflect('attributes', $target);
+        if ($names === []) {
+            return [];
+        }
         $counts = array_count_values(array_map(strtolower(...), $names));
         $found = [];
         foreach ($names as $index => $class) {
-            if ($name === null || (($flags & self::IS_INSTANCEOF) !== 0 ? is_a($class, $name, true) : strcasecmp($class, ltrim($name, '\\')) === 0)) {
+            if ($name === null || (($flags & self::IS_INSTANCEOF) !== 0 ? is_a($class, $name, true) : strcasecmp($class, $name) === 0)) {
                 self::$isMaking_ = true;
                 $found[] = $one = new ReflectionAttribute();
                 self::$isMaking_ = false;
@@ -756,16 +759,7 @@ class ReflectionClass implements Reflector
     public function getMethod(string $name): ReflectionMethod { return $this->name === 'Closure' && strcasecmp($name, '__invoke') === 0 ? ReflectionMethod::ofInvoke_($this->object_) : ($this->object_ instanceof Closure ? new ReflectionMethod($this->object_, $name) : new ReflectionMethod($this->name, $name)); }
     public function getMethods(?int $filter = null): array
     {
-        $methods = [];
-        foreach ($this->about_()['methods'] as [$class, $name]) {
-            $method = new ReflectionMethod($this->name, $name);
-            if ($method->isPrivate() && $method->class !== $this->name) {
-                continue;
-            }
-            if ($filter === null || ($method->getModifiers() & $filter) !== 0) {
-                $methods[] = $method;
-            }
-        }
+        $methods = \TlaPhp\reflect('methods', $this->name, $filter);
         if ($this->name === 'Closure' && ($filter === null || ($filter & ReflectionMethod::IS_PUBLIC) !== 0)) {
             $methods[] = ReflectionMethod::ofInvoke_($this->object_);
         }

@@ -277,6 +277,7 @@ final class Program
     /** Makes a class known that the program declared. */
     public function declare(string $name, ClassDef $class): void
     {
+        $this->found = [];
         $this->classes[strtolower($name)] = $this->declared[strtolower($name)] = $class;
     }
 
@@ -297,6 +298,7 @@ final class Program
     public function alias(string $alias, ClassDef $class): void
     {
         $key = strtolower(ltrim($alias, '\\'));
+        $this->found = [];
         $this->classes[$key] = $class;
         $this->aliased[$key] = true;
         if ($this->declares) {
@@ -309,12 +311,19 @@ final class Program
         return isset($this->aliased[strtolower(ltrim($name, '\\'))]);
     }
 
+    /** @var array<string, ClassDef> those that were found, by the name as it was written: nearly every step of a program asks for one */
+    private array $found = [];
+
     public function find(string $name): ?ClassDef
     {
+        if (isset($this->found[$name])) {
+            return $this->found[$name];
+        }
+        $written = $name;
         $name = ltrim($name, '\\');
         $key = strtolower($name);
         if (isset($this->classes[$key])) {
-            return $this->classes[$key] === false ? null : $this->classes[$key];
+            return $this->classes[$key] === false ? null : $this->found[$written] = $this->classes[$key];
         }
         $found = $this->locate($name);
         if ($found === null && isset(self::ALIASES[$name]) && !$this->declares) {
@@ -482,6 +491,7 @@ final class Program
     public function findIn(string $file, string $name): ClassDef
     {
         [$full, $node] = $this->load($file)['classes'][strtolower($name)];
+        $this->found = [];
         return $this->classes[strtolower($name)] = $this->build($full, $node, $file);
     }
 
@@ -494,6 +504,7 @@ final class Program
         }
         $class = $this->find($with) ?? throw new PhpSourceError("The class {$with}, which stands for {$name}, was not found", $this->mainFile, 1);
         $class->ancestors[strtolower($name)] = true;
+        $this->found = [];
         $this->classes[strtolower($name)] = $class;
         return true;
     }
@@ -560,15 +571,22 @@ final class Program
         return (class_exists($name, false) || interface_exists($name, false)) && (new \ReflectionClass($name))->isInternal();
     }
 
+    /** @var array<string, bool> */
+    private array $ofFramework = [];
+
     /** Whether the model has a stand-in for the framework a class belongs to. */
     public function isFrameworkName(string $name): bool
     {
-        foreach (array_keys(self::STUBS) as $prefix) {
-            if (self::isNamed(ltrim($name, '\\'), $prefix)) {
-                return true;
+        if (isset($this->ofFramework[$name])) {
+            return $this->ofFramework[$name];
+        }
+        $short = ltrim($name, '\\');
+        foreach (self::STUBS as $prefix => $_) {
+            if (self::isNamed($short, $prefix)) {
+                return $this->ofFramework[$name] = true;
             }
         }
-        return false;
+        return $this->ofFramework[$name] = false;
     }
 
     public function findFunction(string $name): ?FunctionDef
@@ -577,10 +595,24 @@ final class Program
         $known = $this->functions[$key] ?? null;
         // One that was not found may be in a file that was loaded since.
         if ($known === null || ($known[0] === null && $known[1] !== count($this->files))) {
-            $found = $this->searchFunction($key);
+            $found = $known === null ? $this->searchFunction($key) : $this->searchLater($key, $known[1]);
             $known = $this->functions[$key] = [$found, count($this->files)];
         }
         return $known[0];
+    }
+
+    /** One that was not found can only be in a file that was loaded since then. */
+    private function searchLater(string $key, int $count): ?FunctionDef
+    {
+        if (isset($this->declaredFunctions[$key])) {
+            return $this->declaredFunctions[$key];
+        }
+        foreach (array_slice($this->files, $count, null, true) as $file => $content) {
+            if (isset($content['functions'][$key]) && (!$this->declares || str_starts_with($file, self::getStubDirectory() . '/'))) {
+                return $content['functions'][$key];
+            }
+        }
+        return null;
     }
 
     private function searchFunction(string $key): ?FunctionDef
@@ -632,14 +664,27 @@ final class Program
         }
     }
 
+    /** @var array<string, Expr> */
+    private array $constants = [];
+    /** @var array<string, int> those that were not found, and how many files there were */
+    private array $lacking = [];
+
     public function findConstant(string $name): ?Expr
     {
+        if (isset($this->constants[$name])) {
+            return $this->constants[$name];
+        }
+        $count = count($this->files);
+        if (($this->lacking[$name] ?? null) === $count) {
+            return null;
+        }
         $this->useStubsOf($name);
         foreach ($this->files as $file) {
             if (isset($file['constants'][$name])) {
-                return $file['constants'][$name];
+                return $this->constants[$name] = $file['constants'][$name];
             }
         }
+        $this->lacking[$name] = count($this->files);
         return null;
     }
 
@@ -1216,6 +1261,7 @@ final class Program
         $first = $functions[array_key_first($functions)] ?? throw new \LogicException('There are no functions');
         $class = new ClassDef($name, $name, $file, new Stmt\Class_(null, [], $first->node->getAttributes()), null, false, $first->isStrict);
         $class->methods = $functions;
+        $this->found = [];
         return $this->classes[strtolower($name)] = $class;
     }
 

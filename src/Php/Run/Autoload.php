@@ -19,6 +19,20 @@ final class Autoload
     {
     }
 
+    /** @return array<int, array{mixed, Lambda}> */
+    public function getLoaders(): array
+    {
+        return $this->loaders;
+    }
+
+    /** @param array<int, array{mixed, Lambda}> $loaders copies of those of this one */
+    public function copy(array $loaders): self
+    {
+        $copy = clone $this;
+        $copy->loaders = $loaders;
+        return $copy;
+    }
+
     public function isEmpty(): bool
     {
         return $this->loaders === [];
