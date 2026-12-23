@@ -13,6 +13,7 @@ final class PlainAnswers
     private const array PATTERNS = [
         '/\b(shop|PHPSESSID|ci_session|CAKEPHP|csrf_cookie_name|csrfToken|_csrf)=(?!deleted)[^;]+/' => '$1=ID',
         '/(<input type="hidden" name="[\w-]+" value=")[^"]+/' => '$1TOKEN',
+        '/(<meta name="csrf[\w-]*" content=")[^"]+/' => '$1TOKEN',
         '~(\$2y\$\d\d\$)[./\w]{53}~' => '$1HASH',
         '/(expires=[^;]*|Max-Age=\d+);\s*/i' => '',
         '/\b[A-Z][a-z]{2}, \d\d [A-Z][a-z]{2} (?!1970|1981)\d{4} \d\d:\d\d:\d\d GMT/' => 'TIME',

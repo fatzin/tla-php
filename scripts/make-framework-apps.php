@@ -66,6 +66,8 @@ foreach ($names as $name) {
         file_put_contents("{$app}/composer.json", json_encode($package, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
         $run('composer dump-autoload --no-dev --no-scripts --no-plugins --quiet', $app);
     } elseif ($name === 'mezzio') {
+        // It keeps what the files of config/ say, those of another day too.
+        @unlink("{$app}/data/cache/config-cache.php");
         copy("{$app}/src/MezzioInstaller/Resources/config/container-laminas-servicemanager.php", "{$app}/config/container.php");
         copy("{$app}/src/MezzioInstaller/Resources/src/ConfigProvider.flat.php", "{$app}/src/App/src/ConfigProvider.php");
         $config = (string) file_get_contents("{$app}/config/config.php");
