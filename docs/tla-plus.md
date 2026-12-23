@@ -168,12 +168,13 @@ Known differences from TLC in values and modules:
 
 On the [tlaplus/Examples](https://github.com/tlaplus/Examples) models that TLC
 checks in 30 seconds or less, or has no time recorded for (162), TLA-PHP gives
-TLC's result on 147: 122 with the same distinct states, states generated and
-depth, and 25 that have no counts recorded. None gives a different result. Of the
-other 15, ten take more than 4 minutes with 4 workers, one runs out of the default
-4 GB of memory, one demands a single worker (and then agrees), two run a shell
-command from the specification, which TLA-PHP refuses to do, and one needs a
-module that the repository does not have. To run that comparison:
+TLC's result on 151: 125 with the same distinct states, states generated and
+depth, and 26 that have no counts recorded. None gives a different result. Of the
+other 11, four take more than 150 seconds with 2 or 3 workers, four need more memory
+than they were given (3 to 6 GB for all workers), one demands a single worker (and then
+agrees), and two run a shell command from the specification, which TLA-PHP refuses to
+do. Several workers need more memory than one, so a large model may need `-workers 1`.
+To run that comparison:
 
 ```bash
 php scripts/check-corpus.php corpus/examples --max-runtime=00:00:30 --jobs=4 --workers=4

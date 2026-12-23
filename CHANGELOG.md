@@ -7,7 +7,7 @@ New:
 - A [playground](https://fatzin.github.io/tla-php/playground.html) on the website runs TLA-PHP in the browser.
 - Other programs can run a check with `TlaPhp\Tla` and get the report as an object: [docs/api.md](docs/api.md).
 - `BcMath\Number` works in scenarios and checked classes, with the exact digits and scales of PHP.
-- `tla check` is up to 13 times faster on large models: after a quarter of a second it writes PHP for the model.
+- `tla check` is up to 13 times faster on large models: after a quarter of a second it writes PHP for the model. It now gives the result of TLC on 151 of 162 official models (147 in 0.1.0), and none with another.
 - `tla doctor` finds locks that end before the commit and decisions made before the lock. `tla new` writes requests that do their work the first time, webhooks with a signature too.
 - PDO has all fetch modes, and `getColumnMeta()` for MySQL. Sessions, `filter_input()` and `password_hash()` do more of what they do in PHP.
 - The seven smaller frameworks are compared with the real ones in 15 cases each, and four races are looked for in each.
