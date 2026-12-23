@@ -28,7 +28,7 @@ final class Ddl
     /** Whether a statement says how tables are, and not what is in them. */
     public static function isOne(string $sql): bool
     {
-        return preg_match('~^(?:\s+|--[^\n]*(?:\n|$)|#[^\n]*(?:\n|$)|/\*(?!!).*?\*/)*(?:/\*!\d*\s*)?(create|alter|drop|rename\s+table|comment\s+on|grant|revoke|use|lock\s+tables|unlock\s+tables|delimiter)\b~is', $sql) === 1;
+        return preg_match('~^(?:\s+|--[^\n]*(?:\n|$)|#[^\n]*(?:\n|$)|/\*(?!!).*?\*/)*(?:/\*!\d*\s*)?(create|alter|drop|rename\s+table|comment\s+on|do(?=\s+(?:language\s+\w+\s+)?\$)|grant|revoke|use|lock\s+tables|unlock\s+tables|delimiter)\b~is', $sql) === 1;
     }
 
     /**
@@ -59,6 +59,32 @@ final class Ddl
         return array_values(array_filter($statements, static fn (string $statement) => $statement !== ''));
     }
 
+    /**
+     * The statements of a text that is sent as one, such as that of DB::unprepared(). The body of a trigger or a procedure of MySQL has its own
+     * semicolons, up to its END.
+     *
+     * @return list<string>
+     */
+    public static function pieces(string $sql): array
+    {
+        if (!str_contains(rtrim($sql, "; \n\r\t"), ';')) {
+            return [$sql];
+        }
+        [$pieces, $open] = [[], 0];
+        foreach (self::split($sql) as $statement) {
+            // mysqldump writes /*!50003 CREATE*/ /*!50003 TRIGGER ... END */.
+            $words = trim((string) preg_replace('~/\*!\d*|\*/~', '', $statement));
+            if ($open > 0) {
+                $pieces[array_key_last($pieces)] .= "; {$statement}";
+                $open += preg_match('/^(?:\w+\s*:\s*)?begin\b/i', $words) === 1 ? 1 : (preg_match('/^end(?!\s+(?:if|loop|while|case|repeat)\b)(?:\s+\w+)?$/i', $words) === 1 ? -1 : 0);
+                continue;
+            }
+            $pieces[] = $statement;
+            $open = preg_match('/^create\b[^(]*?\b(?:trigger|procedure|function|event)\b.*\bbegin\b/is', (string) preg_replace('/\$(\w*)\$.*?\$\1\$/s', '', $words)) === 1 ? 1 : 0;
+        }
+        return $pieces;
+    }
+
     /** @return list<string> what the statement says that the model leaves out */
     public function run(string $sql): array
     {
@@ -70,6 +96,8 @@ final class Ddl
             $this->alter();
         } elseif ($this->accept('drop')) {
             $this->drop();
+        } elseif ($this->accept('do')) {
+            $this->notes[] = 'WARNING: a DO block of the database is not run, so what it makes is missing';
         } elseif ($this->accept('rename', 'table')) {
             do {
                 $from = $this->table();

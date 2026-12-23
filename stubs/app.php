@@ -1014,17 +1014,23 @@ final class Symfony implements Framework
         if (!$this->container->has('doctrine')) {
             return;
         }
-        $key = 'tables-' . \TlaPhp\symfony_fingerprint();
-        $tables = \TlaPhp\shelf($key);
-        if ($tables === null) {
-            $tables = [];
+        $key = 'mapped-' . \TlaPhp\symfony_fingerprint();
+        $found = \TlaPhp\shelf($key);
+        if ($found === null) {
+            $found = ['tables' => [], 'names' => [], 'notes' => [], 'sequences' => []];
             foreach ($this->container->get('doctrine')->getManagers() as $manager) {
-                array_push($tables, ...Tables::list($manager));
+                $found = array_merge_recursive($found, Tables::list($manager));
             }
-            \TlaPhp\shelf($key, $tables);
+            \TlaPhp\shelf($key, $found);
         }
-        foreach ($tables as $table) {
+        foreach ($found['tables'] as $table) {
             \TlaPhp\op('declare', ...$table);
+        }
+        foreach ($found['sequences'] as $sequence) {
+            \TlaPhp\op('sequence', ...$sequence);
+        }
+        foreach ([...$found['notes'], ...\TlaPhp\only_migrated($found['names'])] as $note) {
+            \TlaPhp\note($note);
         }
     }
     public function rowOf(string $class, array $values): ?array
@@ -1306,6 +1312,11 @@ final class Laravel implements Framework
                     $why = $thrown->getMessage();
                 }
             });
+            foreach ($app['db']->getConnections() as $connection) {
+                while ($connection->transactionLevel() > 0) {
+                    $connection->rollBack();
+                }
+            }
             if (($why = $unknown ?? $why) !== null) {
                 $failed[$migration] = trim(preg_replace('/\s+/', ' ', $why));
             }
@@ -1493,18 +1504,23 @@ final class Tables
 {
     public static function list(object $manager): array
     {
-        $tables = [];
+        $tables = $names = $notes = [];
         $classes = $manager->getMetadataFactory()->getAllMetadata();
         $schema = (new \Doctrine\ORM\Tools\SchemaTool($manager))->getSchemaFromMetadata($classes);
         $platform = $manager->getConnection()->getDatabasePlatform();
         foreach ($schema->getTables() as $table) {
             $columns = $unique = $foreign = [];
+            $name = self::plain($table->getName());
             foreach ($table->getColumns() as $column) {
                 $columns[$column->getName()] = self::describe($column, $platform);
             }
             $id = null;
             foreach ($table->getIndexes() as $index) {
-                if ($index->isPrimary() && count($index->getUnquotedColumns()) === 1) {
+                $names[] = strtolower(trim($index->getName(), '`"'));
+                $isPart = ($index->hasOption('where') && $platform->supportsPartialIndexes()) || array_filter($index->hasOption('lengths') ? $index->getOption('lengths') : []) !== [];
+                if ($index->isUnique() && !$index->isPrimary() && $isPart) {
+                    $notes[] = "The unique index {$index->getName()} of {$name} is of a part of the rows or of the text, which is not modelled: rows that it refuses are accepted";
+                } elseif ($index->isPrimary() && count($index->getUnquotedColumns()) === 1) {
                     $id = $index->getUnquotedColumns()[0];
                 } elseif ($index->isPrimary() || $index->isUnique()) {
                     $unique[] = array_values($index->getUnquotedColumns());
@@ -1513,12 +1529,31 @@ final class Tables
             foreach ($table->getForeignKeys() as $key) {
                 if (count($key->getUnquotedLocalColumns()) === 1) {
                     $delete = $key->onDelete();
-                    $foreign[] = ['column' => array_values($key->getUnquotedLocalColumns())[0], 'table' => trim($key->getForeignTableName(), '`"'), 'on' => array_values($key->getUnquotedForeignColumns())[0], 'delete' => $delete === null ? null : strtolower($delete)];
+                    $foreign[] = ['column' => array_values($key->getUnquotedLocalColumns())[0], 'table' => self::plain($key->getForeignTableName()), 'on' => array_values($key->getUnquotedForeignColumns())[0], 'delete' => $delete === null ? null : strtolower($delete)];
+                } else {
+                    $notes[] = "A foreign key of {$name} with more than one column is not modelled";
                 }
             }
-            $tables[] = [trim($table->getName(), '`"'), $columns, $id, $unique, $foreign];
+            if (in_array($name, array_column($tables, 0), true)) {
+                \TlaPhp\unsupported("Two tables with the name {$name}, in different schemas, are not modelled");
+            }
+            $tables[] = [$name, $columns, $id, $unique, $foreign];
         }
-        return $tables;
+        $sequences = [];
+        foreach ($classes as $class) {
+            if ($class->isIdGeneratorSequence() && !$class->isMappedSuperclass && $class->rootEntityName === $class->name) {
+                $about = $class->sequenceGeneratorDefinition;
+                $sequences[] = [self::plain($about['sequenceName']), self::plain($class->getTableName()), (int) ($about['allocationSize'] ?? 1)];
+            }
+        }
+        return ['tables' => $tables, 'names' => $names, 'notes' => $notes, 'sequences' => $sequences];
+    }
+
+    /** Without quotes and without its schema, as SQL that names it is read. */
+    private static function plain(string $name): string
+    {
+        $parts = explode('.', $name);
+        return trim(end($parts), '`"');
     }
 
     /** What the database keeps in a column, from the words that Doctrine declares it with. */

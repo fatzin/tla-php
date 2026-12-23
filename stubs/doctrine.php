@@ -625,7 +625,7 @@ class ServiceEntityRepository extends \Doctrine\ORM\EntityRepository
 }
 
 namespace Doctrine\ORM\Mapping {
-class UniqueConstraint { public $name; public $columns; public $fields; public function __construct($name = null, $columns = null, $fields = null, $options = null) { [$this->name, $this->columns, $this->fields] = [$name, $columns, $fields]; } }
+class UniqueConstraint { public $name; public $columns; public $fields; public $options; public function __construct($name = null, $columns = null, $fields = null, $options = null) { [$this->name, $this->columns, $this->fields, $this->options] = [$name, $columns, $fields, $options]; } }
 class Index { public function __construct($name = null, $columns = null, $fields = null, $flags = null, $options = null) {} }
 class JoinColumn { public $name; public $referencedColumnName; public $nullable; public $unique; public $onDelete; public function __construct($name = null, $referencedColumnName = null, $unique = false, $nullable = true, $onDelete = null, $columnDefinition = null, $fieldName = null, $options = []) { [$this->name, $this->referencedColumnName, $this->unique, $this->nullable, $this->onDelete] = [$name, $referencedColumnName, $unique, $nullable, $onDelete]; } }
 class InverseJoinColumn extends JoinColumn {}
@@ -708,11 +708,11 @@ class ModelledMapping
                 case 'Table':
                     $this->table = trim($arguments['name'] ?? $arguments[0] ?? $this->table, '`"');
                     foreach ($arguments['uniqueConstraints'] ?? [] as $constraint) {
-                        $this->unique[] = [$constraint->columns, $constraint->fields];
+                        $this->unique[] = [$constraint->columns, $constraint->fields, $constraint->options, $constraint->name];
                     }
                     break;
                 case 'UniqueConstraint':
-                    $this->unique[] = [$arguments['columns'] ?? $arguments[1] ?? null, $arguments['fields'] ?? null];
+                    $this->unique[] = [$arguments['columns'] ?? $arguments[1] ?? null, $arguments['fields'] ?? $arguments[2] ?? null, $arguments['options'] ?? $arguments[3] ?? null, $arguments['name'] ?? $arguments[0] ?? null];
                     break;
                 case 'EntityListeners':
                     $this->listeners = $arguments['value'] ?? $arguments[0] ?? [];
@@ -960,6 +960,8 @@ class ModelledMapping
         return $columns;
     }
 
+    /** The unique indexes that the mapping names, in lower case. */
+    public static array $indexes = [];
     public function declare(): void
     {
         $unique = $foreign = [];
@@ -975,8 +977,22 @@ class ModelledMapping
             $target = self::of($relation['target']);
             $foreign[] = ['column' => $relation['column'], 'table' => $target->table, 'on' => $target->idColumn(), 'delete' => $relation['onDelete']];
         }
-        foreach ($this->unique as [$columns, $fields]) {
-            $unique[] = $columns ?? array_map($this->columnOf(...), $fields);
+        foreach ($this->unique as [$columns, $fields, $options, $name]) {
+            $columns ??= array_map($this->columnOf(...), $fields);
+            if ($name !== null) {
+                self::$indexes[] = strtolower($name);
+            }
+            // Doctrine leaves the condition out where the database has no such indexes, as MySQL.
+            if ((isset($options['where']) && \TlaPhp\Php\Db::isPostgres()) || array_filter($options['lengths'] ?? []) !== []) {
+                \TlaPhp\note('The unique index ' . ($name ?? implode(', ', $columns)) . " of {$this->table} is of a part of the rows or of the text, which is not modelled: rows that it refuses are accepted");
+                continue;
+            }
+            $unique[] = $columns;
+        }
+        foreach ($unique as $columns) {
+            // The name that Doctrine makes up, which it cuts where the database does.
+            $name = 'uniq_' . implode('', array_map(fn ($part) => dechex(crc32($part)), [$this->table, ...$columns]));
+            array_push(self::$indexes, substr($name, 0, 30), substr($name, 0, 63), substr($name, 0, 64));
         }
         \TlaPhp\op('declare', $this->table, $this->storeTypes(), $this->idColumn(), $unique, $foreign);
         foreach ($this->inverse as $name => $relation) {
@@ -2240,6 +2256,9 @@ class ModelledSchema
                     \TlaPhp\note("There is no table for {$class}: {$error->getMessage()}");
                 }
             }
+        }
+        foreach (\TlaPhp\only_migrated(ModelledMapping::$indexes) as $note) {
+            \TlaPhp\note($note);
         }
     }
     /** @return list<string> */

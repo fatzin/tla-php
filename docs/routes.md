@@ -124,7 +124,9 @@ A webhook is a request with the header that its sender signs. Two of the same we
 - **One fails.** The others still run, and a `WARNING` in the report names it and says why. Do not trust "No error found" before you have looked at it: a missing unique key hides or invents errors.
 - **A trigger, a view, a check or a generated column** is not modelled, and a note names each.
 - **Your database is not what the migrations say**, because somebody changed it by hand, or because an index is only made when there is data. TLA-PHP cannot see that: it never connects to your database.
-  In Symfony the same is true of what only a migration adds, since the tables come from the mapping. Give it a dump of the real tables with `Model::schema()` when that matters.
+  Give it a dump of the real tables with `Model::schema()` when that matters.
+- **In Symfony, a migration has more than the mapping.** The tables come from the mapping, so a unique index that somebody wrote into a migration by hand is not there: a `WARNING` names it, and a note names each trigger.
+- **A unique index of a part of the rows** (`CREATE UNIQUE INDEX ... WHERE ...`, or `options: ['where' => ...]` in the mapping) is not modelled, and a note says so: rows that it refuses are accepted.
 
 ## What to know
 

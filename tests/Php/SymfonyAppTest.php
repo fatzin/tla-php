@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TlaPhp\Tests\Php;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use TlaPhp\Php\ScenarioRunner;
 use TlaPhp\Scripts\SymfonyAnswers;
@@ -24,6 +25,10 @@ final class SymfonyAppTest extends TestCase
     {
         if (!is_dir(self::APP . '/vendor') || !is_dir(self::APP . '/var/cache/prod')) {
             self::markTestSkipped('Run composer install --no-scripts and php warm.php in tests/fixtures/apps/symfony-shop');
+        }
+        $isPostgres = $this->name() === 'testRunsOnPostgres';
+        if ($isPostgres !== str_starts_with((string) getenv('SHOP_DATABASE'), 'postgresql:')) {
+            self::markTestSkipped($isPostgres ? 'Build the application with SHOP_DATABASE=postgresql://app:app@db/app?serverVersion=16, and run this with it' : 'The application is built for PostgreSQL');
         }
         $this->file = sys_get_temp_dir() . '/tla-php-' . bin2hex(random_bytes(6)) . '.php';
     }
@@ -120,5 +125,35 @@ final class SymfonyAppTest extends TestCase
         $actual = json_decode($match[1], true, 512, JSON_THROW_ON_ERROR);
         $actual['answers'] = array_map(SymfonyAnswers::normalize(...), $actual['answers']);
         self::assertSame($known, $actual);
+    }
+
+    /** Built with SHOP_DATABASE=postgresql://..., the same application has PostgreSQL, whose transactions end with their first error. */
+    #[Group('postgres')]
+    public function testRunsOnPostgres(): void
+    {
+        file_put_contents($this->file, <<<'PHP'
+            <?php
+            use App\Entity\{Slot, User};
+            use TlaPhp\Php\{App, Model, Rows};
+            use TlaPhp\Php\Attribute\{AtEnd, Process, Scenario};
+
+            #[Scenario(database: 'postgres')] final class OneSeat
+            {
+                public function setUp(): void
+                {
+                    Rows::add(User::class, ['email' => 'ana']);
+                    Rows::add(Slot::class, ['capacity' => 1]);
+                }
+                #[Process(times: 2)] public function take(App $app): void { $app->as('ana')->post('/slots/1/take'); }
+                #[AtEnd] public function onlyOneGotIt(): bool
+                {
+                    return count(array_filter(App::answers(), fn ($status) => $status === 201)) <= 1;
+                }
+            }
+            PHP);
+        $results = iterator_to_array((new ScenarioRunner($this->file, null, [], 5_000, null, self::APP))->run(), false);
+        $text = $results[0] instanceof \Throwable ? $results[0]->getMessage() : $results[0]->toText();
+        self::assertStringStartsWith('Not true when everything has finished: OneSeat::onlyOneGotIt()', $text);
+        self::assertStringContainsString('Database: PostgreSQL', $text);
     }
 }

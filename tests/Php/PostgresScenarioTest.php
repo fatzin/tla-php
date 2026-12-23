@@ -137,4 +137,52 @@ final class PostgresScenarioTest extends TestCase
         $this->expectExceptionMessage('This connection is to PostgreSQL, and the scenario runs on MySQL: use --database postgres');
         $this->runCode('#[Scenario(database: "mysql")] class S { #[Process] public function p() { new \PDO("pgsql:host=x"); } }');
     }
+
+    /** The mapping of Doctrine says schemas, sequences with a name and a step, and unique indexes of a part of the rows. */
+    public function testReadsWhatDoctrineSaysForPostgres(): void
+    {
+        $report = $this->runCode('#[Scenario(database: "postgres")] class S {
+            public function setUp(): void { foreach ([1, 2] as $_) { \TlaPhp\Php\Rows::add(Ticket::class, ["code" => "a"]); } }
+            #[Process(times: 2)] public function p(\Doctrine\ORM\EntityManagerInterface $em): void { $em->persist(new Ticket()); $em->persist(new Ticket()); $em->flush(); }
+            #[AtEnd] public function all(): bool { return count(array_unique(array_column(Model::rows("ticket"), "id"))) === 6; }
+        }', before: 'use Doctrine\ORM\Mapping as ORM;
+            #[ORM\Entity, ORM\Table(name: "ticket", schema: "booking")] #[ORM\UniqueConstraint(name: "one_open", columns: ["code"], options: ["where" => "(gone = false)"])]
+            class Ticket { #[ORM\Id, ORM\GeneratedValue(strategy: "SEQUENCE"), ORM\SequenceGenerator(sequenceName: "booking.numbers", allocationSize: 10), ORM\Column] public ?int $id = null; #[ORM\Column] public string $code = "a"; }');
+        self::assertSame('ok', $report->status, $report->toText());
+        self::assertStringContainsString('The unique index one_open of ticket is of a part of the rows', implode("\n", $report->notes));
+    }
+
+    /** The tables come from the mapping, so what somebody wrote into a migration by hand has to be said. */
+    public function testSaysWhatOnlyAMigrationOfDoctrineHas(): void
+    {
+        $migration = static fn (string $up, string $down = '') => "<?php namespace DoctrineMigrations; final class V extends \\Doctrine\\Migrations\\AbstractMigration { public function up(\$schema): void { {$up} } public function down(\$schema): void { {$down} } }";
+        $hash = strtoupper('uniq_' . dechex(crc32('Item')) . dechex(crc32('mail')));
+        $this->addFile('migrations/Version1.php', $migration("\$this->addSql('CREATE UNIQUE INDEX {$hash} ON item (mail)'); \$this->addSql('CREATE UNIQUE INDEX gone ON item (code)'); \$this->addSql('CREATE UNIQUE INDEX by_hand ON shop.item (code) WHERE price > 0');", "\$this->addSql('DROP INDEX by_hand');"));
+        $this->addFile('migrations/2026/Version2.php', $migration("\$this->addSql('DROP INDEX gone'); \$this->addSql('ALTER TABLE item ADD CONSTRAINT added UNIQUE (code)'); \$this->addSql('CREATE TRIGGER tr BEFORE UPDATE ON item FOR EACH ROW EXECUTE FUNCTION f()');"));
+        $report = $this->runCode('#[Scenario(database: "postgres")] class S { #[Process] public function p(\Doctrine\ORM\EntityManagerInterface $em): void { $em->persist(new Item()); $em->flush(); } }', before: 'use Doctrine\ORM\Mapping as ORM;
+            #[ORM\Entity] class Item { #[ORM\Id, ORM\GeneratedValue, ORM\Column] public ?int $id = null; #[ORM\Column] public string $code = "a"; #[ORM\Column(unique: true)] public string $mail = "a"; }');
+        self::assertSame('ok', $report->status, $report->toText());
+        $notes = implode("\n", $report->notes);
+        self::assertStringContainsString('WARNING: the unique index by_hand of item is only in the migration Version1.php', $notes);
+        self::assertStringContainsString('WARNING: the unique index added of item is only in the migration Version2.php', $notes);
+        self::assertStringContainsString('The TRIGGER tr of the database is not modelled', $notes);
+        self::assertSame(2, substr_count($notes, "is only in the migration"), $notes);
+    }
+
+    /** DB::unprepared() and the like send a text with many of them, and what comes after the first counts too. */
+    public function testRunsEveryStatementOfOneText(): void
+    {
+        $report = $this->runCode('#[Scenario(database: "postgres")] class S {
+            public function setUp(): void { $db = new \PDO("pgsql:host=db"); $db->exec("CREATE FUNCTION f() RETURNS trigger AS \$\$ BEGIN NEW.a = 1; RETURN NEW; END; \$\$ LANGUAGE plpgsql; DO \$\$ BEGIN PERFORM 1; END \$\$; CREATE TABLE a (id int, t text DEFAULT \'x;y\'); CREATE TABLE b (id int);"); }
+            #[Process] public function p(): void { (new \PDO("pgsql:host=db"))->exec("INSERT INTO b (id) VALUES (1)"); }
+            #[AtEnd] public function ok(): bool { return Model::rows("a") === [] && count(Model::rows("b")) === 1; } }');
+        self::assertSame('ok', $report->status, $report->toText());
+        self::assertStringContainsString('WARNING: a DO block of the database is not run', implode("\n", $report->notes));
+        $report = $this->runCode('#[Scenario(database: "mysql")] class S {
+            public function setUp(): void { $db = new \PDO("mysql:host=db"); $db->exec("CREATE TABLE a (id int); CREATE TRIGGER t BEFORE INSERT ON a FOR EACH ROW BEGIN IF NEW.id = 1 THEN SET NEW.id = 2; END IF; SET @x = 1; END; CREATE TABLE b (id int)"); }
+            #[Process] public function p(): void { (new \PDO("mysql:host=db"))->exec("INSERT INTO b (id) VALUES (1)"); }
+            #[AtEnd] public function ok(): bool { return Model::rows("a") === [] && count(Model::rows("b")) === 1; } }');
+        self::assertSame('ok', $report->status, $report->toText());
+        self::assertStringContainsString('The TRIGGER t of the database is not modelled', implode("\n", $report->notes));
+    }
 }

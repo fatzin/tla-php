@@ -1217,6 +1217,13 @@ class PDO
     public function columnsOf_(string $sql, array $parameters): array { return \TlaPhp\Php\Db::columnsOf('sql', $this->translate_($sql), $parameters, $this->name); }
     public function run(string $sql, array $parameters): mixed
     {
+        // Several statements in one text, as DB::unprepared() sends them.
+        if ($parameters === [] && str_contains(rtrim($sql, "; \n\r\t"), ';') && count($pieces = \TlaPhp\pieces_of($sql)) > 1) {
+            foreach ($pieces as $piece) {
+                $result = $this->run($piece, []);
+            }
+            return $result;
+        }
         if ($this->configure_($sql)) {
             return 0;
         }

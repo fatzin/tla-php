@@ -177,9 +177,18 @@ final class World
                 if ($process !== 0) {
                     throw new NotModelled('A process that changes the tables themselves is not modelled');
                 }
-                return ($this->ddl ??= new Ddl($db, $db instanceof PostgresDatabase))->run($args[0]);
+                try {
+                    return ($this->ddl ??= new Ddl($db, $db instanceof PostgresDatabase))->run($args[0]);
+                } catch (DatabaseFailure $failure) {
+                    throw $db instanceof PostgresDatabase ? Postgres::translate($failure) : $failure;
+                }
             case 'declare':
                 $db->declare(...$args);
+                return null;
+            case 'sequence':
+                if ($db instanceof PostgresDatabase) {
+                    $db->sequences[$args[0]] = [$args[1], $args[2]];
+                }
                 return null;
             case 'columns':
                 return isset($db->schema[$args[0]]) ? ['id' => $db->schema[$args[0]]['id'], 'columns' => $db->schema[$args[0]]['columns'], 'names' => $db->getColumns($args[0]), 'unique' => $db->schema[$args[0]]['unique'], 'foreign' => $db->schema[$args[0]]['foreign']] : null;

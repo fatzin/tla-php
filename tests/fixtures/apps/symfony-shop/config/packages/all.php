@@ -16,6 +16,6 @@ return static function (ContainerConfigurator $c): void {
             'main' => ['provider' => 'users', 'lazy' => true, 'form_login' => ['login_path' => '/login', 'check_path' => '/login', 'enable_csrf' => true, 'default_target_path' => '/me'], 'logout' => ['path' => '/logout']]],
         'access_control' => [['path' => '^/slots', 'roles' => 'ROLE_USER'], ['path' => '^/me', 'roles' => 'ROLE_USER']],
     ]);
-    $c->extension('doctrine', ['dbal' => ['url' => 'mysql://app:app@db/app?serverVersion=8.4.0'], 'orm' => ['mappings' => ['App' => ['type' => 'attribute', 'dir' => '%kernel.project_dir%/src/Entity', 'prefix' => 'App\\Entity']]]]);
+    $c->extension('doctrine', ['dbal' => ['url' => getenv('SHOP_DATABASE') ?: 'mysql://app:app@db/app?serverVersion=8.4.0'], 'orm' => ['mappings' => ['App' => ['type' => 'attribute', 'dir' => '%kernel.project_dir%/src/Entity', 'prefix' => 'App\\Entity']]]]);
     $c->extension('api_platform', ['title' => 'Bookings', 'formats' => ['jsonld' => ['application/ld+json'], 'json' => ['application/json']]]);
 };

@@ -1166,9 +1166,19 @@ final class PostgresDatabase extends Database
         return parent::callFunction('cast', [['val', $value], ['val', $type]], false, ['rows' => [], 'outer' => null], 0);
     }
 
+    /** @var array<string, array{string, int}> the table and the step of sequences whose name does not say them */
+    public array $sequences = [];
+
     /** The next number of a sequence: that of a table, or one of its own. */
     public function takeNumber(string $sequence): int
     {
+        $sequence = str_replace('"', '', preg_replace('/^.*\./s', '', $sequence) ?? $sequence);
+        if (isset($this->sequences[$sequence])) {
+            [$table, $step] = $this->sequences[$sequence];
+            $number = $this->state['next'][$table] ?? 1;
+            $this->state['next'][$table] = $number + $step;
+            return $number;
+        }
         foreach ($this->schema as $table => $schema) {
             if ($sequence === "{$table}_{$schema['id']}_seq" || $sequence === "{$table}_seq") {
                 return $this->state['next'][$table]++;

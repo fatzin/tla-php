@@ -130,6 +130,31 @@ jobs:
         env:
           LARAVEL_APP: /tmp/laravel
 
+  postgres:
+    if: ${{ !github.event.repository.private || inputs.all }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: compare
+        ports: ['5432:5432']
+        options: --health-cmd="pg_isready -U postgres" --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      POSTGRES_DSN: pgsql:host=127.0.0.1;dbname=compare;user=postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: bcmath, pcntl, posix, pdo_pgsql
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      # The database that scenarios use answers as PostgreSQL does.
+      - run: php scripts/compare-with-postgres.php --count=6000 --seed=1
+
   symfony:
     if: ${{ !github.event.repository.private || inputs.all }}
     runs-on: ubuntu-latest
@@ -158,6 +183,10 @@ jobs:
       - run: echo '127.0.0.1 db' | sudo tee -a /etc/hosts
       - run: php scripts/run-on-symfony.php
       - run: vendor/bin/phpunit tests/Php/SymfonyAppTest.php
+      # The same application, built for PostgreSQL.
+      - run: php tests/fixtures/apps/symfony-shop/warm.php && vendor/bin/phpunit --group postgres tests/Php/SymfonyAppTest.php
+        env:
+          SHOP_DATABASE: postgresql://app:app@db/app?serverVersion=16
 
   laravel:
     if: ${{ !github.event.repository.private || inputs.all }}
