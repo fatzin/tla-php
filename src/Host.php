@@ -8,6 +8,7 @@ use TlaPhp\Check\CoverageNode;
 use TlaPhp\Check\StateCodec;
 use TlaPhp\Php\Run\Budget;
 use TlaPhp\Php\Run\Deprecations;
+use TlaPhp\Php\Run\SymfonyContainer;
 use TlaPhp\Php\Run\World\Database;
 use TlaPhp\Php\Run\World\Describe;
 use TlaPhp\Php\Run\World\Names;
@@ -35,6 +36,7 @@ final class Host
         SetValue::class => ['maxSize'],
         Sql::class => ['isPostgres'],
         StateCodec::class => ['options'],
+        SymfonyContainer::class => ['made'],
         Values::class => ['isTerse'],
     ];
 
