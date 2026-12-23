@@ -187,13 +187,14 @@ final class Skeleton
         // The user is needed by name only, in Symfony.
         $user = $as === null ? null : $this->findUser();
         $this->rows = $this->sortRows(array_intersect_key($this->rows, $this->kept + ($user === null ? [] : [$user => true]) + array_slice($this->rows, 0, 8, true)));
+        // The user, whom a registration makes, is there for the login.
+        $made = array_filter(array_keys($this->rows), static function (string $record) use ($user, $request): bool {
+            $short = preg_quote(self::shorten($record), '/');
+            return $record !== $user && preg_match("/\\b{$short}::(query\\(\\)->)?(create|firstOrCreate|insert)|\\bnew [\\w\\\\]*(?<!\\w){$short}\\b|->{$short}(s|es)\\(\\)->(create|save)/i", $request->text) === 1;
+        });
         if ($isEmpty) {
             // What the request makes is perhaps there already, and may be there once.
-            $makes = function (string $record) use ($request): bool {
-                $short = preg_quote(self::shorten($record), '/');
-                return preg_match("/\\b{$short}::(query\\(\\)->)?(create|firstOrCreate|insert)|\\bnew [\\w\\\\]*(?<!\\w){$short}\\b|->{$short}(s|es)\\(\\)->(create|save)/i", $request->text) === 1;
-            };
-            $this->rows = array_filter($this->rows, fn (string $record) => isset($this->kept[$record]) || $record === $user || !$makes($record), ARRAY_FILTER_USE_KEY);
+            $this->rows = array_filter($this->rows, fn (string $record) => isset($this->kept[$record]) || !in_array($record, $made, true), ARRAY_FILTER_USE_KEY);
         }
         $this->linkRows();
         if ($isAdmin && $user !== null) {
@@ -224,7 +225,7 @@ final class Skeleton
             $known = array_diff(array_slice(array_keys($this->tables[$table]), 0, 14), ['id'], array_keys($values));
             $setUp[] = '        ' . (isset($this->kept[$table]) ? "\$this->{$this->variable($table)} = " : '') . "{$this->use('TlaPhp\\Php\\Rows')}::add('{$table}'" . self::printRow($values) . ');' . ($known === [] ? '' : ' // also: ' . implode(', ', $known));
         }
-        $build = function (bool $isProbe) use ($route, $name, $app, $signed, $call, $setUp, $options, $hints, $class, $method, $verb, $hasServers): string {
+        $build = function (bool $isProbe) use ($route, $name, $app, $signed, $call, $setUp, $options, $hints, $class, $method, $verb, $hasServers, $made): string {
             $lines = ['#[Scenario' . ($options === [] || $isProbe ? '' : '(' . implode(', ', $options) . ')') . ']', "final class {$name}", '{'];
             foreach (array_keys($this->kept) as $record) {
                 $lines[] = "    private int|string \${$this->variable((string) $record)};";
@@ -239,7 +240,7 @@ final class Skeleton
                 $model = '\\TlaPhp\\Php\\Model';
                 array_push($lines, '    #[Process]', "    public function {$this->nameVerb($verb)}({$app} \$app): void", '    {', "        \$rows = static function (): array { \$all = []; foreach (\\TlaPhp\\op('tables') as \$table) { \$all[\$table] = json_encode({$model}::rows(\$table), JSON_INVALID_UTF8_SUBSTITUTE); } return \$all; };", "        \$before = \$rows();", "{$signed}        \$answer = {$call};", "        \$after = \$rows();", "        {$model}::record('answer', [\$answer->status, substr(\$answer->body, 0, 4000), \$answer->header('location'), array_keys(array_filter(\$after, static fn (\$text, \$table) => \$text !== (\$before[\$table] ?? null), ARRAY_FILTER_USE_BOTH))]);", '    }', '', '    #[\\TlaPhp\\Php\\Attribute\\AtEnd]', '    public function tell(): bool', '    {', "        \\TlaPhp\\note('answer: ' . json_encode({$model}::recorded('answer'), JSON_INVALID_UTF8_SUBSTITUTE));", '        return true;', '    }', '}');
             } else {
-                $example = $this->writeExample();
+                $example = $this->writeExample(array_values($made)[0] ?? null);
                 array_push(
                     $lines,
                     '    /** Two of these run at the same time. */',
@@ -473,7 +474,8 @@ final class Skeleton
         return "['{$key}' => \$this->{$this->variable($table)}]";
     }
 
-    private function writeExample(): string
+    /** @param string|null $made the record that the request makes */
+    private function writeExample(?string $made): string
     {
         [$table, $columns] = ['orders', []];
         $user = $this->findUser();
@@ -485,31 +487,37 @@ final class Skeleton
             $records = array_keys($this->rows);
             usort($records, static fn (string $a, string $b) => (int) ($a === $user) <=> (int) ($b === $user));
             foreach (array_slice($records, 0, 1) as $record) {
-                $table = strtolower((string) preg_replace('/(?<!^)[A-Z]/', '_$0', self::shorten($record)));
-                foreach (array_keys($this->tables) as $one) {
-                    if (strcasecmp($this->singular((string) $one), $table) === 0) {
-                        $table = (string) $one;
-                    }
-                }
+                $table = $this->nameTable($record);
                 $columns = isset($this->tables[$table]) ? array_keys($this->tables[$table]) : $this->getColumns($record);
             }
         }
         // How many fit is a rule about the rows that refer to it.
         $size = array_values(preg_grep('/^(capacity|limit|max_?\w+)$/i', array_map(strval(...), $columns)) ?: [])[0] ?? null;
-        foreach ($size === null ? [] : $this->tables as $other => $about) {
+        foreach ($size === null || $made === null ? [] : [$this->nameTable($made) => $this->tables[$this->nameTable($made)] ?? []] as $other => $about) {
             if (isset($about[$this->singular($table) . '_id']) || isset($about[preg_replace('/^.*_/', '', $this->singular($table)) . '_id'])) {
                 return "count({$this->use('TlaPhp\\Php\\Model')}::rows('{$other}')) <= {$this->use('TlaPhp\\Php\\Model')}::rows('{$table}')[0]['{$size}']";
             }
+        }
+        if ($made !== null) {
+            return "count({$this->use('TlaPhp\\Php\\Model')}::rows('{$this->nameTable($made)}')) === 1";
         }
         $row = "{$this->use('TlaPhp\\Php\\Model')}::rows('{$table}')[0]";
         $find = static fn (string $pattern): ?string => array_values(preg_grep($pattern, array_map(strval(...), $columns)) ?: [])[0] ?? null;
         [$left, $gone, $number] = [$find(self::LEFT), $find(self::GONE), $find(self::NUMBER)];
         return match (true) {
             $left !== null && $gone !== null => "{$row}['{$gone}'] <= {$row}['{$left}']",
-            $left !== null => "{$row}['{$left}'] >= 0",
-            $number !== null => "{$row}['{$number}'] >= 0",
+            $left !== null && $left !== $size => "{$row}['{$left}'] >= 0",
+            $number !== null && preg_match('/price|total|amount|cents/i', $number) !== 1 => "{$row}['{$number}'] >= 0",
+            // What somebody has left is more of a rule than how many shops there are.
+            $user !== null && ($balance = array_values(preg_grep('/^(balance|credits?|points|saldo|pontos)$/i', $this->getColumns($user)) ?: [])[0] ?? null) !== null => "{$this->use('TlaPhp\\Php\\Model')}::rows('{$this->nameTable($user)}')[0]['{$balance}'] >= 0",
             default => "count({$this->use('TlaPhp\\Php\\Model')}::rows('{$table}')) === 1",
         };
+    }
+
+    /** The table that a record is most likely in, as the application or the usual way calls it. */
+    private function nameTable(string $record): string
+    {
+        return $this->findTable($record) ?? strtolower((string) preg_replace('/(?<!^)[A-Z]/', '_$0', self::shorten($record)));
     }
 
     private static function shorten(string $class): string

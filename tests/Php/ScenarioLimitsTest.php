@@ -493,4 +493,11 @@ final class ScenarioLimitsTest extends TestCase
         $report = $this->runCode($code);
         self::assertSame('ok', $report->status, $report->toText());
     }
+
+    /** The page with an error of Symfony shows the lines around it, also while a scenario is checked. */
+    public function testShowsAFileInColours(): void
+    {
+        $report = $this->runCode('#[Scenario] class S { #[Process] public function p() { Model::record("shown", highlight_file(__FILE__, true) === highlight_string(file_get_contents(__FILE__), true)); } #[AtEnd] public function ok(): bool { return Model::recorded("shown") === [true]; } }');
+        self::assertSame('ok', $report->status, $report->toText());
+    }
 }

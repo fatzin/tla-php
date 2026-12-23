@@ -28,7 +28,7 @@ Project /home/you/shop
   Tables     9: products, orders, coupons, authors, posts, tags, ...
   Scenarios  none yet
 
-Where to look first (3 found, --all shows them). These are guesses from the text of the code, not errors that were found:
+Where to look first (3 found). These are guesses from the text of the code, not errors that were found:
 
   1. App\Services\OrderService::place()
      app/Services/OrderService.php:16

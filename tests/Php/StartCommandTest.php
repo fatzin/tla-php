@@ -37,6 +37,9 @@ final class StartCommandTest extends TestCase
         self::assertStringContainsString('scenarios/WalletScenario.php', $text);
         self::assertStringContainsString("tla new 'ChargeBookingHandler::__invoke' --project", $text);
 
+        self::assertStringContainsString('(5 found). ', $text);
+        self::assertStringContainsString('(6 found, --all shows them). ', self::tla('doctor', __DIR__ . '/../fixtures/apps/symfony-shop')[1]);
+
         [, $json] = self::tla('doctor', self::FIXTURES . '/symfony', '--json', '--all');
         $found = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
         self::assertSame(['Symfony', '7.2'], $found['framework']);
@@ -168,7 +171,7 @@ final class StartCommandTest extends TestCase
         yield 'a lock of the cache in the transaction' => ['DB::transaction(function () { \Illuminate\Support\Facades\Cache::lock("x")->block(5, function () { $o = Order::find(1); if ($o->total > 5) { return; } $o->save(); }); });', ['early']];
         yield 'a lock of the cache around the transaction' => ['\Illuminate\Support\Facades\Cache::lock("x")->block(5, function () { DB::transaction(function () { $o = Order::find(1); if ($o->total > 5) { return; } $o->save(); }); });', []];
         yield 'under the lock only whether it is there' => ['$o = Order::find(1); if ($o->total > 5) { return; } DB::transaction(function () use ($o) { $l = Order::lockForUpdate()->find(2); if ($l === null) { return; } $o->update(["total" => 1]); });', ['order']];
-        yield 'two keys' => ['$o = Order::where("open", 1)->first(); $p = $given; if ($o->id === $p->id) { return; } $o->update(["total" => 1]);', []];
+        yield 'two keys' => ['$o = Order::find(1); $p = Order::find(2); if ($o === $p) { return; } $o->update(["total" => 1]);', []];
         yield 'in a method of its own' => ['$this->check(Order::find(1)); $this->pay();', ['order']];
     }
 
@@ -218,6 +221,7 @@ final class StartCommandTest extends TestCase
         $this->addFile('src/Shop.php', '<?php namespace App; class Shop {}');
         $say = fn (): string => preg_match('/^ +Container +(.*)$/m', self::tla('doctor', $this->directory)[1], $match) === 1 ? $match[1] : '';
         self::assertStringContainsString('not built, so routes cannot be checked yet, only classes. Build it with: APP_ENV=prod APP_DEBUG=0 php bin/console cache:warmup', $say());
+        self::assertStringNotContainsString('tla routes', self::tla('doctor', $this->directory)[1]);
         $this->addFile('var/cache/dev/App_KernelDevDebugContainer.php', '<?php return new \ContainerA\App_KernelDevDebugContainer(');
         self::assertStringContainsString('that of dev, with the tools for debugging', $say());
         $this->addFile('var/cache/prod/App_KernelProdContainer.php', '<?php return new \ContainerB\App_KernelProdContainer(');
@@ -266,6 +270,7 @@ final class StartCommandTest extends TestCase
         self::assertStringContainsString("Rows::add(Purchase::class, ['amount_cents' => 250", $visit);
         self::assertStringContainsString("'is_staff' => true", $visit);
         self::assertStringContainsString('Rows::add(Visit::class)', $visit);
+        self::assertStringContainsString("return count(Model::rows('visit')) === 1;", $visit, 'One of the two may make it');
         self::assertStringNotContainsString('Rows::add(Visit::class)', $write('visit', isLoggedIn: true, isEmpty: true), 'What the request makes is not there before it');
     }
 

@@ -2270,8 +2270,8 @@ final class Natives
                 return $this->files()?->get($args[0]) ?? "";
             case 'highlight_file':
             case 'show_source':
-                $text = $this->files()?->get($args[0]);
-                return $text === null ? false : $this->call('highlight_string', [$text, $args[1] ?? false], true);
+                $text = $this->own('file_get_contents', [$args[0]], $isStrict);
+                return $text === false ? false : $this->own('highlight_string', [$text, $args[1] ?? false], $isStrict);
             case 'gc_status':
                 return ["running" => false, "protected" => false, "full" => false, "runs" => 0, "collected" => 0, "threshold" => 10001, "buffer_size" => 16384, "roots" => 0, "application_time" => 0.0, "collector_time" => 0.0, "destructor_time" => 0.0, "free_time" => 0.0];
             case 'get_declared_traits':

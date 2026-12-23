@@ -186,13 +186,13 @@ final class Doctor
         if ($found['notes'] !== []) {
             array_push($lines, '', 'What every scenario here will note:', ...array_map(static fn (string $note) => '  ' . (strlen($note) > 300 ? substr($note, 0, 297) . '...' : $note), $found['notes']));
         }
-        if ($found['status'] === 'ok') {
+        if ($found['status'] === 'ok' && !str_starts_with((string) $found['container'], 'not built')) {
             array_push($lines, '', "`{$tla} routes` lists what the application answers to, and `{$tla} new` starts a scenario for any of those requests.");
         }
         if ($found['hints'] === []) {
             array_push($lines, '', "Nothing stands out as depending on the order of two processes. `{$tla} new Class::method` starts a scenario for any method.");
         } else {
-            array_push($lines, '', "Where to look first ({$found['hintsFound']} found, --all shows them). These are guesses from the text of the code, not errors that were found:");
+            array_push($lines, '', "Where to look first ({$found['hintsFound']} found" . ($found['hintsFound'] > count($found['hints']) ? ', --all shows them' : '') . '). These are guesses from the text of the code, not errors that were found:');
             foreach ($found['hints'] as $index => $hint) {
                 array_push($lines, '', sprintf('%3d. %s::%s()', $index + 1, $hint['class'], $hint['method']), "     {$hint['file']}:{$hint['line']}");
                 foreach ($hint['reasons'] as $reason) {
