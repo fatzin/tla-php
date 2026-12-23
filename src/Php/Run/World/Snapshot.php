@@ -47,6 +47,12 @@ final class Snapshot
         }
     }
 
+    /** Whether an application that starts at this time would be told the same. */
+    public function isAt(int $now): bool
+    {
+        return array_filter($this->times, static fn (array $time) => $time[0] !== $now) === [];
+    }
+
     /** Puts the process that runs now, which did nothing yet, where the application has started. */
     public function restore(Interpreter $interpreter): Obj
     {

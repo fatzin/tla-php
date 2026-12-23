@@ -321,11 +321,11 @@ final class Explorer
         return $this->goOn($fiber, $replay, $spec, $log, $seed, $now);
     }
 
-    /** Starts the application of a process, or takes one that has started. */
+    /** Starts the application of a process or of a rule, or takes one that has started. */
     private function begin(): Obj
     {
         $interpreter = $this->interpreter;
-        if ($this->started instanceof Snapshot && $interpreter->bridge instanceof Replay && $interpreter->bridge->skip($this->started->times)) {
+        if ($this->started instanceof Snapshot && ($interpreter->bridge instanceof Replay ? $interpreter->bridge->skip($this->started->times) : $this->started->isAt($this->world->state['now']))) {
             return $this->started->restore($interpreter);
         }
         $scenario = Copier::copy($this->prototype, $interpreter);
@@ -1237,7 +1237,7 @@ final class Explorer
         $this->interpreter->reset();
         $function = $this->scenario->getMethod($method) ?? throw new \LogicException($method);
         try {
-            $value = $this->interpreter->guard(fn () => $this->callRuntime('run', [Copier::copy($this->prototype, $this->interpreter), $method]));
+            $value = $this->interpreter->guard(fn () => $this->callRuntime('run', [$this->begin(), $method]));
         } catch (Thrown $thrown) {
             throw new PropertyThrew("{$method}() threw " . $this->describeException($thrown->object), [$thrown->object->props['file'], $thrown->object->props['line']], $id);
         } catch (Halt $halt) {

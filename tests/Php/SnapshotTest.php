@@ -135,7 +135,8 @@ final class SnapshotTest extends TestCase
                 public function __construct(private int $number) {}
                 public function __destruct()
                 {
-                    (new mysqli('db', 'shop', 'shop', 'shop'))->query("INSERT INTO coupons (code, amount) VALUES ('" . Kept::$who . "', {$this->number})");
+                    // The application also starts to ask isInOrder(), which can change nothing.
+                    Kept::$who === '' || (new mysqli('db', 'shop', 'shop', 'shop'))->query("INSERT INTO coupons (code, amount) VALUES ('" . Kept::$who . "', {$this->number})");
                 }
             }
             #[Scenario] final class LastWords
