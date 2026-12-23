@@ -5,6 +5,8 @@ Finds the order that breaks your PHP. You write down what must always be true, T
 - **In one class**: every public method, at any time, with any of its arguments. A coupon that stays in an empty cart needs only one user.
 - **In an application**: two requests at the same time, a job that runs twice, or a server that stops half-way.
 
+Errors, values outside a PHPDoc type, and requests that get in each other's way are found [without any rule](docs/scenarios.md#without-a-rule).
+
 What you can rely on:
 
 - **No database, no server.** Your code is parsed and interpreted, never executed. The database, queue, cache and clock are models of the real ones.
