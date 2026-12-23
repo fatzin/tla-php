@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.1.1 (23 December 2026)
+
+New:
+
+- A [playground](https://fatzin.github.io/tla-php/playground.html) on the website runs TLA-PHP in the browser.
+- Other programs can run a check with `TlaPhp\Tla` and get the report as an object: [docs/api.md](docs/api.md).
+- `BcMath\Number` works in scenarios and checked classes, with the exact digits and scales of PHP.
+- `tla check` is up to 13 times faster on large models: after a quarter of a second it writes PHP for the model.
+- `tla doctor` finds locks that end before the commit and decisions made before the lock. `tla new` writes requests that do their work the first time, webhooks with a signature too.
+- PDO has all fetch modes, and `getColumnMeta()` for MySQL. Sessions, `filter_input()` and `password_hash()` do more of what they do in PHP.
+- The seven smaller frameworks are compared with the real ones in 15 cases each, and four races are looked for in each.
+
+These hid errors, or showed some that were not there:
+
+- `#[Bind]` was ignored for requests, so a fix that never ran could look right. It now reaches the services of Laravel and Symfony, and is refused where it cannot.
+- A job of Laravel without `$tries` that is delivered twice does not run again. The report now warns of that, instead of "No error found" alone.
+- A cache in `var/cache` or in a `.php` file belonged to one process. All of them see it now, so an old one is found.
+- `tla check`: operators that call each other could be taken for constants, which gave wrong answers.
+- `tla check`: to look for a value in a set with a typed model value is an error, as in TLC, and no longer FALSE.
+- `--max-seconds` was ignored for a class with an exact translation.
+- `decimal` casts of Eloquent went through a float, and lost digits of long amounts.
+- `min()` and `max()` of two equal values gave the wrong one of them on PHP 8.4 and later.
+
+Also fixed:
+
+- `tla php` works where PHP has no `GLOB_BRACE`, such as Alpine Linux.
+- What the file of a class includes is run, such as constants that it needs, and constants and functions of TLA-PHP itself are no longer seen by the code that is checked.
+
 ## 0.1.0 (23 December 2026)
 
 The first version.
