@@ -8,6 +8,21 @@ composer test
 Tests need no database, no network and no framework. They run on PHP 8.3 to 8.6.
 `sh scripts/test-in-parts.sh` runs the same ones faster, several files at a time.
 
+## What CI runs
+
+CI leaves out the jobs that a change cannot affect. A change of the documentation alone runs only the tests that read it. It compares with the
+last run on `main` that succeeded, or for a pull request with its merge base, and runs every job when in doubt.
+
+The rules are in [scripts/lib/ci-rules.php](scripts/lib/ci-rules.php). A path that they do not name runs every job, so a new file needs no
+rule. A new job does, and so does a job that starts to load a file that it did not: `tests/Scripts/CiJobsTest.php` checks most of this. To see
+what a change would run:
+
+```bash
+php scripts/ci-jobs.php main HEAD
+```
+
+To run every job, start the workflow by hand with `all`.
+
 ## A wrong answer
 
 "No error found" when there is one, or an error that cannot happen, is the most serious kind of bug here. Please report it with:
