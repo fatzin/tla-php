@@ -104,7 +104,7 @@ final class Reflector
             }
             $names = $this->answer('attributes', [$isMethod ? $object->props['target_'] : ['class', $object->props['name']]]);
             if ($args !== []) {
-                $wanted = ltrim($args[0], '\\');
+                $wanted = $args[0];
                 $names = array_filter($names, static fn (string $name) => strcasecmp($name, $wanted) === 0);
             }
             return $names === [] ? [[]] : null;

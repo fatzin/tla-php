@@ -185,6 +185,9 @@ php scripts/check-corpus.php corpus/examples --max-runtime=00:00:30 --jobs=4 --w
   workers, `Print` output may interleave and `TLCGet`/`TLCSet` are per worker.
 - `bin/tla` runs itself again without Xdebug, which slows every call and turns
   off the JIT, and with OPcache's JIT on. `TLA_PHP_ALLOW_XDEBUG=1` keeps Xdebug.
+  Where there is no Xdebug, `-d opcache.enable_cli=1 -d opcache.jit=tracing
+  -d opcache.jit_buffer_size=128M` makes a long check about a quarter faster.
+  `tla php` does not gain from the JIT, and turns it off.
 - Expressions, actions and initial predicates are compiled once to nested PHP
   closures, so checking a state walks no syntax tree. Names, instances and the
   variable each `x' = e` assigns are settled while compiling.

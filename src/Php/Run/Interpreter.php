@@ -7849,6 +7849,10 @@ final class Interpreter
         if ($this->isCommandLine && $class->name === 'WeakMap') {
             $this->natives->copyWeak($value, $copy);
         }
+        if ($value instanceof Lambda && $copy instanceof Lambda && isset($this->lambdaIds[$value], $this->staticVariables[$key = 'lambda' . $this->identify($value)])) {
+            // It goes on alone from where the static variables of the first one are.
+            $this->staticVariables['lambda' . $this->identify($copy)] = array_map(static fn (mixed $value) => $value, $this->staticVariables[$key]);
+        }
         if ($host !== null) {
             $this->hosts?->attach($copy, $host);
         }

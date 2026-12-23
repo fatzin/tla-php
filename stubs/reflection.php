@@ -103,7 +103,7 @@ class ReflectionAttribute implements Reflector
         $counts = array_count_values(array_map(strtolower(...), $names));
         $found = [];
         foreach ($names as $index => $class) {
-            if ($name === null || (($flags & self::IS_INSTANCEOF) !== 0 ? is_a($class, $name, true) : strcasecmp($class, ltrim($name, '\\')) === 0)) {
+            if ($name === null || (($flags & self::IS_INSTANCEOF) !== 0 ? is_a($class, $name, true) : strcasecmp($class, $name) === 0)) {
                 self::$isMaking_ = true;
                 $found[] = $one = new ReflectionAttribute();
                 self::$isMaking_ = false;
