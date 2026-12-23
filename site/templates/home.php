@@ -9,7 +9,7 @@ $section = 'mt-17 space-y-4.5 sm:mt-22';
 $title = 'text-2xl tracking-tight';
 $cell = 'block py-2.5 text-left align-top sm:table-cell sm:border-b sm:border-line';
 $copy = '<button class="absolute top-2 right-2 grid size-8.5 place-items-center rounded-lg bg-raised text-quiet hover:bg-sunk hover:text-ink data-copied:text-good" data-copy-code type="button" aria-label="Copy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg></button>';
-$prompt = "Read {$url}llms.txt, then use TLA-PHP to look for bugs in this project: broken rules in single classes, and race conditions in requests and jobs. Show me each violation with the steps that cause it, and ask before you change any code.";
+$prompt = "Install tla-php/tla with Composer, then run vendor/bin/tla skill and follow the skill that it writes ({$url}llms.txt has the commands on one page). Run vendor/bin/tla doctor, take up to three of the places it lists, write a scenario for each and run them. Tell me each problem as a short story: who did what, in which order, and what it cost. Fix nothing yet.";
 // The method that the example is about, and the steps that `tla php` prints for it: tests/fixtures/scenarios/laravel.
 $code = <<<'PHP'
 public function place(int $productId, int $quantity): Order
@@ -157,6 +157,8 @@ $bugs = $root . 'bugs/';
         <div class="code"><pre class="pr-14! font-sans! text-[15px]! whitespace-pre-wrap"><code class="font-sans"><?= $e($prompt) ?></code></pre><?= $copy ?></div>
         <p>Or install it yourself, with PHP 8.3 or later:</p>
         <div class="code"><pre><code><?= Highlighter::highlight('composer require --dev tla-php/tla', 'bash') ?></code></pre><?= $copy ?></div>
+        <p>With Claude Code, add the skill to the project. It says when code needs a scenario, and how to write one. <a class="<?= $link ?>" href="<?= $docs ?>agents.html">Other agents</a> can read it too:</p>
+        <div class="code"><pre><code><?= Highlighter::highlight('vendor/bin/tla skill', 'bash') ?></code></pre><?= $copy ?></div>
     </section>
 
     <section class="<?= $section ?>">
