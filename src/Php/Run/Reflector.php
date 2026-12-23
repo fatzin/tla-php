@@ -86,6 +86,69 @@ final class Reflector
         return array_intersect_key($closure->bound, array_flip($names));
     }
 
+    /** The classes with methods that answerAtOnce() knows. */
+    public const array QUICK = ['ReflectionClass' => true, 'ReflectionMethod' => true];
+
+    /**
+     * What some methods of reflection.php give, without running them: an application asks these thousands of times when it starts.
+     *
+     * @param array<int|string, mixed> $args
+     * @return array{mixed}|null null where the method itself has to answer
+     */
+    public function answerAtOnce(Obj $object, string $method, array $args): ?array
+    {
+        $isMethod = $object->class === 'ReflectionMethod';
+        if ($method === 'getAttributes') {
+            if ($args !== [] && (!is_string($args[0] ?? null) || count($args) > 1)) {
+                return null;
+            }
+            $names = $this->answer('attributes', [$isMethod ? $object->props['target_'] : ['class', $object->props['name']]]);
+            if ($args !== []) {
+                $wanted = ltrim($args[0], '\\');
+                $names = array_filter($names, static fn (string $name) => strcasecmp($name, $wanted) === 0);
+            }
+            return $names === [] ? [[]] : null;
+        }
+        if ($args !== []) {
+            return null;
+        }
+        if ($method === 'getName') {
+            return [$object->props['name']];
+        }
+        if ($isMethod) {
+            return $method === 'isStatic' ? [$object->props['about_']['isStatic']] : null;
+        }
+        if ($method === 'getParentClass') {
+            $parent = $this->answer('class', [$object->props['name']])['parent'];
+            return [$parent === null ? false : $this->makeClass($parent)];
+        }
+        if ($method === 'getTraits') {
+            $traits = $this->answer('class', [$object->props['name']])['traits'];
+            return [array_combine($traits, array_map($this->makeClass(...), $traits))];
+        }
+        return null;
+    }
+
+    /** @param array<int|string, mixed> $args of the constructor of ReflectionClass */
+    public function makeAtOnce(array $args): ?Obj
+    {
+        if (count($args) !== 1 || !isset($args[0])) {
+            return null;
+        }
+        if (is_string($args[0])) {
+            $class = $this->interpreter->program->find($args[0]);
+            return $class === null ? null : $this->makeClass($class->name);
+        }
+        return $args[0] instanceof Obj ? $this->makeClass($args[0]->class, $args[0]) : null;
+    }
+
+    private function makeClass(string $name, ?Obj $of = null): Obj
+    {
+        $made = $this->interpreter->allocate($this->interpreter->need('ReflectionClass'));
+        [$made->props['name'], $made->props['object_']] = [$name, $of];
+        return $made;
+    }
+
     /** @param list<mixed> $args */
     public function answer(string $question, array $args): mixed
     {

@@ -1801,6 +1801,9 @@ final class Interpreter
     public function instantiate(ClassDef $class, array|\Closure $args, ?Scope $s = null): Obj
     {
         $this->requireConcrete($class);
+        if ($class->name === 'ReflectionClass' && is_array($args) && !$this->isCommandLine && ($object = $this->natives->getReflector()->makeAtOnce($args)) !== null) {
+            return $object;
+        }
         if ($class->name === 'Directory' && $class->isStub && PHP_VERSION_ID >= 80500) {
             throw $this->error('Error', 'Cannot directly construct Directory, use dir() instead');
         }
@@ -2598,7 +2601,7 @@ final class Interpreter
         }
         $caller = $this->current;
         $class = $lambda === null ? $f->class : $lambda->scope;
-        $isStub = str_starts_with($f->file, Program::getStubDirectory());
+        $isStub = $f->isStub;
         $of = $static ?? $f->class;
         if ($of !== null && !isset($this->verified[$of->name])) {
             $this->verify($of);
@@ -2889,10 +2892,12 @@ final class Interpreter
                 $s->vars[$name] = $args[$key];
             }
             $isNullable = $param->default instanceof Expr\ConstFetch && $param->default->name->toLowerString() === 'null';
-            if ($param->type !== null && !($s->vars[$name] === null && $isNullable)) {
+            if ($param->type !== null && !($s->vars[$name] === null && $isNullable) && ($this->isCommandLine || is_array($s->vars[$name]) || !$this->types->allows($param->type, $s->vars[$name], $s->class, $s->static))) {
                 $s->vars[$name] = $this->convertArgument($f, $isNullable && ((($param->type instanceof Node\Identifier || $param->type instanceof Node\Name) && $param->type->toString() !== 'mixed') || $param->type instanceof Node\IntersectionType) ? new Node\NullableType($param->type, $param->type->getAttributes()) : $param->type, $s->vars[$name], $isStrict, $index + 1, $name, $s);
             }
-            $this->promote($param, $name, $s);
+            if ($param->flags !== 0 || $param->hooks !== []) {
+                $this->promote($param, $name, $s);
+            }
         }
         if ($used < count($args)) {
             $this->rejectUnknown($args, $f, $s);
@@ -3498,6 +3503,10 @@ final class Interpreter
         }
         $args = $e->args === [] ? [] : $this->args($e->args, $method, $s);
         $s->line = $e->name->getStartLine();
+        if (isset(Reflector::QUICK[$object->class]) && !$this->isCommandLine && ($answer = $this->natives->getReflector()->answerAtOnce($object, $method->name, $args)) !== null) {
+            $this->returnsReference = false;
+            return $answer[0];
+        }
         $this->checkUse($e);
         $this->wantsPlace = $this->placeCall === $e;
         return $this->call($method, self::hand($args), $method->isStatic ? null : $object, $class);
