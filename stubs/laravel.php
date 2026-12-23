@@ -1567,6 +1567,18 @@ abstract class Model implements \ArrayAccess, \JsonSerializable, \Illuminate\Con
             $this->attributes = [...$this->attributes, ...(is_array($set) ? $set : [$key => $set])];
         }
     }
+    /** The text of an amount with so many digits, half away from zero. Never through a float, which would lose digits of a long one. */
+    private static function toDecimal(string $value, int $digits): string
+    {
+        if (preg_match('/^([+-]?)(\d*)\.?(\d*)(?:[eE]([+-]?\d+))?$/D', $value, $part) !== 1 || $part[2] . $part[3] === '' || abs((int) ($part[4] ?? 0)) > 1000) {
+            throw new \Illuminate\Support\Exceptions\MathException('Unable to cast value to a decimal.');
+        }
+        [$whole, $places] = [$part[2] . $part[3], strlen($part[3]) - (int) ($part[4] ?? 0)];
+        $whole = $places < 0 ? $whole . str_repeat('0', -$places) : str_pad($whole, $places + 1, '0', STR_PAD_LEFT);
+        $amount = $places > 0 ? substr($whole, 0, -$places) . '.' . substr($whole, -$places) : $whole;
+        $rounded = bcadd($amount, '0.' . str_repeat('0', $digits) . '5', $digits);
+        return $part[1] === '-' && bccomp($rounded, '0', $digits) !== 0 ? "-{$rounded}" : $rounded;
+    }
     private function readCast(string $key, string $cast, mixed $value): mixed
     {
         [$type, $argument] = explode(':', $cast, 2) + [1 => null];
@@ -1589,7 +1601,7 @@ abstract class Model implements \ArrayAccess, \JsonSerializable, \Illuminate\Con
             case 'double':
                 return (float) $value;
             case 'decimal':
-                return number_format((float) $value, (int) $argument, '.', '');
+                return self::toDecimal((string) $value, (int) $argument);
             case 'string':
                 return (string) $value;
             case 'bool':
@@ -1669,7 +1681,6 @@ abstract class Model implements \ArrayAccess, \JsonSerializable, \Illuminate\Con
                 in_array(strtolower($type), ['datetime', 'immutable_datetime', 'timestamp'], true) => (is_int($value) ? \Illuminate\Support\Carbon::createFromTimestamp($value) : \Illuminate\Support\Carbon::parse($value))->format('Y-m-d H:i:s'),
                 in_array(strtolower($type), ['date', 'immutable_date'], true) => \Illuminate\Support\Carbon::parse($value)->format('Y-m-d H:i:s'),
                 strtolower($type) === 'hashed' => \password_hash($value, PASSWORD_BCRYPT),
-                strtolower($type) === 'decimal' => number_format((float) $value, (int) $argument, '.', ''),
                 default => $value,
             };
         }
@@ -3481,6 +3492,10 @@ class LengthAwarePaginator extends AbstractPaginator
     public function lastPage() { return $this->lastPage; }
     public function hasMorePages() { return $this->page < $this->lastPage; }
 }
+}
+
+namespace Illuminate\Support\Exceptions {
+class MathException extends \RuntimeException {}
 }
 
 namespace Illuminate\Support {

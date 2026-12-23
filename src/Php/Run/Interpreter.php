@@ -1225,6 +1225,16 @@ final class Interpreter
         }
     }
 
+    /** Whether what runs now was called by code with strict types: a function of PHP by the one that runs, and that one by its caller. */
+    public function isCalledStrictly(): bool
+    {
+        $native = $this->running === [] ? null : $this->running[array_key_last($this->running)];
+        if ($native !== null && $native[0] === $this->current) {
+            return $this->current?->function->isStrict === true;
+        }
+        return $this->current?->through === null && $this->current?->caller?->function->isStrict === true;
+    }
+
     /** An exception of PHP itself, such as a TypeError. */
     public function error(string $class, string $message): Thrown
     {
@@ -1307,6 +1317,9 @@ final class Interpreter
         }
         if ($class === null && $this->isCommandLine) {
             throw $this->error('Error', "Class \"{$name}\" not found");
+        }
+        if ($class === null && PHP_VERSION_ID < 80400 && strcasecmp(ltrim($name, '\\'), HostObjects::NUMBER) === 0) {
+            throw $this->unsupported("The class {$name} came with PHP 8.4, and this is PHP " . PHP_VERSION . ', whose classes the code gets here. Run TLA-PHP with the PHP of the application');
         }
         if ($class === null) {
             throw $this->unsupported("The class {$name} was not found" . ($this->program->isFrameworkName($name) ? '; the framework adapters do not model it' : '') . $this->program->adviseBind($name));
@@ -1890,6 +1903,9 @@ final class Interpreter
     public function make(ClassDef $class, array $props): Obj
     {
         if (!isset($this->verified[$class->name])) {
+            if ($class->name === HostObjects::NUMBER) {
+                $this->hosts ??= new HostObjects($this);
+            }
             $this->updateConstants($class);
             $this->verify($class);
         }
@@ -3906,11 +3922,12 @@ final class Interpreter
             $isElsewhere = $namespaced instanceof Node\Name && str_contains($namespaced->toString(), '\\');
             $e->setAttribute('plain', [strtolower($name), $plain[1], $isElsewhere ? $namespaced->toString() : null]);
         }
-        $isCompiled = $this->isCommandLine && ($e->name instanceof Node\Name\FullyQualified || $namespaced === null || !str_contains($namespaced->toString(), '\\'));
+        $isCompiled = ($this->isCommandLine || $this->hosts !== null) && ($e->name instanceof Node\Name\FullyQualified || $namespaced === null || !str_contains($namespaced->toString(), '\\'));
+        // In a scenario it matters for a Number only, which asks for the types that the caller asks for.
         if ($isCompiled && in_array(strtolower($name), ['call_user_func', 'call_user_func_array'], true) && $this->isPlainCall($e, strtolower($name) === 'call_user_func' ? null : 2)) {
             return $this->callUser(strtolower($name), $e, $s);
         }
-        if ($isCompiled && strtolower($name) === 'sprintf' && $this->isPlainCall($e, null) && ($parts = Formats::split($e->args[0]->value, count($e->args) - 1)) !== null) {
+        if ($isCompiled && $this->isCommandLine && strtolower($name) === 'sprintf' && $this->isPlainCall($e, null) && ($parts = Formats::split($e->args[0]->value, count($e->args) - 1)) !== null) {
             $values = array_map(fn (Node\Arg $arg) => $this->eval($arg->value, $s), array_slice($e->args, 1));
             $s->line = $e->getStartLine();
             return Formats::join($this, $parts, $values);
@@ -3923,6 +3940,10 @@ final class Interpreter
             $args[is_string(array_key_first($args)) ? 'description' : 1] = AssertText::write($e->args[0], $this->program->getText($s->function->file)) ?? ($args[array_key_first($args)] ? '' : throw $this->unsupported('The message of this assertion is not modelled'));
         }
         $s->line = $e->getStartLine();
+        if (count($args) === 2 && ShortCalls::isShort($name, $e)) {
+            $order = $this->order($args[0], $args[1]);
+            return (strtolower($name) === 'min' ? $order < 0 : $order >= 0) ? $args[0] : $args[1];
+        }
         return $this->callNative($name, $args, $s->function->isStrict);
     }
 
@@ -5837,17 +5858,35 @@ final class Interpreter
             $s->line = $e->getStartLine();
         }
         $operator = $e->getOperatorSigil();
-        if ($this->isCommandLine && in_array($operator, ['*', '|', '&', '^'], true) && !(is_int($left) && is_int($right)) && self::isConstant($e->left) && !self::isConstant($e->right)) {
-            // PHP looks at the one that is no constant first, so its complaints have them the other way round.
+        if (($this->isCommandLine || $this->hosts !== null) && in_array($operator, ['*', '|', '&', '^'], true) && !(is_int($left) && is_int($right)) && self::rank($e->left) < self::rank($e->right)) {
+            // PHP looks at a constant last, and at what was just worked out before what a call gave, so its complaints have them the other way round.
             [$left, $right] = [$right, $left];
         }
+        if (($left instanceof Obj || $right instanceof Obj) && ($operator === '==' || $operator === '!=')) {
+            // PHP makes a cast of a comparison with true or false that is written there. A number would otherwise take it for 1 or 0.
+            [$object, $written] = $left instanceof Obj ? [$left, $e->right] : [$right, $e->left];
+            if ($written instanceof Expr\ConstFetch && in_array($written->name->toLowerString(), ['true', 'false'], true)) {
+                return ($this->isTruthy($object) === ($written->name->toLowerString() === 'true')) === ($operator === '==');
+            }
+        }
         return $this->operate($operator, $left, $right);
+    }
+
+    /** Where PHP keeps an operand: it puts the higher one first when the order makes no difference to the result. */
+    private static function rank(Expr $e): int
+    {
+        return match (true) {
+            self::isConstant($e) => 1,
+            $e instanceof Expr\Variable => 8,
+            $e instanceof Expr\CallLike && PHP_VERSION_ID < 80600 => 4, // since 8.6 it keeps the result of a call where it keeps all others
+            default => 2,
+        };
     }
 
     private static function isConstant(Expr $e): bool
     {
         // STDIN and the like are only there when a program runs, and not yet when it is compiled.
-        return $e instanceof Scalar || $e instanceof Expr\Array_ || ($e instanceof Expr\ConstFetch && !in_array($e->name->toString(), ['STDIN', 'STDOUT', 'STDERR'], true));
+        return ($e instanceof Expr\UnaryMinus && $e->expr instanceof Scalar) || $e instanceof Scalar || $e instanceof Expr\Array_ || ($e instanceof Expr\ConstFetch && !in_array($e->name->toString(), ['STDIN', 'STDOUT', 'STDERR'], true));
     }
 
     private function evalOther(Expr $e, Scope $s): mixed
@@ -6028,6 +6067,9 @@ final class Interpreter
             case Expr\Empty_::class:
                 if ($e->expr instanceof Expr\PropertyFetch || $e->expr instanceof Expr\NullsafePropertyFetch) {
                     $object = $this->quiet($e->expr->var, $s);
+                    if ($object instanceof Obj && HostObjects::isNumber($object)) {
+                        return HostObjects::isEmpty($object, $this->memberName($e->expr->name, $s));
+                    }
                     return !$object instanceof Obj || !$this->isTruthy($this->quietProperty($object, $this->memberName($e->expr->name, $s), $s, true));
                 }
                 if ($e->expr instanceof Expr\ArrayDimFetch && $e->expr->dim !== null) {
@@ -8048,8 +8090,10 @@ final class Interpreter
         $numbers = $this->hosts?->operate($left, $right);
         foreach ($numbers === null ? [$left, $right] : [] as $value) {
             if ($value instanceof Obj) {
-                if (is_string($left) && $this->isCommandLine && !is_numeric($left)) {
+                if ((is_string($left) || is_float($left)) && $this->isCommandLine && is_numeric($left) && in_array($operator, ['%', '|', '&', '^', '<<', '>>'], true) && (fmod((float) $left, 1) !== 0.0 || (is_string($left) && abs((float) $left) >= 2 ** 63))) {
                     // It looks at the left one first.
+                    $this->deprecate('Implicit conversion from ' . (is_string($left) ? "float-string \"{$left}\"" : 'float ' . Dumper::writeFloat($left)) . ' to int loses precision');
+                } elseif (is_string($left) && $this->isCommandLine && !is_numeric($left)) {
                     preg_match('/^\s*[+-]?(\d|\.\d)/', $left) === 1 ? $this->warn('A non-numeric value encountered') : throw $this->error('TypeError', "Unsupported operand types: string {$operator} " . (is_bool($right) ? 'bool' : Types::nameOf($right)));
                 }
                 throw $this->error('TypeError', 'Unsupported operand types: ' . (is_bool($left) ? 'bool' : Types::nameOf($left)) . " {$operator} " . (is_bool($right) ? 'bool' : Types::nameOf($right)));
@@ -8057,7 +8101,7 @@ final class Interpreter
         }
         try {
             if ($numbers !== null) {
-                return $this->hosts?->fromHost(Weak::operate($operator, ...$numbers));
+                return $this->hosts?->fromHost($this->hosts->compute($operator, ...$numbers));
             }
             return match ($operator) {
                 '+' => $left + $right,
@@ -8124,6 +8168,44 @@ final class Interpreter
         return count($left->props) === count($right->props) ? 0 : 1;
     }
 
+    /** Whether two arrays, or two objects of a class, have a number of BcMath in them: the host cannot compare one with a text or an integer in the other. */
+    private function holdNumbers(mixed $left, mixed $right): bool
+    {
+        return $this->hosts?->hasNumbers === true && $left !== $right
+            && ((is_array($left) && is_array($right)) || ($left instanceof Obj && $right instanceof Obj && $left->class === $right->class && !$left instanceof Lambda && !$left instanceof GeneratorObj))
+            && (HostObjects::holdsNumbers($left) || HostObjects::holdsNumbers($right));
+    }
+
+    /** What PHP finds when it compares two such values, part by part: the first difference decides. */
+    private function orderNumbers(mixed $left, mixed $right): int
+    {
+        [$ones, $others] = $left instanceof Obj && $right instanceof Obj ? [$left->props, $right->props] : [(array) $left, (array) $right];
+        if (is_array($left) && count($ones) !== count($others)) {
+            return count($ones) <=> count($others);
+        }
+        $id = $left instanceof Obj ? spl_object_id($left) : null;
+        if (isset($this->ordered[$id ?? -1])) {
+            throw $this->error('Error', 'Nesting level too deep - recursive dependency?');
+        }
+        if ($id !== null) {
+            $this->ordered[$id] = true;
+        }
+        try {
+            foreach ($ones as $name => $value) {
+                if (!array_key_exists($name, $others)) {
+                    return 1;
+                }
+                $order = $this->order($value, $others[$name]);
+                if ($order !== 0) {
+                    return $order;
+                }
+            }
+        } finally {
+            unset($this->ordered[$id ?? -1]);
+        }
+        return count($ones) === count($others) ? 0 : 1;
+    }
+
     public function compare(string $operator, mixed $left, mixed $right): bool
     {
         if ($left instanceof Obj && $right instanceof Obj && $left !== $right) {
@@ -8132,17 +8214,20 @@ final class Interpreter
             $right = $right->lazy === null && $right->instance === null ? $right : $this->realize($right);
         }
         if ($this->hosts !== null && ($numbers = $this->hosts->operate($left, $right)) !== null) {
-            return Weak::operate($operator, ...$numbers);
+            return $this->hosts->compute($operator, ...$numbers);
         }
         if ($this->hosts !== null && $left instanceof Obj && $right instanceof Obj && $left !== $right && ($found = $this->hosts->compare($operator, $left, $right)) !== null) {
             return (bool) $found;
         }
-        if ($operator !== '==' && $left instanceof Obj && $right instanceof Obj) {
+        $holdsNumbers = $this->holdNumbers($left, $right);
+        if ($holdsNumbers || ($operator !== '==' && $left instanceof Obj && $right instanceof Obj)) {
+            $order = $holdsNumbers ? $this->orderNumbers(...) : $this->orderObjects(...);
             return match ($operator) {
-                '<' => $this->orderObjects($left, $right) < 0,
-                '<=' => $this->orderObjects($left, $right) <= 0,
-                '>' => $this->orderObjects($right, $left) < 0,
-                default => $this->orderObjects($right, $left) <= 0,
+                '==' => $order($left, $right) === 0,
+                '<' => $order($left, $right) < 0,
+                '<=' => $order($left, $right) <= 0,
+                '>' => $order($right, $left) < 0,
+                default => $order($right, $left) <= 0,
             };
         }
         [$left, $right] = $this->toComparable($left, $right, $operator === '==');
@@ -8162,7 +8247,10 @@ final class Interpreter
     public function order(mixed $left, mixed $right): int
     {
         if ($this->hosts !== null && ($numbers = $this->hosts->operate($left, $right)) !== null) {
-            return Weak::operate('<=>', ...$numbers);
+            return $this->hosts->compute('<=>', ...$numbers);
+        }
+        if ($this->holdNumbers($left, $right)) {
+            return $this->orderNumbers($left, $right);
         }
         if ($left instanceof Obj && $right instanceof Obj) {
             return $this->orderObjects($left, $right);
@@ -8202,8 +8290,11 @@ final class Interpreter
             throw new \LogicException('Objects are ordered elsewhere');
         }
         $other = $left instanceof Obj ? $right : $left;
+        $object = $left instanceof Obj ? $left : $right;
+        if ($other !== null && (!is_bool($other) || PHP_VERSION_ID < 80500) && $object instanceof Obj && !$object instanceof Lambda && !$object instanceof GeneratorObj && $this->classOf($object)->isEnum()) {
+            return [NAN, NAN]; // a case equals nothing else, and is neither less nor more
+        }
         if (is_string($other)) {
-            $object = $left instanceof Obj ? $left : $right;
             if ($object instanceof Obj && $this->classOf($object)->getMethod('__toString') !== null) {
                 return $left instanceof Obj ? [$this->toString($left), $right] : [$left, $this->toString($right)];
             }

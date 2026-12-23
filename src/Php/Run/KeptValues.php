@@ -76,6 +76,9 @@ final class KeptValues
             return ['e', $value->class, $value->props['name']];
         }
         $seen[$id] = [count($seen), $value];
+        if (HostObjects::isNumber($value)) {
+            return ['n', HostObjects::writeNumber($value)];
+        }
         return ['o', $value->class, $value->gone, $this->encode($value->props, $seen)[1]];
     }
 
@@ -90,6 +93,8 @@ final class KeptValues
                 return $objects[$value[1]];
             case 'e':
                 return $this->interpreter->case($this->interpreter->need($value[1]), $value[2]);
+            case 'n':
+                return $objects[] = HostObjects::readNumber($value[1], $this->interpreter);
             case 'o':
                 $objects[] = $object = new Obj($value[1]);
                 $object->gone = $value[2];

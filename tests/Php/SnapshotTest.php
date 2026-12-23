@@ -69,6 +69,13 @@ final class SnapshotTest extends TestCase
             '$read = fread(Kept::$other, 10); fwrite(Kept::$other, "!"); rewind(Kept::$other); return $read . " " . stream_get_contents(Kept::$other);',
             'two one two!',
         ];
+        if (PHP_VERSION_ID >= 80400) {
+            yield 'a number of BcMath' => [
+                'Kept::$other = new BcMath\Number("0.10"); Kept::$items = [Kept::$other, new BcMath\Number("1.0")];',
+                '$same = Kept::$items[0] === Kept::$other ? "same" : "other"; Kept::$other += 1; Kept::$items[1] /= 3; return $same . " " . Kept::$other . " " . implode(" ", Kept::$items);',
+                'same 1.10 0.10 0.33333333333',
+            ];
+        }
         yield 'an iterator in the middle' => [
             'Kept::$other = new ArrayIterator([1, 2, 3]); Kept::$other->next(); Kept::$items = [1, 2, 3]; next(Kept::$items);',
             '$at = Kept::$other->current() . current(Kept::$items); Kept::$other->next(); return $at . Kept::$other->current();',

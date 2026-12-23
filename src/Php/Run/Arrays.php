@@ -175,7 +175,7 @@ final class Arrays
                 <=> ($right instanceof Obj ? $interpreter->castTo('float', $right) : (is_array($right) ? (float) (bool) $right : (float) $right)),
             SORT_STRING => $isLoose ? static fn (mixed $left, mixed $right): int => strcasecmp($text($left), $text($right)) : static fn (mixed $left, mixed $right): int => strcmp($text($left), $text($right)),
             SORT_NATURAL => $isLoose ? static fn (mixed $left, mixed $right): int => strnatcasecmp($text($left), $text($right)) : static fn (mixed $left, mixed $right): int => strnatcmp($text($left), $text($right)),
-            SORT_LOCALE_STRING => static fn (mixed $left, mixed $right): int => strcoll($text($left), $text($right)),
+            5 => static fn (mixed $left, mixed $right): int => strcoll($text($left), $text($right)), // SORT_LOCALE_STRING, a name that PHP 8.6 complains about
             default => static function (mixed $left, mixed $right) use ($interpreter): int {
                 // Cases of enums have no order: PHP puts the same ones side by side, behind all other values.
                 if ($right instanceof Obj && $interpreter->isCommandLine && $interpreter->classOf($right)->isEnum()) {
@@ -201,7 +201,7 @@ final class Arrays
         if ($name === 'array_unique') {
             return $this->findUnique($array, $flags, $compare);
         }
-        $order = $name === 'rsort' || $name === 'arsort' ? static fn (mixed $left, mixed $right): int => $compare($right, $left) : $compare;
+        $order = $name === 'rsort' || $name === 'arsort' ? static fn (mixed $left, mixed $right): int => -$compare($left, $right) : $compare; // not the other way round, which differs for values without an order
         return $name === 'sort' || $name === 'rsort' ? usort($array, $order) : uasort($array, $order);
     }
 
@@ -493,6 +493,20 @@ final class Arrays
 
     /** @var \WeakMap<Obj, int>|null how far these functions are in an object */
     private ?\WeakMap $pointers = null;
+
+    /** Whether a value is a number of BcMath, or an array with one. */
+    public static function hasNumbers(mixed $value, int $depth = 0): bool
+    {
+        if (is_array($value) && $depth < 100) {
+            foreach ($value as $item) {
+                if ((is_array($item) || $item instanceof Obj) && self::hasNumbers($item, $depth + 1)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return HostObjects::isNumber($value);
+    }
 
     /** Whether an array has a value that only the interpreter can compare. */
     public static function hasObjects(mixed $value, int $depth = 0): bool

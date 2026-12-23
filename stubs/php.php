@@ -1762,7 +1762,7 @@ final class Model
             \TlaPhp\unsupported('Model::choose() needs at least one value');
         }
         $values = array_values($values);
-        return $values[\TlaPhp\op('choose', array_keys($values), array_map(fn ($value) => 'chooses ' . ($value instanceof \UnitEnum ? $value::class . '::' . $value->name : (is_object($value) ? 'a ' . $value::class : json_encode($value))), $values))];
+        return $values[\TlaPhp\op('choose', array_keys($values), array_map(fn ($value) => 'chooses ' . ($value instanceof \UnitEnum ? $value::class . '::' . $value->name : (is_object($value) ? ($value instanceof \BcMath\Number ? "{$value->value}" : 'a ' . $value::class) : json_encode($value))), $values))];
     }
 
     /** Tries both going on and throwing. */

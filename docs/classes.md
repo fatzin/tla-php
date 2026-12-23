@@ -89,7 +89,7 @@ What is translated:
   `array_shift`, `array_unshift`, `range`, `min`, `max`, `abs`, `intdiv`, `is_null`.
 
 A class with anything else, such as objects in properties, inheritance, traits, closures,
-floats or `try`, has no exact translation. TLA-PHP then runs its code in its own
+floats, `BcMath\Number` or `try`, has no exact translation. TLA-PHP then runs its code in its own
 interpreter, calls every public method in every reachable state, and checks the same attributes. The
 report names the line that could not be translated. In a class that is run this way:
 
@@ -103,6 +103,9 @@ report names the line that could not be translated. In a class that is run this 
   `int<0, 3>`, an enum or a class.
 - **A public method without values** for a parameter is an error, and all of them are listed
   together. One that plainly changes nothing is left out instead, and the report lists it.
+- **Numbers of BcMath** (`BcMath\Number`, PHP 8.4) are exact, and never become floats. `#[Values('0.10', '2.50')]` and `#[Range(1, 3)]` make such numbers for a
+  parameter `Number $amount`; a float there is refused. 1.0 and 1.00 are equal for `==` but are two states, for a later step can tell them apart. When only the amount counts,
+  a `#[View]` with `bcadd((string) $this->total, '0', 2)` gives fewer states.
 - **Classes of a framework** have stand-ins, described in [Scenarios](scenarios.md). The framework's own code runs instead when it
   is in the project, needs no scenario, and is what is being checked: the class itself, or what it is
   built on. It also does when a stand-in lacks something the code uses. The notes name what ran.

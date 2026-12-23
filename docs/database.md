@@ -17,7 +17,7 @@ Model::table('coupons', ['id' => 'integer', 'code' => 'string(20)', 'used' => 'i
 ```
 
 A `?` allows NULL. The types are `string(50)`, `varchar(n)`, `char(n)`, `text`, `uuid`, `json`, `tinyint`, `smallint`, `mediumint`, `integer`, `bigint`,
-`unsigned`, `decimal(8,2)`, `float`, `bool`, `date`, `datetime`, `binary` and `blob`.
+`unsigned`, `decimal(8,2)`, `float`, `bool`, `date`, `datetime`, `binary` and `blob`. A value of a `decimal` is a text, such as `'19.90'`; a `BcMath\Number` can be given for one.
 
 ## SQL that is understood
 

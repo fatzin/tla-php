@@ -863,7 +863,7 @@ class ReflectionClass implements Reflector
     }
     public function newInstanceWithoutConstructor(): object
     {
-        if (\TlaPhp\is_command_line() && $this->isInternal() && $this->isFinal() && !$this->isEnum() && !in_array($this->name, self::PLAIN_, true)) {
+        if ((\TlaPhp\is_command_line() || $this->name === 'BcMath\\Number') && $this->isInternal() && $this->isFinal() && !$this->isEnum() && !in_array($this->name, self::PLAIN_, true)) {
             throw new ReflectionException("Class {$this->name} is an internal class marked as final that cannot be instantiated without invoking its constructor");
         }
         return \TlaPhp\construct($this->name, null);

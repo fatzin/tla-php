@@ -6,6 +6,7 @@ namespace TlaPhp\Php\Run\World;
 
 use TlaPhp\Php\Run\FiberObj;
 use TlaPhp\Php\Run\GeneratorObj;
+use TlaPhp\Php\Run\HostObjects;
 use TlaPhp\Php\Run\Interpreter;
 use TlaPhp\Php\Run\Lambda;
 use TlaPhp\Php\Run\MortalObj;
@@ -119,6 +120,9 @@ final class Copier
         $object = $value;
         $copy = clone $object;
         $this->copies[$object] = $value = $copy;
+        if (HostObjects::isNumber($copy)) {
+            return true; // unserialize() gives the same number
+        }
         if ($class->getMethod('__serialize') !== null) {
             $data = $this->interpreter->callMethod($object, '__serialize');
             if (!$this->storeValue($data)) {
@@ -165,7 +169,7 @@ final class Copier
         if ($this->interpreter->classOf($object)->isEnum()) {
             return $object;
         }
-        if ($this->isWhole && ($object->host !== null || $object instanceof FiberObj)) {
+        if ($this->isWhole && (($object->host !== null && !HostObjects::isNumber($object)) || $object instanceof FiberObj)) {
             throw new NotCopied("an object of {$object->class}");
         }
         $copy = $this->isWhole && $object instanceof Lambda && $object->invokes !== null ? $this->remake($object) : clone $object;

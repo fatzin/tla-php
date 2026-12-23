@@ -285,6 +285,26 @@ One statement is atomic, also when it changes many rows. A model event, a relati
 - **Listeners and subscribers run.** That is the point, and they need their rows and settings, too.
 - **Several scenarios** are quicker as several commands at the same time: each uses one core.
 
+## Money
+
+Amounts with decimals are texts in the answers of the database, as PDO gives them. Count with `bcadd()` and the like, or with `BcMath\Number` of PHP 8.4, in the application and in the rules. A float would
+make a rule fail for its last digit.
+
+```php
+#[AtEnd]
+public function nothingIsLost(): bool
+{
+    $expected = new Number('19.99');
+    foreach (Model::recorded('paid') as $paid) { // what was recorded as a Number is its text here
+        $expected += $paid;
+    }
+    return new Number(Model::rows('accounts')[0]['balance']) == $expected;
+}
+```
+
+Exact numbers do not keep two processes apart. In `tests/fixtures/scenarios/numbers/Interest.php` both read the balance before either writes it, and the interest of one is lost; with `FOR UPDATE` it is not.
+A `Number` goes to SQL, a cache, a queue or `Model::record()` with its text, zeros included. With PHP 8.3 the class does not exist, and TLA-PHP says so.
+
 ## What is refused, and what is noted
 
 A method, function, option or attribute that is not known is an error with its file and line, and exit code 255. TLA-PHP does not guess. Give a class for it

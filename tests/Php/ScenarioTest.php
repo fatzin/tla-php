@@ -31,6 +31,7 @@ final class ScenarioTest extends TestCase
     {
         $bugs = [
             ['plain/Transfer.php', 'Transfer', '', ''],
+            ...(PHP_VERSION_ID < 80400 ? [] : [['numbers/Interest.php', 'LostInterest', 'nothingIsLost', 'Interest.php']]),
             ['laravel/scenarios/PlaceOrderScenario.php', 'PlaceOrderScenario', 'stockIsNeverNegative', 'OrderService.php'],
             ['laravel/scenarios/CouponScenario.php', 'CouponScenario', 'usedOnce', 'CouponService.php'],
             ['laravel/scenarios/ChargeScenario.php', 'ChargeScenario', 'chargedOnce', 'ChargeOrder.php'],
@@ -80,6 +81,7 @@ final class ScenarioTest extends TestCase
     public static function provideCorrect(): iterable
     {
         $correct = [
+            ...(PHP_VERSION_ID < 80400 ? [] : [['numbers/Interest.php', 'KeptInterest']]),
             ['laravel/scenarios/PlaceOrderScenario.php', 'PlaceOrderLockedScenario'],
             ['laravel/scenarios/CouponScenario.php', 'CouponFixedScenario'],
             ['laravel/scenarios/ChargeScenario.php', 'ChargeWithKeyScenario'],

@@ -14,7 +14,7 @@ use TlaPhp\Php\Run\Program;
 final class InterpreterFidelityTest extends TestCase
 {
     /** Programs with syntax that older versions of PHP do not have. */
-    private const array NEEDS = ['hooks.php' => 80400];
+    private const array NEEDS = ['hooks.php' => 80400, 'numbers.php' => 80400];
 
     /** @return iterable<string, array{string}> */
     public static function providePrograms(): iterable

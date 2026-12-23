@@ -102,6 +102,17 @@ $inner = new Inner();
 $inner->put();
 var_dump($inner);
 
+// The left one is converted before the right one is refused.
+foreach (['1.5', 1.5, '2.0', '-690.59', '1e30'] as $left) {
+    foreach ([fn ($a, $b) => $a ^ $b, fn ($a, $b) => $a << $b, fn ($a, $b) => $a % $b, fn ($a, $b) => $a * $b] as $do) {
+        try {
+            $do($left, new stdClass());
+        } catch (TypeError $error) {
+            echo $error->getMessage(), "\n";
+        }
+    }
+}
+
 // The object that a failed statement made goes while PHP is still in that line.
 final class Made
 {

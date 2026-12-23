@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TlaPhp\Php\Run\Objects;
 
+use TlaPhp\Php\Run\HostObjects;
 use TlaPhp\Php\Run\Interpreter;
 use TlaPhp\Php\Run\Lambda;
 use TlaPhp\Php\Run\Obj;
@@ -129,6 +130,9 @@ final readonly class Memory
             return $names?->renameCase($name) ?? $name;
         }
         $seen[$value] = count($seen);
+        if (HostObjects::isNumber($value)) {
+            return "{$value->class}(" . HostObjects::writeNumber($value) . ')';
+        }
         $text = $value->class;
         if ($value instanceof Lambda) {
             $text .= "{$value->function->file}:{$value->function->name}:" . ($value->native ?? $value->function->node->getStartFilePos()) . self::write($value->bound, $seen, $references, $interpreter, $withPositions, $names)
@@ -187,6 +191,9 @@ final readonly class Memory
         if ($class->isEnum()) {
             return "{$class->shortName}::{$value->props['name']}";
         }
+        if (HostObjects::isNumber($value)) {
+            return "{$class->shortName}('" . HostObjects::writeNumber($value) . "')";
+        }
         $items = [];
         foreach ($depth > 3 ? [] : $value->props as $name => $item) {
             $items[] = "{$name}: " . self::show($item, $interpreter, $depth + 1);
@@ -204,7 +211,7 @@ final readonly class Memory
             // JSON has neither all strings nor all numbers of PHP.
             return is_string($value) && preg_match('//u', $value) !== 1 ? base64_encode($value) : (is_float($value) && !is_finite($value) ? self::showInfinite($value) : $value);
         }
-        if ($value instanceof Lambda || $interpreter->classOf($value)->isEnum() || $depth > 6) {
+        if ($value instanceof Lambda || $interpreter->classOf($value)->isEnum() || $depth > 6 || HostObjects::isNumber($value)) {
             return self::show($value, $interpreter);
         }
         return ['class' => $value->class] + array_map(fn (mixed $item) => self::toJson($item, $interpreter, $depth + 1), $value->props);

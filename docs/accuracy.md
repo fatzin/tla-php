@@ -127,11 +127,23 @@ What is wrong most (221 tests that PHP passes):
 
 What is refused most (176 tests that PHP passes): programs outside of PHP (`exec()`, `proc_open()`), `debug_zval_dump()` with its counts of references, loops that do not end, and how much `gc_collect_cycles()` finds.
 
-This is the interpreter with everything it has. A scenario and a class are checked in every order, so more is refused there, with a message: `Fiber`, `BcMath\Number`, files outside of a whole application, and
+This is the interpreter with everything it has. A scenario and a class are checked in every order, so more is refused there, with a message: `Fiber`, files outside of a whole application, and
 random numbers that are not listed with `Model::choose()`.
 
 A figure over all tests says little about one application: many of them are about rare corners. Programs in `tests/fixtures/php-run/` and `tests/fixtures/php-cli/`
 must print the same as the running PHP, from 8.3 to 8.6.
+
+### Numbers of BcMath
+
+`BcMath\Number` of PHP 8.4 works in whole programs, scenarios and checked classes. The PHP that runs TLA-PHP does the arithmetic, so the digits, the scales and the messages are those of its version.
+`scripts/compare-numbers.php` runs random expressions with operators, comparisons, methods, casts and functions of PHP, a fifth of which throw, in PHP and in the interpreter, and compares all that they print:
+
+```bash
+php scripts/compare-numbers.php --count=15000 --seed=1
+```
+
+30,000 of them in each of PHP 8.4.29, 8.5.13 and 8.6.1 (seeds 41 and 42) gave no difference. In a scenario one in 40 is refused, nearly always because PHP only warns there, as for `(int) $number`,
+which is 1 whatever the number is.
 
 ## The databases
 

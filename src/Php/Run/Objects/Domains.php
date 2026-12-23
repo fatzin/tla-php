@@ -13,6 +13,7 @@ use TlaPhp\Php\Kind;
 use TlaPhp\Php\PhpSourceError;
 use TlaPhp\Php\Run\ClassDef;
 use TlaPhp\Php\Run\FunctionDef;
+use TlaPhp\Php\Run\HostObjects;
 use TlaPhp\Php\Run\Interpreter;
 use TlaPhp\Php\Run\Obj;
 use TlaPhp\Php\Run\Thrown;
@@ -108,14 +109,14 @@ final class Domains
         $native = $native instanceof Node\NullableType ? $native->type : $native;
         foreach ($this->interpreter->natives->readAttributes($param->attrGroups, $method->class ?? $this->functions) as [$attribute, $args]) {
             if ($attribute === Values::class) {
-                return $args === [] ? throw $this->fail('#[Values] needs at least one value', $param, $method) : array_values($args);
+                return $args === [] ? throw $this->fail('#[Values] needs at least one value', $param, $method) : $this->asNumbers(array_values($args), $param, $method);
             }
             if ($attribute === Range::class) {
                 [$min, $max] = [$args['min'] ?? $args[0] ?? null, $args['max'] ?? $args[1] ?? null];
                 if (!is_int($min) || !is_int($max) || $min > $max || $max - $min > self::MAX_CALLS) {
                     throw $this->fail('#[Range] needs two integers, the smaller first and not far apart', $param, $method);
                 }
-                return [...range($min, $max), ...($isNullable ? [null] : [])];
+                return $this->asNumbers([...range($min, $max), ...($isNullable ? [null] : [])], $param, $method);
             }
         }
         $text = DocTypeParser::findTag($method->node->getDocComment()?->getText(), 'param', $name)
@@ -143,6 +144,33 @@ final class Domains
         $documented = $text === null ? null : (preg_match('~^[^$]*?(?=\s+\$|\s*$)~', (string) strtok($text, "\n"), $match) === 1 ? trim($match[0]) : null);
         $shown = $param->type !== null ? Types::show($param->type) : ($documented === null || $documented === '' ? 'of any type' : "{$documented} in its PHPDoc");
         throw $this->fail($reason ?? "\${$name} is {$shown}, which has no finite set of values to try. Use #[Values(...)]" . (preg_match('~^int(eger)?( in its PHPDoc)?$~', $shown) === 1 ? ", #[Range(min, max)] or `@param int<min, max> \${$name}`" : ''), $param, $method);
+    }
+
+    /**
+     * What an attribute says for a parameter that takes a number of BcMath, as such numbers: a text or an integer cannot be passed there.
+     *
+     * @param non-empty-list<mixed> $values
+     * @return non-empty-list<mixed>
+     */
+    private function asNumbers(array $values, Node\Param $param, FunctionDef $method): array
+    {
+        $type = $param->type instanceof Node\NullableType ? $param->type->type : $param->type;
+        if (!$type instanceof Node\Name || strcasecmp($type->toString(), HostObjects::NUMBER) !== 0) {
+            return $values;
+        }
+        foreach ($values as $key => $value) {
+            if (is_float($value)) {
+                throw $this->fail('A number of BcMath is not made of the float ' . Memory::show($value, $this->interpreter) . ", which is not exact: write it as a text, such as '0.10'", $param, $method);
+            }
+            if (is_string($value) || is_int($value)) {
+                try {
+                    $values[$key] = $this->interpreter->instantiate($this->interpreter->need(HostObjects::NUMBER), [$value]);
+                } catch (Thrown) {
+                    throw $this->fail(Memory::show($value, $this->interpreter) . ' is no number of BcMath', $param, $method);
+                }
+            }
+        }
+        return $values;
     }
 
     /** @return list<mixed>|null */
@@ -179,7 +207,7 @@ final class Domains
             'self', 'static' => $method->class,
             default => $this->interpreter->need($type->toString()),
         };
-        if ($class === null) {
+        if ($class === null || $class->name === HostObjects::NUMBER) {
             return null;
         }
         if ($class->isEnum()) {

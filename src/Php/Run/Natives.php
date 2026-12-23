@@ -378,7 +378,8 @@ final class Natives
         $this->interpreter->destroyDue();
         $kind = self::$kinds[$name] ?? null;
         [$isDynamic, $this->isDynamic] = [$this->isDynamic, false];
-        $isShown = $this->interpreter->isCommandLine && !str_starts_with($name, 'tlaphp\\');
+        // A function that gets a number of BcMath is called as in a whole program: PHP refuses it where a float is wanted, and its text must not pass for one.
+        $isShown = ($this->interpreter->isCommandLine || ($this->interpreter->hosts !== null && Arrays::hasNumbers($args))) && !str_starts_with($name, 'tlaphp\\');
         if ($isShown && $this->interpreter->current?->isStub !== true && ($said = Deprecations::describe($name, true)) !== '') {
             $this->interpreter->deprecate($said);
         }
@@ -396,7 +397,7 @@ final class Natives
             if ($isDynamic && in_array($name, ['compact', 'extract', 'func_get_args', 'func_get_arg', 'func_num_args', 'get_defined_vars'], true) && $this->interpreter->isCommandLine) {
                 throw $this->interpreter->error('Error', "Cannot call {$name}() dynamically");
             }
-            if ($this->interpreter->hosts !== null && HostObjects::hasFunction($name)) {
+            if ($this->interpreter->hosts !== null && $this->interpreter->isCommandLine && HostObjects::hasFunction($name)) {
                 return $this->interpreter->hosts->callFunction($name, $args, $isStrict);
             }
             if ($name === 'pow' && ($this->interpreter->hosts?->operate(...array_values($args)) !== null || in_array(true, array_map(static fn (mixed $arg) => $arg instanceof Obj, $args), true))) {
@@ -497,7 +498,7 @@ final class Natives
                         $args[$key] = !$this->holdsObjects($arg) ? $arg : ($name === 'mb_convert_encoding' && $key === 2 ? array_map(fn (mixed $one) => $this->plain($one, $name, true), $arg) : self::replaceObjects($arg)); // the host sees which arrays hold themselves
                     } elseif (is_array($arg) && str_starts_with($name, 'preg_') && !$this->holdsObjects($arg)) {
                         continue; // its references stay
-                    } elseif ($arg instanceof Obj && str_starts_with($name, 'ctype_') && $this->interpreter->isCommandLine) {
+                    } elseif ($arg instanceof Obj && str_starts_with($name, 'ctype_') && $isShown) {
                         $this->interpreter->deprecate("{$name}(): Argument of type {$this->interpreter->showClass($arg->class)} will be interpreted as string in the future");
                         return false;
                     } elseif ($arg instanceof Obj || is_array($arg)) {
@@ -798,6 +799,9 @@ final class Natives
             }
             [$fits, $converted] = $name === 'number_format' && $index === 0 && is_int($value) ? [true, $value] : $this->interpreter->types->convert($type, $value, $isStrict, null, null);
             if (!$fits) {
+                if (in_array($name, ['count', 'sizeof'], true) && $index === 0 && is_scalar($args[1] ?? null)) {
+                    $isStrict ? count([], $args[1]) : Weak::call('count', [[], $args[1]]); // it looks at the mode first, and says what is wrong
+                }
                 if (in_array($name, ['strlen', 'count', 'sizeof', 'array_key_exists', 'key_exists', 'get_class'], true)) {
                     array_pop($this->interpreter->running); // PHP makes no call for these
                     $this->interpreter->running[] = [null, $name, []];
@@ -808,6 +812,8 @@ final class Natives
                 $ending = ', ' . Types::nameOf($value) . ' given';
                 if ($name === 'strtr' && $index > 0) {
                     $text = $given === 3 ? 'string' : 'array';
+                } elseif ($name === 'number_format' && $index === 0) {
+                    $text = 'int|float'; // although it is declared as a float
                 } elseif ($name === 'ini_set') {
                     $ending = $index === 1 ? '' : $ending;
                 }
@@ -1301,6 +1307,7 @@ final class Natives
                 $class = isset($args[0]) ? ($args[0] instanceof Obj ? $interpreter->classOf($args[0]) : $interpreter->need($args[0])) : $scope?->class;
                 return $class?->parent === null ? false : $class->parent->name;
             case 'get_object_vars':
+                $args[0] instanceof Obj || throw $interpreter->error('TypeError', 'get_object_vars(): Argument #1 ($object) must be of type object, ' . Types::nameOf($args[0]) . ' given');
                 if (PHP_VERSION_ID >= 80500 && $args[0]->host instanceof \DatePeriod) {
                     // PHP takes all for properties without a declaration.
                     return array_map(static fn (array $member) => $member[0], array_filter($interpreter->listMembers($args[0]), static fn (array $member) => count($member) === 1));
@@ -1334,7 +1341,7 @@ final class Natives
                 return array_values(array_map(static fn (FunctionDef $method) => $method->name, array_filter($class->methods, static fn (FunctionDef $method) => $interpreter->isVisible($method, $scope?->class) && ($method->class?->isStub !== true || (!$interpreter->isInternal($method) && !$interpreter->isUnknownToPhp($method->class, "::{$method->name}()"))))));
             case 'method_exists':
                 $class = $args[0] instanceof Obj ? $interpreter->classOf($args[0]) : $interpreter->findClass((string) $args[0]);
-                $method = $class?->getMethod($args[1]);
+                $method = $class?->getMethod((string) $args[1]);
                 if ($method === null && $class !== null && $args[0] instanceof Obj && $interpreter->isCommandLine && ($inner = $interpreter->findInner($class, $args[0], $args[1])) !== null) {
                     return $interpreter->classOf($inner)->getMethod($args[1]) !== null;
                 }
@@ -1557,8 +1564,11 @@ final class Natives
                     return Weak::call($name, $args);
                 }
                 $best = $values[array_key_first($values)];
+                $isArray = count($args) === 1;
                 foreach ($values as $value) {
-                    $best = $interpreter->compare($name === 'max' ? '>' : '<', $value, $best) ? $value : $best;
+                    // An array is compared the other way round, which matters for values without an order.
+                    $order = $isArray ? -$interpreter->order($best, $value) : $interpreter->order($value, $best);
+                    $best = ($name === 'max' ? $order > 0 : $order < 0) ? $value : $best;
                 }
                 return $best;
             case 'time':
@@ -1886,7 +1896,8 @@ final class Natives
                 }
                 return $values;
             case 'get_mangled_object_vars':
-                return $this->mangled($args[0]);
+                $args[0] instanceof Obj || throw $interpreter->error('TypeError', 'get_mangled_object_vars(): Argument #1 ($object) must be of type object, ' . Types::nameOf($args[0]) . ' given');
+                return HostObjects::isNumber($args[0]) ? [] : $this->mangled($args[0]); // PHP does not work out what a number shows for this function
             case 'forward_static_call':
             case 'forward_static_call_array':
                 if ($interpreter->isCommandLine && $scope?->class === null) {

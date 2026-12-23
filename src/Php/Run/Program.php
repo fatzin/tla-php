@@ -139,7 +139,7 @@ final class Program
     private array $declaredFunctions = [];
     /** Whether to look for what PHP calls deprecated in the files. */
     public bool $findsDeprecated = false;
-    /** Whether the host does the work of the classes that HostObjects lists. */
+    /** Whether the host does the work of all classes that HostObjects lists, and not only of numbers. */
     public bool $usesHost = false;
     /** @var array{?string, string}|null the encoding of the files, and the one that they are read in, with zend.multibyte */
     public ?array $encodings = null;
@@ -760,7 +760,7 @@ final class Program
     private function locate(string $name): ?array
     {
         $key = strtolower($name);
-        if ($this->usesHost && ($class = HostObjects::findClass($name)) !== null) {
+        if (($class = HostObjects::findClass($name)) !== null && ($this->usesHost || $class === HostObjects::NUMBER)) {
             $file = HostObjects::getFile($class);
             return [$file, ...$this->load($file, isset($this->files[$file]) ? null : HostObjects::declareClass($class))['classes'][$key]];
         }
@@ -1075,6 +1075,9 @@ final class Program
         }
         if ($this->findsDeprecated && preg_match('/declare\s*\([^)]*\bticks\b/i', $source) === 1 && !str_starts_with($file, self::getStubDirectory() . '/')) {
             $statements = Ticks::add($statements);
+        }
+        if (PHP_VERSION_ID >= 80400 && preg_match('/\b(min|max)\s*\(/i', $source) === 1 && preg_match('/^\s*(<\?php\s+)?namespace\b/mi', $source) === 1) {
+            ShortCalls::mark($statements);
         }
         $isStrict = false;
         foreach ($finder->findInstanceOf($statements, Stmt\Declare_::class) as $declare) {

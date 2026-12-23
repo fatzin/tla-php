@@ -309,7 +309,7 @@ class ModelledTypes
     {
         $type = self::custom($name);
         if ($type === null) {
-            return $name;
+            return $name === 'number' ? 'decimal' : $name;
         }
         if ($type::KIND_ !== null) {
             return $type::KIND_;
@@ -345,6 +345,9 @@ class ModelledTypes
             }
             return $value->format(match ($match[1]) { 'date' => 'Y-m-d', 'time' => 'H:i:s', default => 'Y-m-d H:i:s' });
         }
+        if ($name === 'number' && !$value instanceof \BcMath\Number) {
+            throw Exception\InvalidType::new($value, 'Doctrine\\DBAL\\Types\\NumberType', ['null', \BcMath\Number::class]);
+        }
         return match ($name) {
             'json', 'jsonb', 'json_object', 'jsonb_object' => json_encode($value, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION),
             'simple_array' => $value === [] ? null : implode(',', $value),
@@ -375,6 +378,7 @@ class ModelledTypes
             'dateinterval' => new \DateInterval(substr($value, 1)),
             'uuid' => \Symfony\Component\Uid\Uuid::fromString($value),
             'ulid' => \Symfony\Component\Uid\Ulid::fromString($value),
+            'number' => new \BcMath\Number($value),
             default => (string) $value,
         };
     }
@@ -413,6 +417,11 @@ class SmallIntType extends Type { const KIND_ = 'smallint'; }
 class BigIntType extends Type { const KIND_ = 'bigint'; }
 class BooleanType extends Type { const KIND_ = 'boolean'; }
 class DecimalType extends Type { const KIND_ = 'decimal'; }
+class NumberType extends DecimalType
+{
+    public function convertToDatabaseValue(mixed $value, \Doctrine\DBAL\Platforms\AbstractPlatform $platform) { return ModelledTypes::toDatabase($value, 'number'); }
+    public function convertToPHPValue(mixed $value, \Doctrine\DBAL\Platforms\AbstractPlatform $platform) { return ModelledTypes::toPhp($value, 'number'); }
+}
 class FloatType extends Type { const KIND_ = 'float'; }
 class SmallFloatType extends Type { const KIND_ = 'smallfloat'; }
 class JsonType extends Type { const KIND_ = 'json'; }
@@ -883,6 +892,8 @@ class ModelledMapping
         return match (strtolower(ltrim((string) $type, '\\'))) {
             'int' => 'integer', 'bool' => 'boolean', 'float' => 'float', 'array' => 'json',
             'datetimeimmutable', 'datetimeinterface' => 'datetime_immutable', 'datetime' => 'datetime',
+            // DBAL 4.3 has a type for it. Before that it was kept as a text, and could not be read into the property.
+            'bcmath\number' => version_compare(ltrim(\TlaPhp\version_of('doctrine/dbal') ?? '4.3', 'v'), '4.3', '>=') ? 'number' : 'string',
             default => 'string',
         };
     }

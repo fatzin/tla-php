@@ -14,6 +14,7 @@ use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\ParserFactory;
 use TlaPhp\Php\Run\AttributeRules;
+use TlaPhp\Php\Run\HostObjects;
 
 /**
  * Reads classes and enums from PHP files, without running them. A class of
@@ -425,6 +426,9 @@ final class SourceReader
             $found = $node->toLowerString() === 'self' ? $class : $this->find($node->toString(), $class->file);
             if ($found !== null && $found->isEnum) {
                 return Type::enum($found);
+            }
+            if ($found === null && strcasecmp($node->toString(), HostObjects::NUMBER) === 0) {
+                throw new PhpSourceError("The type {$node} of {$subject} is not translated: a translation has whole numbers only, and never rounds", $class->file, $line);
             }
             throw new PhpSourceError("The type {$node} of {$subject} is not translated: of all classes, only enums are"
                 . ($found === null ? ', and this one was not found' : ''), $class->file, $line);

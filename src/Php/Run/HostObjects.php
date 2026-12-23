@@ -8,11 +8,15 @@ namespace TlaPhp\Php\Run;
  * Classes of PHP whose work the host does, for a program on the command line. An object of the
  * program holds one of the host; its identity, its subclass and its own properties stay here.
  * The host only ever runs the methods of the classes and the functions that are listed here.
+ *
+ * A scenario and a checked class have only NUMBER of them. It never changes, so that the copies
+ * of an object in many states may hold the same one of the host, and its value says all of it.
  */
 final class HostObjects
 {
+    public const string NUMBER = 'BcMath\\Number';
     private const array CLASSES = [
-        'DateTimeInterface', 'DateTime', 'DateTimeImmutable', 'DateTimeZone', 'DateInterval', 'DatePeriod', 'InternalIterator', 'BcMath\\Number',
+        'DateTimeInterface', 'DateTime', 'DateTimeImmutable', 'DateTimeZone', 'DateInterval', 'DatePeriod', 'InternalIterator', self::NUMBER,
         'Random\\Randomizer', 'Random\\Engine\\Mt19937', 'Random\\Engine\\PcgOneseq128XslRr64', 'Random\\Engine\\Xoshiro256StarStar', 'Random\\Engine\\Secure', 'DeflateContext', 'InflateContext',
         'Uri\\Rfc3986\\Uri', 'Uri\\WhatWg\\Url', 'HashContext',
     ];
@@ -47,6 +51,59 @@ final class HostObjects
             }
         }
         return self::$names[strtolower($name)] ?? null;
+    }
+
+    /** Whether the program made a number of BcMath. */
+    public bool $hasNumbers = false;
+
+    /** Whether there is a number of BcMath in a value, however deep. */
+    public static function holdsNumbers(mixed $value, array &$seen = [], int $depth = 0): bool
+    {
+        if (self::isNumber($value)) {
+            return true;
+        }
+        if ($value instanceof Obj) {
+            if (isset($seen[$id = spl_object_id($value)])) {
+                return false;
+            }
+            $seen[$id] = true;
+            $value = $value->props;
+        }
+        foreach (is_array($value) && $depth < 100 ? $value : [] as $item) {
+            if ((is_array($item) || $item instanceof Obj) && self::holdsNumbers($item, $seen, $depth + 1)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether an object is a number of BcMath. */
+    public static function isNumber(mixed $value): bool
+    {
+        return $value instanceof Obj && $value->host !== null && $value->class === self::NUMBER;
+    }
+
+    /** What empty() says of a property of a number: for `value` PHP looks at the amount, so that '0.00' is empty too. */
+    public static function isEmpty(Obj $number, string $name): bool
+    {
+        return empty($number->host->$name);
+    }
+
+    /**
+     * All that there is to know of a number, for a state. It is the text and not the amount: 1.0 and 1.00 are equal
+     * for `==`, but they show differently, and 1.0 / 3 has 11 digits where 1.00 / 3 has 12, so what comes later may
+     * differ too. Taking the state with one of them for the state with the other would hide a bug that only the
+     * second leads to. The scale needs no place of its own: it is the number of digits after the point in the text.
+     */
+    public static function writeNumber(Obj $number): string
+    {
+        return $number->host instanceof \BcMath\Number ? $number->host->value : throw new \LogicException("{$number->class} is no number");
+    }
+
+    /** What writeNumber() wrote, as a number again. */
+    public static function readNumber(string $text, Interpreter $interpreter): Obj
+    {
+        return $interpreter->instantiate($interpreter->need(self::NUMBER), [$text]);
     }
 
     public static function hasFunction(string $name): bool
@@ -136,11 +193,14 @@ final class HostObjects
         }
         $objects = array_values(array_filter([$object, ...array_values($args)], static fn (mixed $one) => $one instanceof Obj));
         return $this->interpreter->runNative($name, $args, [$class, $method->isStatic ? '::' : '->'], fn (bool $isStrict) => $this->name($objects, $lower === 'getiterator', function () use ($class, $name, $lower, &$args, $object, $static, $makes, $isStrict): mixed {
-            if ($class !== 'BcMath\\Number' && ($class !== 'DatePeriod' || $lower !== '__construct') && array_is_list($args)) {
+            if ($class !== self::NUMBER && ($class !== 'DatePeriod' || $lower !== '__construct') && array_is_list($args)) {
                 $args = $this->interpreter->natives->check("{$class}::{$name}", $args, $isStrict, new \ReflectionMethod($class, $name));
             }
             $isRaw = in_array($lower, ['shufflearray', 'pickarraykeys'], true);
             $given = array_map(fn (mixed $value) => $isRaw && is_array($value) ? $value : $this->toHost($value), $args);
+            if ($class === self::NUMBER) {
+                return $this->callNumber($name, $args, $given, $object, $isStrict);
+            }
             if ($class === 'Uri\\WhatWg\\Url' && ($place = ['parse' => 2, '__construct' => 2, 'resolve' => 1][$lower] ?? null) !== null) {
                 return $this->interpreter->limitMemory($args, function () use ($class, $name, &$args, $given, $place, $object, $isStrict): mixed {
                     return $this->findErrors($class, $name, $args, $given, $place, $object, $isStrict);
@@ -176,6 +236,44 @@ final class HostObjects
             }
             return $isRaw ? $result : $this->fromHost($result);
         }), $isLenient);
+    }
+
+    /**
+     * Calls a method of a number. The host reads the arguments itself, for it takes a number, a text or an integer in a way of its own.
+     *
+     * @param array<int|string, mixed> $args
+     * @param array<int|string, mixed> $given the same for the host
+     */
+    private function callNumber(string $name, array $args, array $given, ?Obj $object, bool $isStrict): mixed
+    {
+        foreach ($args as $key => $value) {
+            if ($value instanceof Obj && $value->host === null && $this->interpreter->classOf($value)->getMethod('__toString') !== null) {
+                $given[$key] = new HostText($this->interpreter, $value);
+            }
+        }
+        $host = $object->host ?? null;
+        try {
+            if ($host === null && $object !== null && $name === '__construct') {
+                $this->attach($object, $isStrict ? new \BcMath\Number(...$given) : Weak::make(self::NUMBER, $given));
+                return null;
+            }
+            if ($host === null && $object !== null && $name === '__unserialize') {
+                $this->restore($object, self::NUMBER, $args[0] ?? $args['data'], true);
+                return null;
+            }
+            $host ??= throw $this->interpreter->unsupported("Calling {$name}() of a number that was never given a value is not modelled");
+            return $this->fromHost($isStrict ? $host->$name(...$given) : Weak::callMethod($host, $name, $given));
+        } catch (\TypeError $error) {
+            // It names the class of what it was given, which is that of the program.
+            if (preg_match('/^.*?Argument #(\d+) .*, (.+) given$/s', $error->getMessage(), $match) === 1) {
+                $place = $match[1] - 1;
+                $value = $args[$place] ?? $args[(new \ReflectionMethod(self::NUMBER, $name))->getParameters()[$place]->name] ?? null;
+                if ($value instanceof Obj) {
+                    throw $this->interpreter->error('TypeError', substr($error->getMessage(), 0, -strlen(", {$match[2]} given")) . ', ' . Types::nameOf($value) . ' given');
+                }
+            }
+            throw $error;
+        }
     }
 
     /**
@@ -304,7 +402,7 @@ final class HostObjects
     /** The object of the host that does the work, made without its constructor when that did not run. */
     public function getHost(Obj $object): ?object
     {
-        if ($object->host === null) {
+        if ($object->host === null && $this->interpreter->isCommandLine) {
             $base = self::findBase($this->interpreter->classOf($object));
             $class = $base === null ? null : new \ReflectionClass($base);
             if ($class !== null && (!$class->isFinal() || $class->getConstructor() === null)) {
@@ -322,6 +420,7 @@ final class HostObjects
     public function attach(Obj $object, object $host): void
     {
         $object->host = $host;
+        $this->hasNumbers = $this->hasNumbers || $host instanceof \BcMath\Number;
         $this->holders[$host] = \WeakReference::create($object);
         if ($host instanceof \Random\Randomizer) {
             $this->engines[$object] = $this->fromHost($host->engine); // PHP has it as an object from the start
@@ -524,7 +623,22 @@ final class HostObjects
         }
     }
 
-    /** What an operator gives when a side is a number of BcMath, or null when none is. */
+    /** Does the operator with what operate() gave. PHP asks for strict types not where the operator is, but where its function was called. */
+    public function compute(string $operator, mixed $left, mixed $right): mixed
+    {
+        if (is_string($left) && in_array($operator, ['+', '-', '*', '/', '%', '**'], true) && !is_numeric($left) && preg_match('/^\s*[+-]?(\d|\.\d)/', $left) === 1) {
+            try {
+                bcadd($left, '0');
+            } catch (\ValueError) {
+                // PHP goes on to read the text as a number of its own, and complains about that too, where no handler hears it.
+                $this->interpreter->warn('A non-numeric value encountered');
+                throw new \ValueError('Left string operand cannot be converted to BcMath\Number');
+            }
+        }
+        return $this->interpreter->isCalledStrictly() ? Weak::apply($operator, $left, $right) : Weak::operate($operator, $left, $right);
+    }
+
+    /** The sides of an operator for the host when one is a number of BcMath, or null when none is. */
     public function operate(mixed $left, mixed $right): ?array
     {
         foreach ([$left, $right] as $value) {

@@ -28,13 +28,14 @@ final class Weak
         return new $class(...$arguments);
     }
 
-    /** What an operator gives when a side is a number of BcMath, which looks at the types of the function that called this one. */
+    /** What an operator gives when a side is a number of BcMath, in a function that was called without strict types. */
     public static function operate(string $operator, mixed $left, mixed $right): mixed
     {
         return self::apply($operator, $left, $right);
     }
 
-    private static function apply(string $operator, mixed $left, mixed $right): mixed
+    /** A number of BcMath asks who called the function with the operator whether it may convert the other side: here, the file of the caller decides. */
+    public static function apply(string $operator, mixed $left, mixed $right): mixed
     {
         return match ($operator) {
             '+' => $left + $right,
