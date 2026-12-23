@@ -3,8 +3,8 @@
 One change for each project, with a test that fails without it. **None has been sent yet.**
 Each page has how the bug was found and the text to send, which explains the problem and the change.
 
-Two of the fourteen came out of a model (Laravel and Symfony). Two were read first and then shown by `tla php` on the real
-class (Slim and yiisoft/cache). The other ten came from reading alone. Only the texts of the first four mention TLA-PHP.
+Two of the fifteen came out of a model (Laravel and Symfony). Three were read first and then shown by `tla php` on the real
+code (Slim, yiisoft/cache and laravel-wallet). The other ten came from reading alone. Only the texts of the first five mention TLA-PHP.
 
 | Project | Change | Tests of the project that were run |
 | --- | --- | --- |
@@ -21,9 +21,10 @@ class (Slim and yiisoft/cache). The other ten came from reading alone. Only the 
 | yiisoft/mutex | [The lock of another object is released](yii-mutex.md) | all |
 | yiisoft/cache | [An old value is stored as fresh](yii-cache.md) | all |
 | yiisoft/cache-db | [The key `"0"`](yii-cache-db.md) | all on SQLite |
+| bavix/laravel-wallet | [A balance that is not saved](laravel-wallet.md) | all on SQLite |
 | yiisoft/cache-file | [An exception of the garbage collection](yii-cache-file.md) | all |
 
-In the container that ran them, three tests failed with and without the changes: Laravel's
+In the container that ran them, seven tests failed with and without the changes: four of laravel-wallet, Laravel's
 `testImage` and one for FTP need extensions, and one of Laminas expects a directory that cannot
 be written. The code style and static analysis of the projects pass where they could be run; those of
 CodeIgniter, and the static analysis of CakePHP, Laminas and Symfony, are left to their CI.

@@ -107,4 +107,36 @@ final class LaravelAppTest extends TestCase
         $actual['rows'] = LaravelAnswers::normalizeRows($actual['rows']);
         self::assertSame($known, $actual);
     }
+
+    /** Rows between uses of a model: they are no requests, after which PHP would have forgotten the application. */
+    public function testAddsRowsBetweenUsesOfAModel(): void
+    {
+        file_put_contents($this->file, <<<'PHP'
+            <?php
+            use App\Models\User;
+            use TlaPhp\Php\{App, Model, Rows};
+            use TlaPhp\Php\Attribute\{AtEnd, Process, Scenario};
+
+            #[Scenario] final class RowsAndModels
+            {
+                public function setUp(): void
+                {
+                    foreach ([1, 2, 3] as $id) {
+                        Rows::add(User::class);
+                        User::find($id)->update(['points' => $id]);
+                    }
+                }
+                #[Process] public function client(App $app): void
+                {
+                    $app->get('/');
+                }
+                #[AtEnd] public function hasAll(): bool
+                {
+                    return array_map(intval(...), array_column(Model::rows('users'), 'points')) === [1, 2, 3];
+                }
+            }
+            PHP);
+        $results = iterator_to_array((new ScenarioRunner($this->file, null, ['database' => 'mysql'], 5_000, null, self::APP))->run(), false);
+        self::assertStringStartsWith('No error found in RowsAndModels', $results[0] instanceof \Throwable ? $results[0]->getMessage() : $results[0]->toText());
+    }
 }

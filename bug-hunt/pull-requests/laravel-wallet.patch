@@ -1,0 +1,65 @@
+diff --git a/src/Services/AtomicService.php b/src/Services/AtomicService.php
+index dd4deaa..a0ef006 100644
+--- a/src/Services/AtomicService.php
++++ b/src/Services/AtomicService.php
+@@ -44,7 +44,8 @@ final readonly class AtomicService implements AtomicServiceInterface
+         }
+ 
+         if ($blockObjects === []) {
+-            return $callback();
++            // Someone may hold the lock without a transaction: one that was refused leaves the wallet marked as blocked for a while.
++            return $this->databaseService->transaction($callback);
+         }
+ 
+         $callable = function () use ($blockObjects, $callback) {
+diff --git a/tests/Units/Domain/WalletTest.php b/tests/Units/Domain/WalletTest.php
+index 7c04a6f..31f0ca0 100644
+--- a/tests/Units/Domain/WalletTest.php
++++ b/tests/Units/Domain/WalletTest.php
+@@ -11,6 +11,7 @@ use Bavix\Wallet\Exceptions\InsufficientFunds;
+ use Bavix\Wallet\Internal\Exceptions\ExceptionInterface;
+ use Bavix\Wallet\Internal\Exceptions\TransactionFailedException;
+ use Bavix\Wallet\Internal\Service\DatabaseServiceInterface;
++use Bavix\Wallet\Internal\Service\LockServiceInterface;
+ use Bavix\Wallet\Services\RegulatorServiceInterface;
+ use Bavix\Wallet\Test\Infra\Factories\UserDynamicFactory;
+ use Bavix\Wallet\Test\Infra\Factories\UserFactory;
+@@ -396,6 +397,38 @@ final class WalletTest extends TestCase
+         self::assertEquals(700, (int) $wallet->refresh()->getRawOriginal('balance'));
+     }
+ 
++    public function test_stored_balance_after_a_refused_withdraw_in_a_transaction(): void
++    {
++        /** @var User $user */
++        $user = UserFactory::new()->create();
++        $wallet = $user->wallet;
++
++        $wallet->deposit(1000);
++
++        try {
++            DB::transaction(static fn () => $wallet->withdraw(5000));
++            self::fail('The withdraw must be refused');
++        } catch (InsufficientFunds) {
++            self::assertSame(0, DB::transactionLevel());
++        }
++
++        $wallet->withdraw(300);
++
++        self::assertEquals(700, (int) $wallet->refresh()->getRawOriginal('balance'));
++    }
++
++    public function test_stored_balance_inside_a_lock_without_a_transaction(): void
++    {
++        /** @var User $user */
++        $user = UserFactory::new()->create();
++        $wallet = $user->wallet;
++
++        $wallet->deposit(1000);
++        app(LockServiceInterface::class)->block($wallet->uuid, static fn () => $wallet->withdraw(300));
++
++        self::assertEquals(700, (int) $wallet->refresh()->getRawOriginal('balance'));
++    }
++
+     public function test_balance_int_once_the_pending_state_is_cleared(): void
+     {
+         /** @var User $user */

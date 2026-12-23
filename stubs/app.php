@@ -89,7 +89,15 @@ final class App
     public static function routes(): array { return self::framework_()->routes(); }
 
     /** @return array{string, array<string, mixed>, array<string, mixed>}|null the table of a class, a row of it by column, and what the class starts with */
-    public static function rowOf_(string $class, array $values): ?array { return str_contains($class, '\\') ? self::framework_()->rowOf($class, $values) : null; }
+    public static function rowOf_(string $class, array $values): ?array
+    {
+        if (!str_contains($class, '\\')) {
+            return null;
+        }
+        self::$isUsed_ = true;
+        // This is no request: the application that the models of setUp() use goes on.
+        return (self::$framework_ ??= App\Frameworks::find())->rowOf($class, $values);
+    }
 
     /** A service of the application, as its container makes it for this process. */
     public function service(string $id): object { return self::framework_()->service($id); }

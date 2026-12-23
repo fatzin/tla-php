@@ -224,6 +224,20 @@
       ]
     },
     {
+      "name": "bavix/laravel-wallet",
+      "repository": "bavix/laravel-wallet",
+      "stars": 1336,
+      "downloads": 161695,
+      "bugs": [
+        {
+          "title": "A withdrawal after a refused one does not change the saved balance",
+          "page": "pull-requests/laravel-wallet.md",
+          "patch": "laravel-wallet",
+          "note": "half fixed after an earlier report"
+        }
+      ]
+    },
+    {
       "name": "yiisoft/yii2-queue",
       "repository": "yiisoft/yii2-queue",
       "stars": 1058,

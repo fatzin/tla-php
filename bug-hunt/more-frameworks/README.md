@@ -45,6 +45,15 @@ With the corrected classes, the first two end in "No error found".
 | yiisoft/cache-file | `set()` throws when two processes collect the same expired file. | [change ready](../pull-requests/yii-cache-file.md) |
 | yiisoft/rate-limiter | The last row of the table above. Its tests expect a limit of 2 to stop the second request, so this may be intended. | |
 
+## Packages for Laravel and Symfony
+
+A fourth round read packages that are not part of a framework: laravel/pennant, bavix/laravel-wallet, spatie/eloquent-sortable, spatie/period, scheb/2fa and symfony/scheduler.
+
+| Where | What happens | |
+| --- | --- | --- |
+| bavix/laravel-wallet | A withdrawal right after a refused one is stored, but the balance is not: the money can be spent twice. `tla php` finds it with [WalletPaymentScenario](WalletPaymentScenario.php). Reported before ([#1139](https://github.com/bavix/laravel-wallet/issues/1139)) and half fixed. | [change ready](../pull-requests/laravel-wallet.md) |
+| laravel/pennant | `Feature::for([$user, $user])->load('x')` fails with the database driver when the same user comes twice. Read, not run; a [change](https://github.com/laravel/pennant/pull/188) was closed without being merged. | |
+
 ## Not bugs
 
 These looked wrong and are wanted, or did not happen:
