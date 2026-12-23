@@ -86,6 +86,10 @@ final class Replay implements Bridge
     /** @param list<mixed> $arguments */
     private function find(string $operation, array $arguments, Interpreter $interpreter): mixed
     {
+        if ($this->wait !== null) {
+            // It has stopped here, and what still runs on the way out, such as a destructor, comes after that.
+            throw $this->wait;
+        }
         if ($operation === 'now' && !isset($this->log[$this->at]) && $this->now !== null) {
             $this->readings[] = new Suspended($operation, $arguments, ...$interpreter->origin());
             return $this->now;
@@ -100,11 +104,10 @@ final class Replay implements Bridge
             return $this->guessNow($interpreter);
         }
         if (!isset($this->log[$this->at])) {
-            $wait = new Suspended($operation, $arguments, ...$interpreter->origin());
+            $this->wait = new Suspended($operation, $arguments, ...$interpreter->origin());
             if (!$this->canPause) {
-                throw $wait;
+                throw $this->wait;
             }
-            $this->wait = $wait;
             $interpreter->isPaused = true;
             \Fiber::suspend();
             $interpreter->isPaused = false;

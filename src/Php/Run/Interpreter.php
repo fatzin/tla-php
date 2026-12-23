@@ -5385,7 +5385,7 @@ final class Interpreter
     private function startGenerator(GeneratorRun $run): void
     {
         if ($run->fiber === null) {
-            $run->fiber = new \Fiber($run->body);
+            $run->fiber = $this->fibers->create($run->body, 'A generator');
             $this->switchTo($run, static fn (\Fiber $fiber) => $fiber->start($run));
         }
         $this->leaveInner($run);

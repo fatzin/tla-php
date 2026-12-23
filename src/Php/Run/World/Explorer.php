@@ -9,6 +9,7 @@ use TlaPhp\Php\Run\AttributeRules;
 use TlaPhp\Php\Run\Budget;
 use TlaPhp\Php\Run\ClassDef;
 use TlaPhp\Php\Run\Exited;
+use TlaPhp\Php\Run\Fibers;
 use TlaPhp\Php\Run\Halt;
 use TlaPhp\Php\Run\Interpreter;
 use TlaPhp\Php\Run\Obj;
@@ -310,15 +311,15 @@ final class Explorer
     {
         $interpreter = $this->interpreter;
         $this->dropGarbage();
-        $interpreter->bridge = $replay = new Replay($log, $now, true, $this->settings['database']);
+        $interpreter->bridge = $replay = new Replay($log, $now, Fibers::areAvailable(), $this->settings['database']);
         $interpreter->reset();
         $interpreter->natives->seed = $seed;
         $interpreter->home = $this->homeOf($spec);
-        $fiber = new \Fiber(function () use ($spec): void {
+        $run = function () use ($spec): void {
             $scenario = $this->begin();
             $spec[0] === 'method' ? $this->callRuntime('run', [$scenario, $spec[1]]) : $this->callRuntime('work', [$scenario, $spec[1]]);
-        });
-        return $this->goOn($fiber, $replay, $spec, $log, $seed, $now);
+        };
+        return $this->goOn(Fibers::areAvailable() ? new \Fiber($run) : $run, $replay, $spec, $log, $seed, $now);
     }
 
     /** Starts the application of a process or of a rule, or takes one that has started. */
@@ -337,18 +338,31 @@ final class Explorer
     }
 
     /**
-     * Runs a process up to its next operation, and leaves it there.
+     * Runs a process up to its next operation, and leaves it there. Without a fiber to leave it in, it ends there, and
+     * its log runs it again from the start for each of its steps: slower, and the same.
      *
-     * @param \Fiber<null, null, void, null> $fiber
+     * @param \Fiber<null, null, void, null>|\Closure(): void $process
      * @param list<mixed> $spec
      * @param list<list<mixed>> $log
      */
-    private function goOn(\Fiber $fiber, Replay $replay, array $spec, array $log, string $seed, int $now): int
+    private function goOn(\Fiber|\Closure $process, Replay $replay, array $spec, array $log, string $seed, int $now): int
     {
         $interpreter = $this->interpreter;
         $end = ['done'];
         try {
-            $interpreter->guard(static fn () => $fiber->isStarted() ? $fiber->resume() : $fiber->start());
+            $interpreter->guard(static function () use ($process, $replay): void {
+                if ($process instanceof \Fiber) {
+                    $process->isStarted() ? $process->resume() : $process->start();
+                    return;
+                }
+                try {
+                    $process();
+                } catch (\Throwable $error) {
+                    if ($replay->wait === null) {
+                        throw $error;
+                    }
+                }
+            });
         } catch (Exited) {
             $end = ['done'];
         } catch (Halt $halt) {
@@ -368,8 +382,8 @@ final class Explorer
             $log[] = ['ok', $now, 'now'];
         }
         $this->nodes[] = ['spec' => $spec, 'log' => $log, 'seed' => $seed, 'wait' => $wait, 'end' => $wait === null ? $end : null];
-        if ($wait !== null) {
-            $paused = new Paused($fiber, $replay, $interpreter->leaveProcess());
+        if ($wait !== null && $process instanceof \Fiber) {
+            $paused = new Paused($process, $replay, $interpreter->leaveProcess());
             if (count($this->paused) < Paused::MOST && $this->garbage?->isNearLimit() !== true) {
                 $this->paused[count($this->nodes) - 1] = $paused;
             } else {

@@ -23,6 +23,21 @@ final class Fibers
     {
     }
 
+    /**
+     * Whether the PHP that runs this can switch between fibers. PHP compiled to WebAssembly has the class, but the first
+     * one that starts ends PHP itself, which nobody can catch: who runs it there says so with TLA_PHP_NO_FIBERS=1.
+     */
+    public static function areAvailable(): bool
+    {
+        return getenv('TLA_PHP_NO_FIBERS') !== '1';
+    }
+
+    /** @return \Fiber<mixed, mixed, mixed, mixed> */
+    public function create(\Closure $do, string $what): \Fiber
+    {
+        return self::areAvailable() ? new \Fiber($do) : throw $this->interpreter->unsupported("{$what} needs fibers, which this PHP does not have");
+    }
+
     public function error(string $message): Thrown
     {
         // Its constructor is not for others.
@@ -56,7 +71,7 @@ final class Fibers
                 $fiber->callable = null;
                 $fiber->given = $fiber->given instanceof Obj ? \WeakReference::create($fiber->given) : $fiber->given;
                 $weak = \WeakReference::create($fiber);
-                $fiber->fiber = new \Fiber(function () use ($weak, &$callable, &$args): void {
+                $fiber->fiber = $this->create(function () use ($weak, &$callable, &$args): void {
                     [$lambda, $given, $callable, $args] = [$callable, $args, null, null];
                     try {
                         $result = $this->interpreter->callLambda($lambda, $given, true);
@@ -68,7 +83,7 @@ final class Fibers
                         return;
                     }
                     $this->release($weak);
-                });
+                }, 'A Fiber');
                 return $this->enter($fiber, null, null);
             case 'resume':
             case 'throw':
@@ -100,11 +115,11 @@ final class Fibers
     public function run(string $name, \Closure $do): void
     {
         $fiber = new FiberObj($this->interpreter);
-        $fiber->fiber = new \Fiber(function () use ($name, $do): void {
+        $fiber->fiber = $this->create(function () use ($name, $do): void {
             $interpreter = $this->interpreter;
             $interpreter->current = new Scope(new FunctionDef($name, new Nop(), [], null, [], '', false, false), $interpreter->current, isStub: true);
             $do();
-        });
+        }, "{$name}()");
         $this->enter($fiber, null, null);
         // One that ended is not to be closed: to look for more work would find it for ever.
         $fiber->isDestroyed = $fiber->isDone;
