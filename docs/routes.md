@@ -117,7 +117,14 @@ A webhook is a request with the header that its sender signs. Two of the same we
 | CodeIgniter, CakePHP, Yii 2 | The migrations, which the console of the framework runs |
 | Others | A `.sql` file of the project with `CREATE TABLE`. `tla new` finds it, and writes `Model::schema('schema.sql')` into `setUp()` |
 
-`mysqldump --no-data` gives you such a file, and `Model::schema()` also replaces empty tables that a migration made.
+`mysqldump --no-data` and `pg_dump -s` give you such a file, and `Model::schema()` also replaces empty tables that a migration made.
+
+**When the migrations do not tell everything:**
+
+- **One fails.** The others still run, and a `WARNING` in the report names it and says why. Do not trust "No error found" before you have looked at it: a missing unique key hides or invents errors.
+- **A trigger, a view, a check or a generated column** is not modelled, and a note names each.
+- **Your database is not what the migrations say**, because somebody changed it by hand, or because an index is only made when there is data. TLA-PHP cannot see that: it never connects to your database.
+  In Symfony the same is true of what only a migration adds, since the tables come from the mapping. Give it a dump of the real tables with `Model::schema()` when that matters.
 
 ## What to know
 

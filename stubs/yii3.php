@@ -648,9 +648,9 @@ class ModelledMigrations
     {
         foreach (['migrations', 'src/Migration', 'src/Migrations'] as $directory) {
             foreach (\TlaPhp\migrations($directory) as $migration) {
-                $problem = \TlaPhp\attempt(fn () => $migration->up(new MigrationBuilder(\Yiisoft\Db\Connection\ConnectionProvider::get())));
+                $problem = \TlaPhp\attempt(fn () => $migration->up(new MigrationBuilder(\Yiisoft\Db\Connection\ConnectionProvider::get())), true);
                 if ($problem !== null) {
-                    \TlaPhp\note("A migration was not run to the end: {$problem}");
+                    \TlaPhp\note("WARNING: a migration was not run to the end, so a table, a column or a unique key may be missing: {$problem}");
                 }
             }
         }

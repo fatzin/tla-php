@@ -411,7 +411,7 @@ final class Plain implements Framework
             });
             $why = $unknown ?? $why;
             if ($why !== null) {
-                \TlaPhp\note("The migrations of the application did not all run, so tables may be missing: " . self::shorten($why) . '. Model::schema() in setUp() can say them');
+                \TlaPhp\note("WARNING: the migrations of the application did not all run, so tables may be missing: " . self::shorten($why) . '. Model::schema() in setUp() can say them');
             }
             // Its constants and what it loaded are of that command alone.
             \PDO::leave_();
@@ -1288,18 +1288,36 @@ final class Laravel implements Framework
         $migrator = $app->make('migrator');
         $migrator->repositoryExists() || $migrator->getRepository()->createRepository();
         $files = $migrator->getMigrationFiles([...$migrator->paths(), $app->databasePath('migrations')]);
+        $failed = [];
         foreach ($files as $migration => $file) {
             if (in_array($migration, $done, true)) {
                 continue;
             }
-            $made = require $file;
-            $made = is_object($made) ? $made : $migrator->resolve($migration);
-            if (method_exists($made, 'shouldRun') && !$made->shouldRun()) {
-                continue;
+            $why = null;
+            $unknown = \TlaPhp\attempt(function () use ($migrator, $migration, $file, &$why): void {
+                try {
+                    $made = require $file;
+                    $made = is_object($made) ? $made : $migrator->resolve($migration);
+                    if (!method_exists($made, 'shouldRun') || $made->shouldRun()) {
+                        $made->up();
+                        $migrator->getRepository()->log($migration, 1);
+                    }
+                } catch (\Throwable $thrown) {
+                    $why = $thrown->getMessage();
+                }
+            });
+            if (($why = $unknown ?? $why) !== null) {
+                $failed[$migration] = trim(preg_replace('/\s+/', ' ', $why));
             }
-            $made->up();
-            $migrator->getRepository()->log($migration, 1);
         }
+        // The others still make their tables: this is no reason to know none.
+        foreach (array_slice($failed, 0, 3, true) as $migration => $why) {
+            \TlaPhp\note("WARNING: the migration {$migration} did not run to its end, so a table, a column or a unique key may be missing: " . substr($why, 0, 300) . '. Model::schema() in setUp() can say the tables');
+        }
+        if (count($failed) > 3) {
+            \TlaPhp\note('WARNING: ' . (count($failed) - 3) . ' more migrations did not run to their end');
+        }
+        \TlaPhp\Php\App::$unmade_ = $failed === [] ? '' : '. Not every migration ran to its end: ' . substr(array_key_first($failed) . ': ' . reset($failed), 0, 400);
     }
 }
 

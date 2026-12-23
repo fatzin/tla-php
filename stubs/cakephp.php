@@ -2704,9 +2704,9 @@ class ModelledMigrations
     public static function run(): void
     {
         foreach (\TlaPhp\migrations('config/Migrations') as $migration) {
-            $problem = \TlaPhp\attempt(fn () => method_exists($migration, 'change') ? $migration->change() : $migration->up());
+            $problem = \TlaPhp\attempt(fn () => method_exists($migration, 'change') ? $migration->change() : $migration->up(), true);
             if ($problem !== null) {
-                \TlaPhp\note("A migration was not run to the end: {$problem}");
+                \TlaPhp\note("WARNING: a migration was not run to the end, so a table, a column or a unique key may be missing: {$problem}");
             }
         }
     }

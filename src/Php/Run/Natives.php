@@ -2433,6 +2433,11 @@ final class Natives
                     return null;
                 } catch (\TlaPhp\Php\PhpSourceError|Halt $error) {
                     return $error->getMessage();
+                } catch (Thrown $thrown) {
+                    if (!($args[1] ?? false)) {
+                        throw $thrown;
+                    }
+                    return (string) $interpreter->callMethod($thrown->object, 'getMessage', []);
                 }
                 // no break
             case 'tlaphp\migrations':

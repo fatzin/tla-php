@@ -53,9 +53,9 @@ class ModelledApplication
     public static function migrate(): void
     {
         foreach (\TlaPhp\migrations('app/Database/Migrations') as $migration) {
-            $problem = \TlaPhp\attempt(fn () => $migration->up());
+            $problem = \TlaPhp\attempt(fn () => $migration->up(), true);
             if ($problem !== null) {
-                \TlaPhp\note("A migration was not run to the end: {$problem}");
+                \TlaPhp\note("WARNING: a migration was not run to the end, so a table, a column or a unique key may be missing: {$problem}");
             }
         }
     }

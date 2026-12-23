@@ -93,6 +93,12 @@ final class Ddl
             $this->createTable();
             return;
         }
+        // Who made a trigger or a view, and how it runs, stand before what it is: mysqldump writes that.
+        if ($this->is('definer') || $this->is('algorithm') || $this->is('sql')) {
+            while ($this->at < count($this->tokens) && !$this->is('view') && !$this->is('trigger') && !$this->is('procedure') && !$this->is('function') && !$this->is('event')) {
+                $this->at++;
+            }
+        }
         $isUnique = $this->accept('unique');
         $this->accept('fulltext') || $this->accept('spatial') || $this->accept('clustered');
         if ($this->accept('index')) {
@@ -113,7 +119,7 @@ final class Ddl
             if ($this->accept('as', 'enum')) {
                 $this->enums[strtolower($name)] = $this->arguments();
             }
-        } elseif ($this->is('view') || $this->is('trigger') || $this->is('materialized') || $this->is('procedure') || $this->is('function') || $this->is('rule')) {
+        } elseif ($this->is('view') || $this->is('trigger') || $this->is('materialized') || $this->is('procedure') || $this->is('function') || $this->is('event') || $this->is('rule')) {
             $kind = $this->tokens[$this->at++][1];
             $this->accept('if', 'not', 'exists');
             $this->notes[] = "The {$kind} " . $this->table() . ' of the database is not modelled';
@@ -690,6 +696,7 @@ final class Ddl
         $this->is('(') && $this->group();
         while ($this->accept('::')) {
             $this->at++;
+            $this->accept('.') && $this->at++;
             $this->accept('varying') || $this->accept('precision');
             $this->is('(') && $this->group();
             $this->accept('without', 'time', 'zone') || $this->accept('with', 'time', 'zone');

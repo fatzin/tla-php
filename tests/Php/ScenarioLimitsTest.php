@@ -31,6 +31,50 @@ final class ScenarioLimitsTest extends TestCase
         self::assertSame(0, $this->runCode($scenario, before: sprintf($handler, 'throw new \RuntimeException()'))->exitCode);
     }
 
+    /** @return iterable<string, array{string, string, list<string>}> */
+    public static function provideDumps(): iterable
+    {
+        yield 'mysqldump --no-data --routines --triggers' => ['mysql', '23000', ['The TRIGGER t ', 'The VIEW rich ', 'The FUNCTION f ', 'The PROCEDURE p ', 'The generated column orders.tax ']];
+        yield 'pg_dump -s' => ['postgres', '23505', ['The TRIGGER t ', 'The VIEW rich ', 'The FUNCTION touch ', 'The unique index one_open of orders ']];
+    }
+
+    /**
+     * What the databases themselves write, for whoever has no migrations that run.
+     *
+     * @param list<string> $notes
+     */
+    #[DataProvider('provideDumps')]
+    public function testReadsTheDumpsOfTheDatabases(string $database, string $state, array $notes): void
+    {
+        copy(__DIR__ . "/../fixtures/dumps/{$database}.sql", "{$this->directory}/schema.sql");
+        $report = $this->runCode('#[Scenario] class S {
+            public function setUp(): void {
+                Model::schema("schema.sql");
+                $user = \TlaPhp\Php\Rows::add("users");
+                foreach ([[$user, 1], [$user, 1], [99, 1]] as [$of, $number]) {
+                    try { Model::insert("orders", ["user_id" => $of, "number" => $number, "total" => 1]); Model::record("seen", "ok"); } catch (\Throwable $e) { Model::record("seen", $e->sqlState); }
+                }
+            }
+            #[Process] public function p(): void {}
+            #[AtEnd] public function same(): bool { return Model::recorded("seen") === ["ok", "' . $state . '", "' . ($database === 'mysql' ? '23000' : '23503') . '"] && Model::rows("users")[0]["role"] === "user"; }
+        }', ['database' => $database]);
+        self::assertSame('ok', $report->status, $report->toText());
+        foreach ($notes as $note) {
+            self::assertStringContainsString($note, implode("\n", $report->notes));
+        }
+    }
+
+    /** The tables of the other migrations are there, and the report says that something may be missing. */
+    public function testAMigrationThatFailsLeavesTheOthers(): void
+    {
+        $migration = '<?php return new class extends \Illuminate\Database\Migrations\Migration { public function up(): void { %s } };';
+        $this->addFile('database/migrations/2026_01_01_000000_a.php', sprintf($migration, 'throw new \RuntimeException("needs the old server");'));
+        $this->addFile('database/migrations/2026_01_02_000000_b.php', sprintf($migration, '\Illuminate\Support\Facades\Schema::create("items", fn ($t) => $t->id());'));
+        $report = $this->runCode('#[Scenario] class S { #[Process] public function p(): void { \Illuminate\Support\Facades\DB::table("items")->count(); } }');
+        self::assertSame('ok', $report->status, $report->toText());
+        self::assertStringContainsString('WARNING: a migration was not run to the end, so a table, a column or a unique key may be missing: needs the old server', implode("\n", $report->notes));
+    }
+
     public function testAProcessThatFinishesInSomeOrderIsNotWarnedAbout(): void
     {
         $report = $this->runCode('#[Scenario] class S { #[Process(times: 2)] public function p() { Model::step("a"); Model::mayThrow(new \RuntimeException("no")); } }');

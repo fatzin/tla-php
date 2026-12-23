@@ -37,7 +37,7 @@ scenario sends too little: `Request::create('/', 'POST', ['quantity' => 1])`.
 - `There is no composer.json here`: name the directory with `--project DIR`.
 - A class of a package is not found: run `composer install` in the project. Requests go through the real code of `vendor/`.
 - `Nothing says what NAME is`: put it in `.env`. The environment is what this file says, and nothing else.
-- `The migrations of the application did not all run`: the note says why. `Model::schema('schema.sql')` in `setUp()` takes the tables from a dump.
+- `WARNING: the migrations of the application did not all run`, or `the migration ... did not run to its end`: the note says why, and the other tables are there. `Model::schema('schema.sql')` in `setUp()` takes the tables from a dump.
 - `The application sends GET https://... to another server`: say what it answers, with `$app->http(...)` in `boot()`.
 - `... is not modelled`: call [the service](scenarios.md) that has the race, without the rest of the application, and please open an issue.
 

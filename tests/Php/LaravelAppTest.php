@@ -139,4 +139,31 @@ final class LaravelAppTest extends TestCase
         $results = iterator_to_array((new ScenarioRunner($this->file, null, ['database' => 'mysql'], 5_000, null, self::APP))->run(), false);
         self::assertStringStartsWith('No error found in RowsAndModels', $results[0] instanceof \Throwable ? $results[0]->getMessage() : $results[0]->toText());
     }
+
+    /** One that fails does not take the tables of the others, and Model::schema() can still say what is missing. */
+    public function testAMigrationThatFailsLeavesTheOthers(): void
+    {
+        $failing = self::APP . '/database/migrations/2099_01_01_000000_fails.php';
+        file_put_contents($failing, '<?php return new class extends \Illuminate\Database\Migrations\Migration { public function up(): void { throw new RuntimeException("needs the old server"); } };');
+        file_put_contents($this->file, <<<'PHP'
+            <?php
+            use TlaPhp\Php\{App, Model, Rows};
+            use TlaPhp\Php\Attribute\{AtEnd, Process, Scenario};
+
+            #[Scenario] final class AfterAFailure
+            {
+                public function setUp(): void { Rows::add('products'); }
+                #[Process] public function client(App $app): void { $app->get('/'); }
+                #[AtEnd] public function isThere(): bool { return count(Model::rows('products')) === 1; }
+            }
+            PHP);
+        try {
+            $results = iterator_to_array((new ScenarioRunner($this->file, null, ['database' => 'mysql'], 5_000, null, self::APP))->run(), false);
+        } finally {
+            unlink($failing);
+        }
+        $text = $results[0] instanceof \Throwable ? $results[0]->getMessage() : $results[0]->toText();
+        self::assertStringStartsWith('No error found in AfterAFailure', $text);
+        self::assertStringContainsString('WARNING: the migration 2099_01_01_000000_fails did not run to its end, so a table, a column or a unique key may be missing: needs the old server', $text);
+    }
 }
