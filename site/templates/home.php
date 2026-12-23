@@ -73,6 +73,7 @@ $bugs = $root . 'bugs/';
     <p class="mt-5 text-lg/8">You write down what must always be true. TLA-PHP tries every order of calls, requests and jobs, and shows the steps that break it. It checks with <a class="<?= $link ?>" href="https://lamport.azurewebsites.net/tla/tla.html">TLA+</a>, and needs no database and no server.</p>
     <p class="mt-7 flex flex-wrap gap-2.5">
         <button class="<?= $button ?> border-ink bg-ink text-ground hover:bg-ink/88" type="button" data-copy="<?= $e($prompt) ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg><span>Copy agent prompt</span></button>
+        <a class="<?= $plain ?>" href="playground.html">Try it in the browser</a>
         <a class="<?= $plain ?>" href="<?= $docs ?>getting-started.html">Read the docs</a>
         <a class="<?= $plain ?>" href="<?= $repository ?>">GitHub</a>
     </p>

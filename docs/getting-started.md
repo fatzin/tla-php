@@ -4,7 +4,8 @@ Two customers buy the last lamp at the same moment. Your tests are green, since 
 runs both requests in every order of their SQL statements, and shows the order in which the stock ends at -1.
 
 You need PHP 8.3 or later with `bcmath`. You do not need a database, a queue, or a running application: the code is read
-and interpreted, not executed, and everything outside of it is simulated.
+and interpreted, not executed, and everything outside of it is simulated. To see it work before you install anything, use the
+[playground](https://fatzin.github.io/tla-php/playground.html), which runs TLA-PHP in your browser.
 
 ## 1. Install
 

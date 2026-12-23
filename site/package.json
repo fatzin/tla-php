@@ -5,6 +5,7 @@
     "build": "php build.php && tailwindcss -i styles.css -o dist/assets/site.css --minify"
   },
   "devDependencies": {
+    "@php-wasm/web-8-4": "3.1.72",
     "@tailwindcss/cli": "^4.1",
     "tailwindcss": "^4.1"
   }

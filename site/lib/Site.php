@@ -50,6 +50,10 @@ final class Site
         if (!isset($this->pages['docs/README.md'], $this->pages['bug-hunt/README.md'])) {
             return ['The pages were not found. They are listed by git, so this needs a clone of the repository.'];
         }
+        $playground = new Playground($this->root, dirname(__DIR__));
+        if ($playground->getProblems() !== []) {
+            return $playground->getProblems();
+        }
         // The table of bugs is the first page, so the text about Laravel and Symfony has a name of its own.
         $this->pages['bug-hunt/README.md'] = new Page('bug-hunt/README.md', 'bugs/laravel-symfony.html');
         foreach ($this->pages as $page) {
@@ -72,17 +76,18 @@ final class Site
             $this->writePages($name, $menu, $listed);
         }
         $this->write('index.html', $this->render('home', ['root' => '', 'title' => 'TLA-PHP', 'description' => 'Finds the order of calls, requests and jobs that breaks a rule of your PHP code, by trying every one.', 'path' => ''] + $this->countBugs()));
+        $this->writePlayground($playground);
         $this->checkFrontPage();
         $this->write('404.html', $this->render('missing', ['root' => '/tla-php/', 'title' => 'Not found', 'description' => '', 'path' => '404.html']));
         $this->write('search.json', json_encode($this->getSearchIndex(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
         $this->write('llms.txt', (string) file_get_contents("{$this->root}/llms.txt"));
         $this->write('.nojekyll', '');
-        $paths = ['', ...array_map(static fn (Page $page) => (string) preg_replace('~index\.html$~', '', $page->target), array_values($this->pages))];
+        $paths = ['', 'playground.html', ...array_map(static fn (Page $page) => (string) preg_replace('~index\.html$~', '', $page->target), array_values($this->pages))];
         $this->write('sitemap.xml', "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n" . implode('', array_map(static fn (string $path) => '<url><loc>' . self::URL . "{$path}</loc></url>\n", $paths)) . "</urlset>\n");
         foreach (glob(dirname(__DIR__) . '/assets/*') ?: [] as $file) {
             $this->write('assets/' . basename($file), (string) file_get_contents($file));
         }
-        echo count($this->pages) + 1, " pages in {$this->out}\n";
+        echo count($this->pages) + 2, " pages in {$this->out}\n";
         return $this->problems;
     }
 
@@ -290,7 +295,7 @@ final class Site
     /** @return list<array{string, string, string, string}> the page, the heading, the address and the text */
     private function getSearchIndex(): array
     {
-        $index = [];
+        $index = [['Playground', '', 'playground.html', 'Change a piece of PHP and run TLA-PHP on it in the browser, without installing anything.']];
         foreach ($this->pages as $page) {
             foreach ($page->sections as [$id, $heading, $text]) {
                 $index[] = [$page->title, $id === '' ? '' : $heading, $page->target . ($id === '' ? '' : "#{$id}"), mb_strimwidth($text, 0, 700)];
@@ -316,6 +321,27 @@ final class Site
             require $file;
             return (string) ob_get_clean();
         })(dirname(__DIR__) . "/templates/{$template}.php", $with);
+    }
+
+    private function writePlayground(Playground $playground): void
+    {
+        // The page unpacks the two large files itself: a server may send files of this size as they are, three times as much.
+        $archive = (string) gzencode($playground->getArchive(), 9);
+        $files = $playground->getPhp();
+        $files['php.wasm.gz'] = (string) gzencode($files['php.wasm'], 9);
+        unset($files['php.wasm']);
+        foreach ($files as $name => $text) {
+            $this->write("assets/php/{$name}", $text);
+        }
+        $this->write('assets/tla-php.json.gz', $archive);
+        $bytes = strlen($files['php.wasm.gz']) + strlen($archive);
+        preg_match("/const string VERSION = '([^']+)'/", (string) file_get_contents("{$this->root}/src/Cli/Application.php"), $match);
+        $versions = $playground->getVersions();
+        $this->write('playground.html', $this->render('playground', [
+            'root' => '', 'title' => 'Playground', 'description' => 'Change a piece of PHP and let TLA-PHP find the steps that break its rule, in your browser.', 'path' => 'playground.html', 'area' => 'playground',
+            'examples' => $playground->getExamples(), 'options' => Playground::OPTIONS, 'megabytes' => (int) ceil(($bytes + strlen((string) gzencode($files['php.js']))) / 1e6), 'bytes' => $bytes,
+            'version' => $match[1] ?? '', 'php' => $versions['php'], 'package' => $versions['package'],
+        ]));
     }
 
     /** The links of the front page are written by hand. */

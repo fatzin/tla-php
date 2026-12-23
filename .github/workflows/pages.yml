@@ -3,7 +3,7 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ['docs/**', 'bug-hunt/**', 'site/**', 'README.md', 'llms.txt', '.github/workflows/pages.yml']
+    paths: ['docs/**', 'bug-hunt/**', 'site/**', 'src/**', 'stubs/**', 'modules/**', 'README.md', 'llms.txt', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -32,6 +32,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      # The playground runs TLA-PHP in the browser, with the parser that it needs
+      - run: composer install --no-interaction --no-progress --no-dev
       - run: composer install --no-interaction --no-progress --working-dir=site
       - run: npm ci --ignore-scripts --prefix site
       # Fails when a link of the documentation leads nowhere

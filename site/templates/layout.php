@@ -20,11 +20,12 @@
 <body data-root="<?= $root ?>">
 <a class="absolute -left-full z-30 rounded-lg bg-raised px-3 py-2 text-ink focus:top-3 focus:left-3" href="#content">Skip to the content</a>
 <header class="sticky top-0 z-20 flex h-15 items-center gap-1 border-b border-line bg-ground pr-2.5 pl-4 lg:px-7">
-    <a class="mr-3.5 flex items-center gap-2 font-semibold whitespace-nowrap text-ink sm:mr-5" href="<?= $root ?>index.html"><svg class="size-5 stroke-3" viewBox="0 0 24 24" aria-hidden="true"><path class="stroke-one" d="M5 2v5c0 5 14 5 14 10v5"/><path class="stroke-ground stroke-6" d="M19 2v5c0 5-14 5-14 10v5"/><path class="stroke-two" d="M19 2v5c0 5-14 5-14 10v5"/></svg>TLA-PHP</a>
+    <a class="mr-3.5 flex items-center gap-2 font-semibold whitespace-nowrap text-ink sm:mr-5" href="<?= $root ?>index.html"><svg class="size-5 stroke-3" viewBox="0 0 24 24" aria-hidden="true"><path class="stroke-one" d="M5 2v5c0 5 14 5 14 10v5"/><path class="stroke-ground stroke-6" d="M19 2v5c0 5-14 5-14 10v5"/><path class="stroke-two" d="M19 2v5c0 5-14 5-14 10v5"/></svg><span class="max-[365px]:sr-only">TLA-PHP</span></a>
     <nav class="mr-auto flex gap-4 text-[15px] whitespace-nowrap sm:gap-5.5" aria-label="Site">
         <a href="<?= $root ?>docs/getting-started.html" class="hover:text-ink <?= $area === 'docs' ? 'font-semibold text-ink' : '' ?>">Docs</a>
-        <a href="<?= $root ?>bugs/index.html" class="hover:text-ink <?= $area === 'bugs' ? 'font-semibold text-ink' : '' ?>">Bugs found</a>
-        <a href="<?= $repository ?>" class="hover:text-ink max-[400px]:hidden">GitHub</a>
+        <a href="<?= $root ?>playground.html" class="hover:text-ink <?= $area === 'playground' ? 'font-semibold text-ink' : '' ?>">Playground</a>
+        <a href="<?= $root ?>bugs/index.html" class="hover:text-ink <?= $area === 'bugs' ? 'font-semibold text-ink' : '' ?>">Bugs<span class="max-sm:hidden"> found</span></a>
+        <a href="<?= $repository ?>" class="hover:text-ink max-[480px]:hidden">GitHub</a>
     </nav>
     <button class="grid size-10 place-items-center rounded-lg hover:bg-sunk hover:text-ink" type="button" data-search aria-label="Search the documentation"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></svg></button>
     <button class="grid size-10 place-items-center rounded-lg hover:bg-sunk hover:text-ink" type="button" data-theme-switch aria-label="Change the colors"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path class="fill-current stroke-none" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg></button>

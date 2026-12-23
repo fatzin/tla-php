@@ -1,0 +1,15 @@
+php.js and php.wasm.gz are files of @php-wasm/web-8-4 (asyncify/php_8_4.js and the .wasm file beside it), unchanged but
+for the compression of the second one:
+PHP compiled to WebAssembly by the contributors of WordPress Playground.
+
+License:  GPL-2.0-or-later, see LICENSE.txt
+Package:  https://www.npmjs.com/package/@php-wasm/web-8-4
+Source:   https://github.com/WordPress/wordpress-playground, the tag with the version of the package:
+          packages/php-wasm/compile holds the scripts that build these files, and the patches of PHP
+PHP:      https://github.com/php/php-src, the tag with the version of PHP
+
+This product includes PHP software, freely available from <https://www.php.net/software/>.
+PHP is under the PHP License 3.01, https://www.php.net/license/3_01.txt, and holds the Zend Engine and libraries of
+others, each under its own license. The build scripts above name them and their sources.
+
+TLA-PHP, which this PHP runs, is a work of its own under the MIT license: https://github.com/fatzin/tla-php

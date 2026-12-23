@@ -1,6 +1,7 @@
 @import "tailwindcss" source(none);
 @source "./templates";
 @source "./assets/site.js";
+@source "./assets/playground.js";
 
 /* Two processes, two colors: `one` and `two` mean "buy #1" and "buy #2" everywhere, in the logo, the example and the traces. */
 @theme {
