@@ -1,6 +1,6 @@
 # Using it from PHP
 
-An editor, a bot, a dashboard or a test framework can run TLA-PHP and get the report as an object, without reading what the command line prints.
+An editor, a bot, a dashboard or a test framework can run TLA-PHP and get the report as an object, without reading what the command line prints. This needs version 0.1.1 or later.
 
 <!-- api -->
 ```php
