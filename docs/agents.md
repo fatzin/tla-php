@@ -32,11 +32,12 @@ An agent without any access to the project can read [llms.txt](../llms.txt).
 
 The skill says all of this in more detail.
 
-1. **State the rule first**, in a sentence that the user would agree with.
+1. **State the rule first**, in a sentence that the user would agree with, and that somebody promised: the docs, a comment, a test.
 2. **See the scenario fail.** A property that was never false may be about nothing. Without a bug, take the lock out for a moment.
 3. **Follow the counterexample in the code**, step by step. Each step has a file and a line.
 4. **Change the code and not the scenario** to make it pass.
-5. **Say what was not checked.** Two processes are two processes.
+5. **Try to prove yourself wrong** before you call it a bug: is it on purpose, can a real caller do it, does the real code do it, does the fix take a protection away?
+6. **Say what was not checked.** Two processes are two processes.
 
 ## Mistakes that agents make
 
@@ -51,6 +52,9 @@ The skill says all of this in more detail.
 | Changing the application so that the tool can read it | `#[Bind]` a fake in the scenario |
 | "TLA-PHP proved that checkout is safe" | "No order of two payments of one order charges twice. A crash was not tried" |
 | Reporting every hint of `tla doctor` as a bug | They are guesses: a scenario decides |
+| Calling a documented choice a bug | Read the docs, the tests and the history first, and ask |
+| Trusting a fake that does what the real system does not | Look up what it really does, or see the bug in the real code |
+| A fix that passes the scenario and drops a check of who may see what | Say what the old code protected, and run the tests of the project |
 
 ## For scripts
 

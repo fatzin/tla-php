@@ -21,8 +21,8 @@ No: a pure function, a page that only reads, validation, layout. Write a normal 
 
 1. **Look around**, once for each project: `tla doctor`. It says whether the project can be checked, and which methods to look at. Its hints are guesses: read the code
    before you believe one, and look for others.
-2. **Say the rule in one sentence** before you write anything: "a coupon is used at most `max_uses` times". If you cannot tell what the rule is from the code, its tests or
-   the names of the columns, ask the user.
+2. **Say the rule in one sentence** before you write anything: "a coupon is used at most `max_uses` times". It has to be a promise that somebody made: find it in the docs, a
+   comment, a test or the names of the columns. What you expect of code in general is not a rule of this code. If you cannot tell, ask the user.
 3. **Write the first scenario**. When the packages are installed (`vendor/`), start from the request, through the whole application: `tla routes`, then `tla new 'POST /orders/{id}/pay'`. It fills in
    rows, fields and the login, sends the request once, and says what it answered. Correct the rows and fields until it answers 2xx and changes the tables it should, and go to step 6.
    For a method alone, which has fewer steps: `tla new 'App\Service\Checkout::pay'`. It fills in the services, the rows and the fakes. Its `holds()` returns false on purpose.
@@ -30,9 +30,26 @@ No: a pure function, a page that only reads, validation, layout. Write a normal 
 5. **Set the situation**: values at the limit (one in stock, a balance for one purchase), both processes at the same row.
 6. **Run it without a property first**: then two at once must end as if one came after the other, which finds most races. After that **write the property**, which also
    finds what is wrong for one request alone, and run it again. A `WARNING` in the notes says that the queue would end otherwise: `--serial` shows how.
-7. **If it finds something**, follow the steps in the code, and confirm that a real server could do the same. Then fix the code, never the scenario, and run it again.
+7. **If it finds something**, follow the steps in the code, and go through "Before you call it a bug" below. Then fix the code, never the scenario, and run it again.
 8. **If it finds nothing**, prove that the scenario could: remove the lock or the condition for a moment and see it fail. Put it back.
 9. **Try what else happens**: `--crashes 1` when there are two commits or another system, `--redeliveries 1` for jobs and webhooks, `--isolation repeatable-read` for MySQL.
+
+## Before you call it a bug
+
+A counterexample shows that the code **and your assumptions** can break your rule. The scenario, the fakes and the rule are yours, and any of them can be wrong.
+
+1. **Is it on purpose?** Read the comments and the docs around the code, its tests, `git log -S` or `git blame` on the line, and the closed issues. Code that looks careless
+   may keep something worse away: a cache that leaves out the cookie does so that nobody gets the page of somebody else. Write down the best reason a maintainer would
+   give for the code as it is, and answer it. If you cannot, ask the user: it is a question, not a bug.
+2. **Can it really happen?** Find who calls the method, and what they check or lock before. `tla php` on one class calls any public method at any time with any of its
+   arguments, and a real caller may not. Check what each fake and row assumes: what the other server, the framework or the database really does.
+3. **See it in the real code.** Write a test or a script that runs the application's own code, with its real framework and a database of tests, and shows the wrong
+   result. It is not against production. When you cannot, say so: you have a finding of a model.
+4. **Does the fix take something away?** Ask what the old code protected: who may see or do what, what is kept apart for each user, validation, limits, locks, inputs that
+   work today. Run the tests of the project, and a few calls next to the one that failed. Never remove a check to make a scenario pass.
+
+A `WARNING` about the queue and a message that starts with "Cannot go on" are places to look, and not bugs by themselves. To find no bug is a good result.
+Report nothing to the maintainers of a project without the user's yes.
 
 ## A scenario of requests
 
@@ -168,6 +185,7 @@ A transaction alone fixes no check before a write. For another system: an idempo
 
 - What was checked: which actions, how many at a time, with crashes or not. "No error found" holds for these, and for nothing else.
 - For a bug: the story in two or three sentences (who reads what, who writes when), the lines, what a customer would see, and the fix with the result of the run after it.
-- Whether you saw it only in the model. It is a very good reason to believe it, and no observation of production.
+- Whether you saw it only in the model, or in a run of the real code too, and how. A counterexample is a good reason to look, and no observation of production.
+- Why it could be on purpose, and what you found about that.
 - What you had to fake or leave out, and the notes of the report that matter.
 - Never call code correct because a scenario passes that you did not see fail.

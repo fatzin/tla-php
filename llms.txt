@@ -323,6 +323,10 @@ A step is one SQL statement, commit, cache or Redis operation, lock, push to a q
 4. Write the property about what was sold, charged or sent, not only about the counter. 5. For a bug: follow the steps, fix the code and not the scenario, run it again.
 6. Without a bug: remove the lock for a moment and see the scenario fail. 7. `--crashes 1` with two commits or another system, `--redeliveries 1` with jobs and webhooks.
 
+Before you call a counterexample a bug, try to prove it wrong. The rule must be one that somebody promised (docs, comments, tests), not one you expect. Look for the
+reason of the code: what looks careless may keep one user from the data of another. Check that a real caller can make these calls, that your fakes do what the real
+system does, and see the wrong result in the real code. A fix must take no check or protection away. If you saw it only in the model, say so.
+
 ## Reading the result
 
 ```text
