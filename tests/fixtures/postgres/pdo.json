@@ -1,0 +1,149 @@
+{
+    "driver": "pgsql",
+    "no id yet": [
+        "55000",
+        "SQLSTATE[55000]: Object not in prerequisite state: 7 ERROR:  lastval is not yet defined in this session",
+        [
+            "55000",
+            7,
+            "ERROR:  lastval is not yet defined in this session"
+        ]
+    ],
+    "insert": 2,
+    "last id": "2",
+    "types": [
+        {
+            "id": 1,
+            "name": "a",
+            "stock": 5,
+            "on_sale": true,
+            "price": "1.50"
+        },
+        {
+            "id": 2,
+            "name": "b",
+            "stock": 0,
+            "on_sale": false,
+            "price": "2.00"
+        }
+    ],
+    "returning": [
+        {
+            "id": 3,
+            "on_sale": null
+        },
+        1,
+        "3"
+    ],
+    "quoted names": [
+        "a",
+        "c"
+    ],
+    "quote": "'it''s a \\ \"b\"'",
+    "true as text": [
+        "a"
+    ],
+    "false as text": [
+        "22P02",
+        "SQLSTATE[22P02]: Invalid text representation: 7 ERROR:  invalid input syntax for type boolean: \"\"\nCONTEXT:  unnamed portal parameter $1 = ''",
+        [
+            "22P02",
+            7,
+            "ERROR:  invalid input syntax for type boolean: \"\"\nCONTEXT:  unnamed portal parameter $1 = ''"
+        ]
+    ],
+    "false as it is": [
+        "b"
+    ],
+    "text for a number": [
+        "22P02",
+        "SQLSTATE[22P02]: Invalid text representation: 7 ERROR:  invalid input syntax for type integer: \"x\"\nCONTEXT:  unnamed portal parameter $1 = '...'",
+        [
+            "22P02",
+            7,
+            "ERROR:  invalid input syntax for type integer: \"x\"\nCONTEXT:  unnamed portal parameter $1 = '...'"
+        ]
+    ],
+    "duplicate": [
+        "23505",
+        "SQLSTATE[23505]: Unique violation: 7 ERROR:  duplicate key value violates unique constraint \"items_name_key\"\nDETAIL:  Key (name)=(a) already exists.",
+        [
+            "23505",
+            7,
+            "ERROR:  duplicate key value violates unique constraint \"items_name_key\"\nDETAIL:  Key (name)=(a) already exists."
+        ]
+    ],
+    "upsert": 6,
+    "update returning": [
+        {
+            "stock": 5
+        }
+    ],
+    "same value counts": 1,
+    "limit as text": [
+        1,
+        2
+    ],
+    "begin": true,
+    "begin again": [
+        0,
+        "There is already an active transaction",
+        null
+    ],
+    "in a transaction": 1,
+    "an error": [
+        "23502",
+        "SQLSTATE[23502]: Not null violation: 7 ERROR:  null value in column \"stock\" of relation \"items\" violates not-null constraint\nDETAIL:  Failing row contains (6, null, null, null, null).",
+        [
+            "23502",
+            7,
+            "ERROR:  null value in column \"stock\" of relation \"items\" violates not-null constraint\nDETAIL:  Failing row contains (6, null, null, null, null)."
+        ]
+    ],
+    "after it": [
+        "25P02",
+        "SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block",
+        [
+            "25P02",
+            7,
+            "ERROR:  current transaction is aborted, commands ignored until end of transaction block"
+        ]
+    ],
+    "still open": true,
+    "commit": true,
+    "nothing was kept": 0,
+    "closed": false,
+    "sum": {
+        "sum": 12,
+        "price": "3.50",
+        "mean": "4.0000000000000000",
+        "count": 3
+    },
+    "a table that is not there": [
+        "42P01",
+        "SQLSTATE[42P01]: Undefined table: 7 ERROR:  relation \"nothing\" does not exist\nLINE 1: SELECT * FROM nothing\n                      ^",
+        [
+            "42P01",
+            7,
+            "ERROR:  relation \"nothing\" does not exist\nLINE 1: SELECT * FROM nothing\n                      ^"
+        ]
+    ],
+    "mysql": [
+        "42601",
+        "SQLSTATE[42601]: Syntax error: 7 ERROR:  syntax error at or near \"IGNORE\"\nLINE 1: INSERT IGNORE INTO items (name, stock) VALUES ('a', 1)\n               ^",
+        [
+            "42601",
+            7,
+            "ERROR:  syntax error at or near \"IGNORE\"\nLINE 1: INSERT IGNORE INTO items (name, stock) VALUES ('a', 1)\n               ^"
+        ]
+    ],
+    "backquotes": [
+        "42601",
+        "SQLSTATE[42601]: Syntax error: 7 ERROR:  syntax error at or near \"FROM\"\nLINE 1: SELECT `id` FROM items\n                    ^",
+        [
+            "42601",
+            7,
+            "ERROR:  syntax error at or near \"FROM\"\nLINE 1: SELECT `id` FROM items\n                    ^"
+        ]
+    ]
+}

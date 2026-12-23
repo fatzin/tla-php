@@ -1,0 +1,16 @@
+12c12
+< namespace Symfony\Component\HttpFoundation\Session\Flash;
+---
+> namespace Scratch;
+19c19
+< class AutoExpireFlashBag implements FlashBagInterface
+---
+> class AutoExpireFlashBagCopy implements \Symfony\Component\HttpFoundation\Session\Flash\FlashBagInterface
+22c22
+<     private array $flashes = ['display' => [], 'new' => []];
+---
+>     protected array $flashes = ['display' => [], 'new' => []];
+44c44
+<         $this->flashes = &$flashes;
+---
+>         $this->flashes = $flashes;

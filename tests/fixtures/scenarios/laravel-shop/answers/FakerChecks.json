@@ -1,0 +1,4 @@
+{
+  "FakerUnique": {"!source": "Faker 1.23: UniqueGenerator::__call(), written down from its source", "the overflow of a small range": "THREW OverflowException", "unique can be reset": "ok", "a range that is big enough gives all of it": [1, 2, 3], "the message": "Maximum retries of 10000 reached without finding a unique value", "two formatters do not share what they gave": 1},
+  "FakerShapes": {"!source": "Faker 1.23: its documentation", "numberBetween stays inside": true, "randomNumber digits": true, "randomFloat decimals": true, "boolean": true, "randomElement": true, "randomElements gives a list": true, "randomElements asks too much": "THREW LengthException", "bothify": true, "email": true, "safe email domain": true, "uuid": true, "words": true, "sentence ends with a dot": true, "text is not longer than asked": true, "a date between": true, "date format": true}
+}

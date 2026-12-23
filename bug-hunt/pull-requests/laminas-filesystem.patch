@@ -1,0 +1,97 @@
+diff --git a/src/Filesystem.php b/src/Filesystem.php
+index a6ec32e..69144cf 100644
+--- a/src/Filesystem.php
++++ b/src/Filesystem.php
+@@ -592,16 +592,13 @@ final class Filesystem extends AbstractMetadataCapableAdapter implements
+ 
+         try {
+             $filespec = $this->formatFilename($this->getFileSpec($normalizedKey));
+-            $data     = $this->getCacheValue($filespec);
++            $contents = $this->getFileContents($filespec);
++            $data     = $this->parseCacheValue($contents);
+ 
+-            // use filemtime + filesize as CAS token
+             if (func_num_args() > 2) {
+-                try {
+-                    $casToken = $this->filesystem->lastModifiedTime($filespec) . $this->filesystem->filesize($filespec);
+-                } catch (MetadataException) {
+-                    $casToken = "";
+-                }
++                $casToken = $this->createCasToken($contents);
+             }
++
+             $success = true;
+             return $data;
+         } catch (BaseException $e) {
+@@ -886,15 +883,9 @@ final class Filesystem extends AbstractMetadataCapableAdapter implements
+             return false;
+         }
+ 
+-        // use filemtime + filesize as CAS token
+-        $file = $this->formatFilename($this->getFileSpec($normalizedKey));
+-        try {
+-            $check = $this->filesystem->lastModifiedTime($file) . $this->filesystem->filesize($file);
+-        } catch (MetadataException) {
+-            $check = "";
+-        }
++        $contents = $this->getFileContents($this->formatFilename($this->getFileSpec($normalizedKey)));
+ 
+-        if ($token !== $check) {
++        if ($token !== $this->createCasToken($contents)) {
+             return false;
+         }
+ 
+@@ -1082,9 +1073,17 @@ final class Filesystem extends AbstractMetadataCapableAdapter implements
+      * @param  bool $wouldblock  The optional argument is set to TRUE if the lock would block
+      * @throws Exception\RuntimeException
+      */
+-    private function getCacheValue(string $file, bool $nonBlocking = false, ?bool &$wouldblock = null): mixed
++    /**
++     * The time of modification has a precision of one second, so it can not tell a value
++     * from another one of the same size that was written right after it.
++     */
++    private function createCasToken(string $contents): string
++    {
++        return md5($contents);
++    }
++
++    private function parseCacheValue(string $data): mixed
+     {
+-        $data  = $this->getFileContents($file, $nonBlocking, $wouldblock);
+         $parts = preg_split("#\n#", $data, 2, PREG_SPLIT_NO_EMPTY);
+         if (! isset($parts[1])) {
+             throw new Exception\RuntimeException('Malformed cache file contents.');
+diff --git a/test/unit/FilesystemTest.php b/test/unit/FilesystemTest.php
+index da44135..30db004 100644
+--- a/test/unit/FilesystemTest.php
++++ b/test/unit/FilesystemTest.php
+@@ -29,6 +29,7 @@ use function str_repeat;
+ use function substr;
+ use function sys_get_temp_dir;
+ use function tempnam;
++use function touch;
+ use function umask;
+ use function unlink;
+ 
+@@ -235,4 +236,21 @@ final class FilesystemTest extends AbstractCommonAdapterTest
+         self::assertTrue($this->storage->setItem('key', $object));
+         self::assertInstanceOf(__PHP_Incomplete_Class::class, $this->storage->getItem('key'));
+     }
++
++    public function testCheckAndSetItemFailsIfAValueOfTheSameSizeWasWrittenInTheSameSecond(): void
++    {
++        self::assertTrue($this->storage->setItem('key', 'one'));
++        self::assertSame('one', $this->storage->getItem('key', $success, $casToken));
++
++        $file = (glob($this->tmpCacheDir . '/*/*.cache') ?: [])[0] ?? '';
++        $time = filemtime($file);
++        assert($time !== false);
++        self::assertTrue($this->storage->setItem('key', 'two'));
++        touch($file, $time);
++
++        self::assertFalse($this->storage->checkAndSetItem($casToken, 'key', 'six'));
++        self::assertSame('two', $this->storage->getItem('key', $success, $casToken));
++        self::assertTrue($this->storage->checkAndSetItem($casToken, 'key', 'six'));
++        self::assertSame('six', $this->storage->getItem('key'));
++    }
+ }

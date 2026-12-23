@@ -1,0 +1,49 @@
+< namespace Symfony\Component\Cache\Adapter;
+> namespace Scratch;
+< class ArrayAdapter implements AdapterInterface, CacheInterface, NamespacedPoolInterface, LoggerAwareInterface, ResettableInterface
+> class ArrayAdapterX implements AdapterInterface, CacheInterface, NamespacedPoolInterface, LoggerAwareInterface, ResettableInterface
+<                 $item = new CacheItem();
+>                 $item = new CacheItemX();
+<                     $item->metadata[CacheItem::METADATA_TAGS] = $tags;
+>                     $item->metadata[CacheItemX::METADATA_TAGS] = $tags;
+<                     $item->metadata[CacheItem::METADATA_EXPIRY] = $expiry;
+>                     $item->metadata[CacheItemX::METADATA_EXPIRY] = $expiry;
+<             CacheItem::class
+>             CacheItemX::class
+<                     $metadata[CacheItem::METADATA_TAGS] = $this->tags[$key];
+>                     $metadata[CacheItemX::METADATA_TAGS] = $this->tags[$key];
+<                     $metadata[CacheItem::METADATA_EXPIRY] = $this->explicitExpiries[$key];
+>                     $metadata[CacheItemX::METADATA_EXPIRY] = $this->explicitExpiries[$key];
+<         // ArrayAdapter works in memory, we don't care about stampede protection
+>         // ArrayAdapterX works in memory, we don't care about stampede protection
+<                 $metadata[CacheItem::METADATA_SAVE_FAILED] = true;
+>                 $metadata[CacheItemX::METADATA_SAVE_FAILED] = true;
+<         \assert('' !== CacheItem::validateKey($key));
+>         \assert('' !== CacheItemX::validateKey($key));
+<     public function getItem(mixed $key): CacheItem
+>     public function getItem(mixed $key): CacheItemX
+<         \assert('' !== CacheItem::validateKey($key));
+>         \assert('' !== CacheItemX::validateKey($key));
+<             \assert('' !== CacheItem::validateKey($key));
+>             \assert('' !== CacheItemX::validateKey($key));
+<         if (!$item instanceof CacheItem) {
+>         if (!$item instanceof CacheItemX) {
+<         $item = (array) $item;
+<         $key = $item["\0*\0key"];
+<         $value = $item["\0*\0value"];
+<         $expiry = $item["\0*\0expiry"];
+>         $key = $item->key;
+>         $value = $item->value;
+>         $expiry = $item->expiry;
+<                 CacheItem::log($this->logger, $message, ['key' => $key, 'exception' => $e, 'cache-adapter' => get_debug_type($this)]);
+>                 CacheItemX::log($this->logger, $message, ['key' => $key, 'exception' => $e, 'cache-adapter' => get_debug_type($this)]);
+<         if (null !== $item["\0*\0expiry"] && \PHP_INT_MAX !== $this->expiries[$key]) {
+>         if (null !== $item->expiry && \PHP_INT_MAX !== $this->expiries[$key]) {
+<         if (null === $this->tags[$key] = $item["\0*\0newMetadata"][CacheItem::METADATA_TAGS] ?? null) {
+>         if (null === $this->tags[$key] = $item->newMetadata[CacheItemX::METADATA_TAGS] ?? null) {
+<         CacheItem::validateKey($namespace);
+>         CacheItemX::validateKey($namespace);
+<                 CacheItem::log($this->logger, 'Failed to clone key "{key}": '.$e->getMessage(), ['key' => $key, 'exception' => $e, 'cache-adapter' => get_debug_type($this)]);
+>                 CacheItemX::log($this->logger, 'Failed to clone key "{key}": '.$e->getMessage(), ['key' => $key, 'exception' => $e, 'cache-adapter' => get_debug_type($this)]);
+<                 CacheItem::validateKey($key);
+>                 CacheItemX::validateKey($key);

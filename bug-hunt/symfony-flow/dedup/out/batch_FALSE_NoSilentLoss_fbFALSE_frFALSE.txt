@@ -1,0 +1,56 @@
+TLA-PHP 0.1.0-dev, checking DedupFlows with seed 19334745 (a TLC-compatible model checker)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated.
+Error: Invariant NoSilentLoss is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ lock = 0
+/\ dispatches = 0
+/\ D = {}
+/\ T = {}
+/\ O = {}
+/\ Q = {}
+/\ F = {}
+/\ handled = {}
+/\ retries = <<0, 0, 0>>
+/\ lostDispatch = FALSE
+
+State 2: <Dispatch line 54, col 3 of module DedupFlows>
+/\ lock = 1
+/\ dispatches = 1
+/\ D = {1}
+/\ T = {}
+/\ O = {}
+/\ Q = {}
+/\ F = {}
+/\ handled = {}
+/\ retries = <<0, 0, 0>>
+/\ lostDispatch = FALSE
+
+State 3: <FlushFails line 78, col 3 of module DedupFlows>
+/\ lock = 1
+/\ dispatches = 1
+/\ D = {}
+/\ T = {}
+/\ O = {}
+/\ Q = {}
+/\ F = {}
+/\ handled = {}
+/\ retries = <<0, 0, 0>>
+/\ lostDispatch = FALSE
+
+State 4: <Dispatch line 54, col 3 of module DedupFlows>
+/\ lock = 1
+/\ dispatches = 2
+/\ D = {}
+/\ T = {}
+/\ O = {}
+/\ Q = {}
+/\ F = {}
+/\ handled = {}
+/\ retries = <<0, 0, 0>>
+/\ lostDispatch = TRUE
+
+14 states generated, 11 distinct states found, 5 states left on queue.
+The depth of the complete state graph search is 4.
+Finished in 0.02s

@@ -1,0 +1,56 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index abf0190..d97b690 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,6 +4,7 @@
+ 
+ - Enh #99: Explicitly import classes and functions in "use" section (@mspirkov)
+ - Enh #101: Remove unnecessary files from Composer package (@mspirkov)
++- Bug #117: Fix `get()`, `has()` and `delete()` for the key `0` (@fatzin)
+ 
+ ## 1.1.0 December 17, 2025
+ 
+diff --git a/src/DbCache.php b/src/DbCache.php
+index 9013fb3..6ea2152 100644
+--- a/src/DbCache.php
++++ b/src/DbCache.php
+@@ -235,7 +235,7 @@ final class DbCache implements CacheInterface
+      */
+     private function getData(array|string $id, array $fields, string $method): mixed
+     {
+-        if (empty($id)) {
++        if ($id === '' || $id === []) {
+             return is_string($id) ? false : [];
+         }
+ 
+@@ -256,7 +256,7 @@ final class DbCache implements CacheInterface
+      */
+     private function deleteData(array|string|bool $id): bool
+     {
+-        if (empty($id)) {
++        if ($id === '' || $id === [] || $id === false) {
+             return false;
+         }
+ 
+diff --git a/tests/Common/AbstractDbCacheTest.php b/tests/Common/AbstractDbCacheTest.php
+index 7c3dbf6..a939b10 100644
+--- a/tests/Common/AbstractDbCacheTest.php
++++ b/tests/Common/AbstractDbCacheTest.php
+@@ -443,6 +443,17 @@ abstract class AbstractDbCacheTest extends TestCase
+         $this->assertTrue($getData);
+     }
+ 
++    public function testZeroAsKey(): void
++    {
++        $this->assertTrue($this->dbCache->set('0', 'value'));
++        $this->assertTrue($this->dbCache->has('0'));
++        $this->assertSame('value', $this->dbCache->get('0'));
++
++        $this->assertTrue($this->dbCache->delete('0'));
++        $this->assertFalse($this->dbCache->has('0'));
++        $this->assertNull($this->dbCache->get('0'));
++    }
++
+     private function getDataProviderData(): array
+     {
+         $data = [];

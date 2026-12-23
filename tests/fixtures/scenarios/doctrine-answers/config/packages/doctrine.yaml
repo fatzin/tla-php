@@ -1,0 +1,5 @@
+doctrine:
+    orm:
+        filters:
+            softdeleteable: { class: Gedmo\SoftDeleteable\Filter\SoftDeleteableFilter, enabled: true }
+            minimum: { class: App\Listener\MinimumFilter }

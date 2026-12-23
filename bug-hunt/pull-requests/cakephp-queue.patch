@@ -1,0 +1,122 @@
+diff --git a/src/QueueManager.php b/src/QueueManager.php
+index abadf28..a1ca6f4 100644
+--- a/src/QueueManager.php
++++ b/src/QueueManager.php
+@@ -25,6 +25,7 @@ use Enqueue\SimpleClient\SimpleClient;
+ use InvalidArgumentException;
+ use LogicException;
+ use Psr\Log\LoggerInterface;
++use Throwable;
+ 
+ class QueueManager
+ {
+@@ -250,7 +251,9 @@ class QueueManager
+ 
+             $uniqueId = static::getUniqueId($class, $method, $data);
+ 
+-            if (Cache::read($uniqueId, $config['uniqueCacheKey'])) {
++            // Taken before the message is sent: a worker may be done with it before this method returns,
++            // and an id that is stored after that would block all later pushes.
++            if (!Cache::add($uniqueId, true, $config['uniqueCacheKey'])) {
+                 if ($logger instanceof LoggerInterface) {
+                     $logger->debug(
+                         sprintf(
+@@ -289,13 +292,15 @@ class QueueManager
+             $message->setPriority($options['priority']);
+         }
+ 
+-        $client = static::engine($name);
+-        $client->sendEvent($queue, $message);
+-
+-        if (!empty($class::$shouldBeUnique)) {
+-            $uniqueId = static::getUniqueId($class, $method, $data);
++        try {
++            $client = static::engine($name);
++            $client->sendEvent($queue, $message);
++        } catch (Throwable $e) {
++            if (isset($uniqueId)) {
++                Cache::delete($uniqueId, $config['uniqueCacheKey']);
++            }
+ 
+-            Cache::add($uniqueId, true, $config['uniqueCacheKey']);
++            throw $e;
+         }
+     }
+ 
+diff --git a/tests/TestCase/QueueManagerTest.php b/tests/TestCase/QueueManagerTest.php
+index c584751..402ca44 100644
+--- a/tests/TestCase/QueueManagerTest.php
++++ b/tests/TestCase/QueueManagerTest.php
+@@ -22,8 +22,11 @@ use Cake\Cache\Cache;
+ use Cake\Log\Log;
+ use Cake\Queue\QueueManager;
+ use Cake\TestSuite\TestCase;
++use Enqueue\Client\ProducerInterface;
+ use Enqueue\SimpleClient\SimpleClient;
+ use LogicException;
++use ReflectionProperty;
++use RuntimeException;
+ use TestApp\Job\LogToDebugJob;
+ use TestApp\Job\UniqueJob;
+ use TypeError;
+@@ -241,6 +244,60 @@ class QueueManagerTest extends TestCase
+         $this->assertSame(1, substr_count(file_get_contents($fsQueueFile), 'UniqueJob'));
+     }
+ 
++    /**
++     * A worker may take the message, end the job and remove its id before push() returns.
++     */
++    public function testUniqueIdIsStoredBeforeTheMessageIsSent()
++    {
++        QueueManager::setConfig('test', [
++            'url' => $this->getFsQueueUrl(),
++            'queue' => 'test',
++            'uniqueCache' => [
++                'engine' => 'File',
++            ],
++        ]);
++        $cacheKey = QueueManager::getConfig('test')['uniqueCacheKey'];
++        $uniqueId = QueueManager::getUniqueId(UniqueJob::class, 'execute', []);
++        $wasStored = null;
++        $producer = $this->createStub(ProducerInterface::class);
++        $producer->method('sendEvent')->willReturnCallback(function () use ($uniqueId, $cacheKey, &$wasStored): void {
++            $wasStored = Cache::read($uniqueId, $cacheKey);
++            Cache::delete($uniqueId, $cacheKey);
++        });
++        $client = QueueManager::engine('test');
++        (new ReflectionProperty($client, 'producer'))->setValue($client, $producer);
++
++        QueueManager::push(UniqueJob::class, [], ['config' => 'test']);
++
++        $this->assertTrue($wasStored);
++        $this->assertNull(Cache::read($uniqueId, $cacheKey), 'The job ended, so it may be pushed again');
++    }
++
++    public function testUniqueIdIsRemovedWhenSendingFails()
++    {
++        QueueManager::setConfig('test', [
++            'url' => $this->getFsQueueUrl(),
++            'queue' => 'test',
++            'uniqueCache' => [
++                'engine' => 'File',
++            ],
++        ]);
++        $producer = $this->createStub(ProducerInterface::class);
++        $producer->method('sendEvent')->willThrowException(new RuntimeException('The broker is down'));
++        $client = QueueManager::engine('test');
++        (new ReflectionProperty($client, 'producer'))->setValue($client, $producer);
++
++        try {
++            QueueManager::push(UniqueJob::class, [], ['config' => 'test']);
++            $this->fail('No exception thrown');
++        } catch (RuntimeException $e) {
++            $this->assertSame('The broker is down', $e->getMessage());
++        }
++
++        $uniqueId = QueueManager::getUniqueId(UniqueJob::class, 'execute', []);
++        $this->assertNull(Cache::read($uniqueId, QueueManager::getConfig('test')['uniqueCacheKey']));
++    }
++
+     public function testDroppedJobIsLoggedForUniqueJob()
+     {
+         Log::setConfig('debug', [

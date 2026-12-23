@@ -1,0 +1,5 @@
+{
+    "name": "hunt/lock",
+    "require": { "symfony/framework-bundle": "^7.2", "symfony/lock": "^7.2" },
+    "autoload": { "psr-4": { "Scen\\": "scenarios/" } }
+}

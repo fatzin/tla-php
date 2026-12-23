@@ -1,0 +1,110 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TlaPhp\Tests\Php;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use TlaPhp\Php\ScenarioRunner;
+use TlaPhp\Scripts\LaravelAnswers;
+
+require_once __DIR__ . '/../../scripts/lib/LaravelAnswers.php';
+
+/**
+ * A whole application with Laravel, Eloquent, Blade, Sanctum and a queue answers scenarios as it answered PHP and
+ * MySQL: see scripts/run-on-laravel-app.php. It is skipped where the packages of the application are not installed.
+ */
+final class LaravelAppTest extends TestCase
+{
+    private const string APP = __DIR__ . '/../fixtures/apps/laravel-shop';
+    private string $file;
+
+    protected function setUp(): void
+    {
+        if (!is_dir(self::APP . '/vendor')) {
+            self::markTestSkipped('Run composer install --no-scripts in tests/fixtures/apps/laravel-shop');
+        }
+        $this->file = sys_get_temp_dir() . '/tla-php-' . bin2hex(random_bytes(6)) . '.php';
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->file) && is_file($this->file)) {
+            unlink($this->file);
+        }
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function provideCases(): iterable
+    {
+        foreach (array_keys(require self::APP . '/cases.php') as $name) {
+            yield $name => [$name];
+        }
+    }
+
+    #[DataProvider('provideCases')]
+    public function testAnswersAsPhpDoes(string $name): void
+    {
+        $case = (require self::APP . '/cases.php')[$name];
+        $rows = var_export(require self::APP . '/rows.php', true);
+        $known = json_decode((string) file_get_contents(self::APP . '/answers.json'), true, 512, JSON_THROW_ON_ERROR)[$name];
+        file_put_contents($this->file, <<<PHP
+            <?php
+            use TlaPhp\\Php\\{Answer, App, Model, Output};
+            use TlaPhp\\Php\\Attribute\\{AtEnd, Process, Scenario};
+
+            function token(Answer \$page): string
+            {
+                preg_match('/name="_token" value="([^"]+)"/', \$page->body, \$match);
+                return \$match[1] ?? '';
+            }
+            function say(Answer|Output \$answer): Answer|Output
+            {
+                Model::record('answers', \$answer instanceof Output ? [\$answer->code, \$answer->text, []] : [\$answer->status, \$answer->body, \$answer->headers]);
+                return \$answer;
+            }
+            #[Scenario] final class OneCase
+            {
+                public function boot(App \$app): void
+                {
+                    \$app->http(function (string \$method, string \$url, array \$options) {
+                        parse_str((string) parse_url(\$url, PHP_URL_QUERY), \$query);
+                        return match (\$query['of'] ?? '') {
+                            'down' => new Answer(500, '{}'),
+                            'nothing' => new Answer(404, '{}'),
+                            'text' => 'hello',
+                            default => ['rate' => '1.5k'],
+                        };
+                    });
+                }
+                public function setUp(): void
+                {
+                    foreach ({$rows} as [\$table, \$row]) {
+                        Model::insert(\$table, \$row);
+                    }
+                }
+                #[Process] public function client(App \$app): void
+                {
+                    {$case}
+                }
+                #[AtEnd] public function isKnown(): bool
+                {
+                    \$rows = [];
+                    foreach (['users', 'products', 'orders', 'lines', 'notifications', 'personal_access_tokens'] as \$table) {
+                        \$rows[\$table] = array_map(fn (\$row) => array_map(fn (\$value) => \$value === null ? null : (string) \$value, \$row), Model::rows(\$table));
+                    }
+                    throw new \\LogicException('<<<' . json_encode(['answers' => Model::recorded('answers'), 'rows' => \$rows, 'mail' => Model::recorded('mail')]) . '>>>');
+                }
+            }
+            PHP);
+        $results = iterator_to_array((new ScenarioRunner($this->file, null, ['database' => 'mysql'], 5_000, null, self::APP))->run(), false);
+        self::assertCount(1, $results);
+        $text = $results[0] instanceof \Throwable ? $results[0]->getMessage() : $results[0]->toText();
+        self::assertSame(1, preg_match('/<<<(.*)>>>/s', $text, $match), $text);
+        $actual = json_decode($match[1], true, 512, JSON_THROW_ON_ERROR);
+        $actual['answers'] = array_map(LaravelAnswers::normalize(...), $actual['answers']);
+        $actual['rows'] = LaravelAnswers::normalizeRows($actual['rows']);
+        self::assertSame($known, $actual);
+    }
+}

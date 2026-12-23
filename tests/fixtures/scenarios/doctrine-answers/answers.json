@@ -1,0 +1,1938 @@
+{
+    "!doctrine/orm": "3.8.0",
+    "!gedmo": "v3.22.2",
+    "insertsWithCascade": {
+        "answer": [
+            null,
+            1,
+            1,
+            false,
+            true
+        ],
+        "log": [
+            "callback prePersist ana",
+            "first ana",
+            "all prePersist ana",
+            "first book",
+            "all prePersist book",
+            "first new",
+            "all prePersist new",
+            "all preFlush",
+            "callback preFlush ana",
+            "callback preFlush book",
+            "all onFlush +ana,book,new ~ - collections 2/0",
+            "listener postPersist ana 1",
+            "attached customer ana",
+            "all postPersist ana 1",
+            "all postPersist book 1",
+            "attached tag new",
+            "all postPersist new 1",
+            "all postFlush"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|0||1"
+            ],
+            "purchase": [
+                "1|book|1|5"
+            ],
+            "tag": [
+                "1|new"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana"
+            ],
+            "gold": []
+        }
+    },
+    "updates": {
+        "answer": 2,
+        "log": [
+            "all postLoad ana 1",
+            "all preFlush",
+            "callback preFlush ana",
+            "all onFlush + ~ana - collections 0/0",
+            "callback preUpdate ana {\"balance\":[10,20],\"goldAt\":[null,\"a time\"],\"kind\":[\"plain\",\"gold\"],\"since\":[null,\"a time\"]}",
+            "listener preUpdate ana {\"balance\":[10,20],\"goldAt\":[null,\"a time\"],\"kind\":[\"plain\",\"gold\"],\"since\":[null,\"a time\"]}",
+            "all preUpdate ana 1",
+            "callback postUpdate ana 20",
+            "all postUpdate ana 1",
+            "all postFlush",
+            "all preFlush",
+            "callback preFlush ana",
+            "all onFlush + ~ - collections 0/0",
+            "all postFlush"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|gold|20||2"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1"
+            ],
+            "tag": [
+                "1|old"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana"
+            ],
+            "gold": [
+                "ana"
+            ]
+        }
+    },
+    "aListenerChangesTheNewValue": {
+        "answer": -5,
+        "log": [
+            "all postLoad ana 1",
+            "all preFlush",
+            "callback preFlush ana",
+            "all onFlush + ~ana - collections 0/0",
+            "callback preUpdate ana {\"balance\":[10,-5]}",
+            "listener preUpdate ana {\"balance\":[10,0]}",
+            "all preUpdate ana 1",
+            "callback postUpdate ana -5",
+            "all postUpdate ana 1",
+            "all postFlush"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|0||2"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1"
+            ],
+            "tag": [
+                "1|old"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana"
+            ],
+            "gold": []
+        }
+    },
+    "aListenerChangesTheEntityBeforeTheUpdate": {
+        "answer": "ana!",
+        "log": [
+            "all postLoad ana 1",
+            "all preFlush",
+            "callback preFlush ana",
+            "all onFlush + ~ana - collections 0/0",
+            "callback preUpdate ana {\"balance\":[10,11]}",
+            "listener preUpdate ana {\"balance\":[10,11]}",
+            "all preUpdate ana! 1",
+            "callback postUpdate ana! 11",
+            "all postUpdate ana! 1",
+            "all postFlush"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana!|plain|11||2"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1"
+            ],
+            "tag": [
+                "1|old"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana!"
+            ],
+            "gold": []
+        }
+    },
+    "aListenerChangesTheEntityAfterTheUpdate": {
+        "answer": [
+            11,
+            13
+        ],
+        "log": [
+            "all postLoad ana 1",
+            "all preFlush",
+            "callback preFlush ana",
+            "all onFlush + ~ana - collections 0/0",
+            "callback preUpdate ana {\"balance\":[10,11]}",
+            "listener preUpdate ana {\"balance\":[10,11]}",
+            "all preUpdate ana 1",
+            "callback postUpdate ana 11",
+            "all postUpdate ana 1",
+            "all postFlush",
+            "all preFlush",
+            "callback preFlush ana",
+            "all onFlush + ~ana - collections 0/0",
+            "callback preUpdate ana {\"balance\":[11,12]}",
+            "listener preUpdate ana {\"balance\":[11,12]}",
+            "all preUpdate ana 1",
+            "callback postUpdate ana 12",
+            "all postUpdate ana 1",
+            "all postFlush"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|12||3"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1"
+            ],
+            "tag": [
+                "1|old"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana"
+            ],
+            "gold": []
+        }
+    },
+    "flushesInsideOfPostPersist": {
+        "answer": 2,
+        "log": [
+            "all postLoad ana 1",
+            "all preFlush",
+            "callback preFlush ana",
+            "first lamp",
+            "all prePersist lamp",
+            "callback preFlush lamp",
+            "all onFlush +lamp ~ana - collections 1/0",
+            "all postPersist lamp 3",
+            "first about lamp",
+            "all prePersist about lamp",
+            "all preFlush",
+            "callback preFlush ana",
+            "callback preFlush lamp",
+            "all onFlush +about lamp ~ana - collections 1/0",
+            "all postPersist about lamp 1",
+            "callback preUpdate ana {\"balance\":[10,3]}",
+            "listener preUpdate ana {\"balance\":[10,3]}",
+            "all preUpdate ana 1",
+            "callback postUpdate ana 3",
+            "all postUpdate ana 1",
+            "all postFlush",
+            "all postFlush"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|3||2"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1",
+                "3|lamp|1|7"
+            ],
+            "tag": [
+                "1|old"
+            ],
+            "note": [
+                "1|about lamp"
+            ],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana"
+            ],
+            "gold": []
+        }
+    },
+    "flushesInsideOfPostUpdate": {
+        "answer": [
+            2,
+            2
+        ],
+        "log": [
+            "all preFlush",
+            "callback preFlush ana",
+            "callback preFlush bia",
+            "all onFlush + ~ana,bia - collections 0/0",
+            "callback preUpdate ana {\"balance\":[10,1]}",
+            "listener preUpdate ana {\"balance\":[10,1]}",
+            "all preUpdate ana 1",
+            "callback postUpdate ana 1",
+            "all postUpdate ana 1",
+            "first nested",
+            "all prePersist nested",
+            "all preFlush",
+            "callback preFlush ana",
+            "callback preFlush bia",
+            "all onFlush +nested ~bia - collections 0/0",
+            "all postPersist nested 1",
+            "callback preUpdate bia {\"balance\":[0,2]}",
+            "listener preUpdate bia {\"balance\":[0,2]}",
+            "all preUpdate bia 2",
+            "callback postUpdate bia 2",
+            "all postUpdate bia 2",
+            "all postFlush",
+            "callback preUpdate bia []",
+            "listener preUpdate bia []",
+            "all preUpdate bia 2",
+            "callback postUpdate bia 2",
+            "all postUpdate bia 2",
+            "all postFlush"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|1||2",
+                "2|bia|plain|2||2"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1"
+            ],
+            "tag": [
+                "1|old"
+            ],
+            "note": [
+                "1|nested"
+            ],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana",
+                "bia"
+            ],
+            "gold": []
+        }
+    },
+    "onFlushAddsAndRecomputes": {
+        "answer": null,
+        "log": [
+            "all postLoad ana 1",
+            "all preFlush",
+            "callback preFlush ana",
+            "all onFlush + ~ana - collections 0/0",
+            "first was changed",
+            "all prePersist was changed",
+            "set {\"balance\":[10,1],\"name\":[\"ana\",\"changed\"]}",
+            "all postPersist was changed 1",
+            "callback preUpdate changed {\"balance\":[10,1],\"name\":[\"ana\",\"changed\"]}",
+            "listener preUpdate changed {\"balance\":[10,1],\"name\":[\"ana\",\"changed\"]}",
+            "all preUpdate changed 1",
+            "callback postUpdate changed 1",
+            "all postUpdate changed 1",
+            "all postFlush"
+        ],
+        "rows": {
+            "customer": [
+                "1|changed|plain|1||2"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1"
+            ],
+            "tag": [
+                "1|old"
+            ],
+            "note": [
+                "1|was changed"
+            ],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [],
+            "updated": [
+                "changed"
+            ],
+            "gold": []
+        }
+    },
+    "onFlushForgetsToRecompute": {
+        "answer": [
+            false,
+            2
+        ],
+        "log": [
+            "all postLoad ana 1",
+            "first more",
+            "all prePersist more",
+            "all preFlush",
+            "callback preFlush ana",
+            "all onFlush +more ~ana - collections 1/0",
+            "attached tag more",
+            "all postPersist more 2",
+            "callback preUpdate ana {\"since\":[null,\"a time\"]}",
+            "listener preUpdate ana {\"since\":[null,\"a time\"]}",
+            "all preUpdate ana 1",
+            "callback postUpdate ana 10",
+            "all postUpdate ana 1",
+            "all postFlush"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|10||2"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1"
+            ],
+            "tag": [
+                "1|old",
+                "2|more"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|1",
+                "1|2"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana"
+            ],
+            "gold": []
+        }
+    },
+    "removesWithOrphansAndSoftDeletion": {
+        "answer": [
+            true,
+            true,
+            1,
+            true,
+            1
+        ],
+        "log": [
+            "all postLoad ana 1",
+            "all postLoad book 1",
+            "all postLoad pen 2",
+            "all preFlush",
+            "callback preFlush ana",
+            "callback preFlush book",
+            "callback preFlush pen",
+            "all preRemove book 1",
+            "all onFlush + ~ -book collections 1/0",
+            "all postFlush",
+            "all onClear",
+            "all postLoad ana 1",
+            "all postLoad pen 2"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|10||1"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1"
+            ],
+            "tag": [
+                "1|old"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [
+                "book"
+            ],
+            "updated": [
+                "ana"
+            ],
+            "gold": []
+        }
+    },
+    "removesForReal": {
+        "answer": [
+            null,
+            false,
+            0
+        ],
+        "log": [
+            "all postLoad old 1",
+            "all postLoad ana 1",
+            "all preRemove old 1",
+            "all preFlush",
+            "callback preFlush ana",
+            "all onFlush + ~ -old collections 0/1",
+            "all postRemove old",
+            "all postFlush"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|10||1"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1"
+            ],
+            "tag": [],
+            "note": [],
+            "customer_tag": [],
+            "deleted": [],
+            "updated": [
+                "ana"
+            ],
+            "gold": []
+        }
+    },
+    "removesWhatIsStillInACollection": {
+        "answer": 0,
+        "log": [
+            "all postLoad ana 1",
+            "all postLoad old 1",
+            "all preRemove old 1",
+            "all preFlush",
+            "callback preFlush ana",
+            "all onFlush + ~ -old collections 0/0",
+            "all postRemove old",
+            "all postFlush"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|10||1"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1"
+            ],
+            "tag": [],
+            "note": [],
+            "customer_tag": [],
+            "deleted": [],
+            "updated": [
+                "ana"
+            ],
+            "gold": []
+        }
+    },
+    "persistsWhatWasRemoved": {
+        "answer": [
+            false,
+            true
+        ],
+        "log": [
+            "all postLoad old 1",
+            "all preRemove old 1",
+            "all preFlush",
+            "all onFlush + ~ - collections 0/0",
+            "all postFlush"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|10||1"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1"
+            ],
+            "tag": [
+                "1|old"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana"
+            ],
+            "gold": []
+        }
+    },
+    "removesANewOne": {
+        "answer": false,
+        "log": [
+            "first never",
+            "all prePersist never",
+            "all preRemove never",
+            "all preFlush",
+            "all onFlush + ~ - collections 0/0",
+            "all postFlush"
+        ],
+        "rows": {
+            "customer": [],
+            "purchase": [],
+            "tag": [],
+            "note": [],
+            "customer_tag": [],
+            "deleted": [],
+            "updated": [],
+            "gold": []
+        }
+    },
+    "deletesInOrder": {
+        "answer": [
+            null,
+            null
+        ],
+        "log": [
+            "all preRemove first 1",
+            "all preRemove second 2",
+            "all preFlush",
+            "all onFlush + ~ -first,second collections 0/0",
+            "all postRemove second",
+            "all postRemove first",
+            "all postFlush"
+        ],
+        "rows": {
+            "customer": [],
+            "purchase": [],
+            "tag": [],
+            "note": [],
+            "customer_tag": [],
+            "deleted": [],
+            "updated": [],
+            "gold": []
+        }
+    },
+    "insertsACycle": {
+        "answer": [
+            2,
+            1
+        ],
+        "log": [
+            "callback prePersist one",
+            "first one",
+            "all prePersist one",
+            "callback prePersist two",
+            "first two",
+            "all prePersist two",
+            "all preFlush",
+            "callback preFlush one",
+            "callback preFlush two",
+            "all onFlush +one,two ~ - collections 0/0",
+            "listener postPersist two 1",
+            "attached customer two",
+            "all postPersist two 1",
+            "listener postPersist one 2",
+            "attached customer one",
+            "all postPersist one 2",
+            "all postFlush"
+        ],
+        "rows": {
+            "customer": [
+                "1|two|plain|0|2|2",
+                "2|one|plain|0|1|1"
+            ],
+            "purchase": [],
+            "tag": [],
+            "note": [],
+            "customer_tag": [],
+            "deleted": [],
+            "updated": [
+                "one",
+                "two"
+            ],
+            "gold": []
+        }
+    },
+    "insertsInTheOrderOfTheKeys": {
+        "answer": [
+            2,
+            1
+        ],
+        "log": [
+            "callback prePersist two",
+            "first two",
+            "all prePersist two",
+            "callback prePersist one",
+            "first one",
+            "all prePersist one",
+            "all preFlush",
+            "callback preFlush two",
+            "callback preFlush one",
+            "all onFlush +one,two ~ - collections 0/0",
+            "listener postPersist one 1",
+            "attached customer one",
+            "all postPersist one 1",
+            "listener postPersist two 2",
+            "attached customer two",
+            "all postPersist two 2",
+            "all postFlush"
+        ],
+        "rows": {
+            "customer": [
+                "1|one|plain|0||1",
+                "2|two|plain|0|1|1"
+            ],
+            "purchase": [],
+            "tag": [],
+            "note": [],
+            "customer_tag": [],
+            "deleted": [],
+            "updated": [
+                "one",
+                "two"
+            ],
+            "gold": []
+        }
+    },
+    "replacesACollection": {
+        "answer": [
+            2,
+            1
+        ],
+        "log": [
+            "all postLoad ana 1",
+            "first other",
+            "all prePersist other",
+            "all postLoad old 1",
+            "all preFlush",
+            "callback preFlush ana",
+            "all onFlush +other ~ana - collections 1/1",
+            "attached tag other",
+            "all postPersist other 2",
+            "callback preUpdate ana {\"tags\":\"a collection\"}",
+            "listener preUpdate ana {\"tags\":\"a collection\"}",
+            "all preUpdate ana 1",
+            "callback postUpdate ana 10",
+            "all postUpdate ana 1",
+            "all postFlush"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|10||1"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1"
+            ],
+            "tag": [
+                "1|old",
+                "2|other"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|1",
+                "1|2"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana"
+            ],
+            "gold": []
+        }
+    },
+    "changesACollection": {
+        "answer": 1,
+        "log": [
+            "all postLoad ana 1",
+            "first other",
+            "all prePersist other",
+            "all postLoad old 1",
+            "all preFlush",
+            "callback preFlush ana",
+            "all onFlush +other ~ana - collections 1/0",
+            "attached tag other",
+            "all postPersist other 2",
+            "callback preUpdate ana []",
+            "listener preUpdate ana []",
+            "all preUpdate ana 1",
+            "callback postUpdate ana 10",
+            "all postUpdate ana 1",
+            "all postFlush"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|10||1"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1"
+            ],
+            "tag": [
+                "1|old",
+                "2|other"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|2"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana"
+            ],
+            "gold": []
+        }
+    },
+    "datesAreObjects": {
+        "answer": [
+            2,
+            2,
+            2,
+            3
+        ],
+        "log": [
+            "all postLoad ana 1",
+            "all preFlush",
+            "callback preFlush ana",
+            "all onFlush + ~ana - collections 0/0",
+            "callback preUpdate ana {\"since\":[null,\"a time\"],\"until\":[null,\"a time\"]}",
+            "listener preUpdate ana {\"since\":[null,\"a time\"],\"until\":[null,\"a time\"]}",
+            "all preUpdate ana 1",
+            "callback postUpdate ana 10",
+            "all postUpdate ana 1",
+            "all postFlush",
+            "all preFlush",
+            "callback preFlush ana",
+            "all onFlush + ~ - collections 0/0",
+            "all postFlush",
+            "all preFlush",
+            "callback preFlush ana",
+            "all onFlush + ~ - collections 0/0",
+            "all postFlush",
+            "all preFlush",
+            "callback preFlush ana",
+            "all onFlush + ~ana - collections 0/0",
+            "callback preUpdate ana {\"since\":[\"a time\",\"a time\"]}",
+            "listener preUpdate ana {\"since\":[\"a time\",\"a time\"]}",
+            "all preUpdate ana 1",
+            "callback postUpdate ana 10",
+            "all postUpdate ana 1",
+            "all postFlush"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|10||3"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1"
+            ],
+            "tag": [
+                "1|old"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana"
+            ],
+            "gold": []
+        }
+    },
+    "aNewOneWithoutCascade": {
+        "answer": [
+            "Doctrine\\ORM\\ORMInvalidArgumentException",
+            "A new entity was found through the relationship 'App\\Entity\\Customer#friend' that was not configured to cascade persist operations for entity: customer stranger. To solve this issue: Either explicitly call EntityManager#persist() on this unknown entity or configure cascade persist this association in the mapping for example #[ORM\\ManyToOne(..., cascade: ['persist'])]."
+        ],
+        "log": [
+            "all postLoad ana 1",
+            "all preFlush",
+            "callback preFlush ana"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|10||1"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1"
+            ],
+            "tag": [
+                "1|old"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana"
+            ],
+            "gold": []
+        }
+    },
+    "aNewOneInACollectionWithoutCascade": {
+        "answer": [
+            "Doctrine\\ORM\\ORMInvalidArgumentException",
+            "A new entity was found through the relationship 'App\\Entity\\Customer#tags' that was not configured to cascade persist operations for entity: App\\Entity\\Tag. To solve this issue: Either explicitly call EntityManager#persist() on this unknown entity or configure cascade persist this association in the mapping for example #[ORM\\ManyToOne(..., cascade: ['persist'])]. If you cannot find out which entity causes the problem implement 'App\\Entity\\Tag#__toString()' to get a clue."
+        ],
+        "log": [
+            "all postLoad ana 1",
+            "all preFlush",
+            "callback preFlush ana"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|10||1"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1"
+            ],
+            "tag": [
+                "1|old"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana"
+            ],
+            "gold": []
+        }
+    },
+    "readsWithAQuery": {
+        "answer": [
+            1,
+            2
+        ],
+        "log": [
+            "all postLoad ana 1",
+            "all postLoad book 1",
+            "all postLoad pen 2"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|10||1"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1"
+            ],
+            "tag": [
+                "1|old"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana"
+            ],
+            "gold": []
+        }
+    },
+    "readsLazily": {
+        "answer": [
+            1,
+            "ana"
+        ],
+        "log": [
+            "all postLoad pen 2",
+            "all postLoad ana 1",
+            "all postLoad pen 2"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|10||1"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1"
+            ],
+            "tag": [
+                "1|old"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana"
+            ],
+            "gold": []
+        }
+    },
+    "filters": {
+        "answer": [
+            [
+                false,
+                true
+            ],
+            [
+                [
+                    "book"
+                ],
+                [
+                    "book"
+                ],
+                [
+                    "book"
+                ],
+                1
+            ],
+            [
+                {
+                    "name": "ana",
+                    "bought": "book"
+                }
+            ],
+            1,
+            2
+        ],
+        "log": [
+            "all postLoad book 1",
+            "all postLoad ana 1",
+            "all postLoad pen 2"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|10||1"
+            ],
+            "purchase": [
+                "1|book|1|6",
+                "2|pen|1|1"
+            ],
+            "tag": [
+                "1|old"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana"
+            ],
+            "gold": []
+        }
+    },
+    "asksTheUnitOfWork": {
+        "answer": [
+            [],
+            [
+                1,
+                2,
+                true,
+                true,
+                99,
+                true
+            ],
+            false,
+            []
+        ],
+        "log": [
+            "all postLoad ana 1",
+            "callback preFlush ana",
+            "set {\"balance\":[10,99]}",
+            "all preFlush",
+            "callback preFlush ana",
+            "all onFlush + ~ana - collections 0/0",
+            "callback preUpdate ana {\"balance\":[10,99]}",
+            "listener preUpdate ana {\"balance\":[10,99]}",
+            "all preUpdate ana 1",
+            "callback postUpdate ana 99",
+            "all postUpdate ana 1",
+            "all postFlush"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|99||2"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1"
+            ],
+            "tag": [
+                "1|old"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana"
+            ],
+            "gold": []
+        }
+    },
+    "metadata": {
+        "answer": [
+            true,
+            "customer",
+            [
+                [
+                    "balance",
+                    "goldAt",
+                    "id",
+                    "kind",
+                    "name",
+                    "since",
+                    "until",
+                    "updatedAt",
+                    "version"
+                ],
+                [
+                    "friend",
+                    "purchases",
+                    "tags"
+                ]
+            ],
+            "id",
+            "datetime_immutable",
+            "string",
+            "updated_at",
+            false,
+            true,
+            true,
+            false,
+            true,
+            true,
+            "Purchase",
+            "zed",
+            "plain"
+        ],
+        "log": [],
+        "rows": {
+            "customer": [],
+            "purchase": [],
+            "tag": [],
+            "note": [],
+            "customer_tag": [],
+            "deleted": [],
+            "updated": [],
+            "gold": []
+        }
+    },
+    "nothingToWrite": {
+        "answer": null,
+        "log": [
+            "all preFlush",
+            "all onFlush + ~ - collections 0/0",
+            "all postFlush"
+        ],
+        "rows": {
+            "customer": [],
+            "purchase": [],
+            "tag": [],
+            "note": [],
+            "customer_tag": [],
+            "deleted": [],
+            "updated": [],
+            "gold": []
+        }
+    },
+    "postFlushWritesMore": {
+        "answer": null,
+        "log": [
+            "first one",
+            "all prePersist one",
+            "all preFlush",
+            "all onFlush +one ~ - collections 0/0",
+            "attached tag one",
+            "all postPersist one 1",
+            "all postFlush",
+            "first late",
+            "all prePersist late",
+            "all preFlush",
+            "all onFlush +late ~ - collections 0/0",
+            "all postPersist late 1",
+            "all postFlush"
+        ],
+        "rows": {
+            "customer": [],
+            "purchase": [],
+            "tag": [
+                "1|one"
+            ],
+            "note": [
+                "1|late"
+            ],
+            "customer_tag": [],
+            "deleted": [],
+            "updated": [],
+            "gold": []
+        }
+    },
+    "prePersistSeesNoKey": {
+        "answer": null,
+        "log": [
+            "first one",
+            "all prePersist one",
+            "first for one",
+            "all prePersist for one",
+            "all preFlush",
+            "all onFlush +for one,one ~ - collections 0/0",
+            "all postPersist for one 1",
+            "attached tag one",
+            "all postPersist one 1",
+            "all postFlush"
+        ],
+        "rows": {
+            "customer": [],
+            "purchase": [],
+            "tag": [
+                "1|one"
+            ],
+            "note": [
+                "1|for one"
+            ],
+            "customer_tag": [],
+            "deleted": [],
+            "updated": [],
+            "gold": []
+        }
+    },
+    "closesAfterAnError": {
+        "answer": [
+            false,
+            false
+        ],
+        "log": [
+            "first one",
+            "all prePersist one",
+            "all preFlush",
+            "all onFlush +one ~ - collections 0/0",
+            "attached tag one",
+            "all postPersist one 1",
+            "all onClear"
+        ],
+        "rows": {
+            "customer": [],
+            "purchase": [],
+            "tag": [],
+            "note": [],
+            "customer_tag": [],
+            "deleted": [],
+            "updated": [],
+            "gold": []
+        }
+    },
+    "goldChangesTheDate": {
+        "answer": [
+            null,
+            true
+        ],
+        "log": [
+            "all postLoad ana 1",
+            "all preFlush",
+            "callback preFlush ana",
+            "all onFlush + ~ana - collections 0/0",
+            "callback preUpdate ana {\"goldAt\":[null,\"a time\"],\"kind\":[\"plain\",\"gold\"]}",
+            "listener preUpdate ana {\"goldAt\":[null,\"a time\"],\"kind\":[\"plain\",\"gold\"]}",
+            "all preUpdate ana 1",
+            "callback postUpdate ana 10",
+            "all postUpdate ana 1",
+            "all postFlush"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|gold|10||2"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1"
+            ],
+            "tag": [
+                "1|old"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana"
+            ],
+            "gold": [
+                "ana"
+            ]
+        }
+    },
+    "queriesInsideOfQueries": {
+        "answer": [
+            [
+                {
+                    "name": "bia"
+                }
+            ],
+            [
+                {
+                    "name": "eva"
+                }
+            ],
+            [
+                {
+                    "name": "ana",
+                    "total": 5
+                },
+                {
+                    "name": "bia",
+                    "total": 9
+                },
+                {
+                    "name": "eva",
+                    "total": null
+                }
+            ],
+            [
+                {
+                    "name": "bia",
+                    "friend": 1
+                }
+            ],
+            [
+                {
+                    "name": "ana"
+                }
+            ],
+            [
+                {
+                    "name": "bia"
+                },
+                {
+                    "name": "eva"
+                }
+            ],
+            [
+                {
+                    "name": "ana",
+                    "many": 2
+                },
+                {
+                    "name": "bia",
+                    "many": 1
+                }
+            ],
+            [
+                {
+                    "name": "bia"
+                },
+                {
+                    "name": "eva"
+                }
+            ],
+            [
+                {
+                    "name": "bia"
+                }
+            ],
+            [
+                {
+                    "name": "ana",
+                    "bought": "book"
+                },
+                {
+                    "name": "bia",
+                    "bought": "car"
+                },
+                {
+                    "name": "ana",
+                    "bought": "pen"
+                }
+            ],
+            [
+                {
+                    "name": "ana",
+                    "bought": "book"
+                },
+                {
+                    "name": "bia",
+                    "bought": "car"
+                },
+                {
+                    "name": "eva",
+                    "bought": null
+                }
+            ],
+            [
+                {
+                    "name": "ana"
+                },
+                {
+                    "name": "eva"
+                }
+            ],
+            [
+                {
+                    "kind": "plain",
+                    "many": 2
+                }
+            ],
+            [
+                {
+                    "many": 2,
+                    "most": 9
+                }
+            ],
+            [
+                {
+                    "how": "rich",
+                    "friend": 0
+                },
+                {
+                    "how": "poor",
+                    "friend": 1
+                },
+                {
+                    "how": "poor",
+                    "friend": 0
+                }
+            ]
+        ],
+        "log": [
+            "all postLoad old 1"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|10||1",
+                "2|bia|gold|0|1|1",
+                "3|eva|plain|0||1"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1",
+                "3|car|2|9"
+            ],
+            "tag": [
+                "1|old"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana",
+                "bia",
+                "eva"
+            ],
+            "gold": []
+        }
+    },
+    "arraysOfResults": {
+        "answer": [
+            [
+                {
+                    "deletedAt": null,
+                    "id": 1,
+                    "name": "book",
+                    "price": 5
+                },
+                {
+                    "deletedAt": null,
+                    "id": 2,
+                    "name": "pen",
+                    "price": 1
+                },
+                {
+                    "deletedAt": null,
+                    "id": 3,
+                    "name": "car",
+                    "price": 9
+                }
+            ],
+            [
+                {
+                    "balance": 10,
+                    "goldAt": null,
+                    "id": 1,
+                    "kind": "the case Plain",
+                    "name": "ana",
+                    "purchases": [
+                        {
+                            "deletedAt": null,
+                            "id": 1,
+                            "name": "book",
+                            "price": 5
+                        },
+                        {
+                            "deletedAt": null,
+                            "id": 2,
+                            "name": "pen",
+                            "price": 1
+                        }
+                    ],
+                    "since": null,
+                    "until": null,
+                    "updatedAt": "a time",
+                    "version": 1
+                },
+                {
+                    "balance": 0,
+                    "goldAt": null,
+                    "id": 2,
+                    "kind": "the case Gold",
+                    "name": "bia",
+                    "purchases": [
+                        {
+                            "deletedAt": null,
+                            "id": 3,
+                            "name": "car",
+                            "price": 9
+                        }
+                    ],
+                    "since": null,
+                    "until": null,
+                    "updatedAt": "a time",
+                    "version": 1
+                },
+                {
+                    "balance": 0,
+                    "goldAt": null,
+                    "id": 3,
+                    "kind": "the case Plain",
+                    "name": "eva",
+                    "purchases": [],
+                    "since": null,
+                    "until": null,
+                    "updatedAt": "a time",
+                    "version": 1
+                }
+            ],
+            [
+                {
+                    "customer": {
+                        "balance": 10,
+                        "goldAt": null,
+                        "id": 1,
+                        "kind": "the case Plain",
+                        "name": "ana",
+                        "since": null,
+                        "until": null,
+                        "updatedAt": "a time",
+                        "version": 1
+                    },
+                    "deletedAt": null,
+                    "id": 1,
+                    "name": "book",
+                    "price": 5
+                },
+                {
+                    "customer": {
+                        "balance": 10,
+                        "goldAt": null,
+                        "id": 1,
+                        "kind": "the case Plain",
+                        "name": "ana",
+                        "since": null,
+                        "until": null,
+                        "updatedAt": "a time",
+                        "version": 1
+                    },
+                    "deletedAt": null,
+                    "id": 2,
+                    "name": "pen",
+                    "price": 1
+                },
+                {
+                    "customer": {
+                        "balance": 0,
+                        "goldAt": null,
+                        "id": 2,
+                        "kind": "the case Gold",
+                        "name": "bia",
+                        "since": null,
+                        "until": null,
+                        "updatedAt": "a time",
+                        "version": 1
+                    },
+                    "deletedAt": null,
+                    "id": 3,
+                    "name": "car",
+                    "price": 9
+                }
+            ],
+            [
+                {
+                    "0": {
+                        "deletedAt": null,
+                        "id": 1,
+                        "name": "book",
+                        "price": 5
+                    },
+                    "who": "ana"
+                },
+                {
+                    "0": {
+                        "deletedAt": null,
+                        "id": 3,
+                        "name": "car",
+                        "price": 9
+                    },
+                    "who": "bia"
+                }
+            ],
+            [
+                {
+                    "id": 1,
+                    "kind": "the case Plain",
+                    "since": null
+                },
+                {
+                    "id": 2,
+                    "kind": "the case Gold",
+                    "since": null
+                },
+                {
+                    "id": 3,
+                    "kind": "the case Plain",
+                    "since": null
+                }
+            ],
+            [
+                {
+                    "balance": 10,
+                    "p_deletedAt": null,
+                    "p_id": 1,
+                    "p_name": "book",
+                    "p_price": 5
+                },
+                {
+                    "balance": 10,
+                    "p_deletedAt": null,
+                    "p_id": 2,
+                    "p_name": "pen",
+                    "p_price": 1
+                },
+                {
+                    "balance": 0,
+                    "p_deletedAt": null,
+                    "p_id": 3,
+                    "p_name": "car",
+                    "p_price": 9
+                }
+            ]
+        ],
+        "log": [],
+        "rows": {
+            "customer": [
+                "1|ana|plain|10||1",
+                "2|bia|gold|0|1|1",
+                "3|eva|plain|0||1"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1",
+                "3|car|2|9"
+            ],
+            "tag": [
+                "1|old"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana",
+                "bia",
+                "eva"
+            ],
+            "gold": []
+        }
+    },
+    "objectsOfResults": {
+        "answer": [
+            [
+                "ana",
+                "bia",
+                "eva"
+            ],
+            [
+                {
+                    "0": "ana",
+                    "total": 1
+                },
+                {
+                    "0": "bia",
+                    "total": 9
+                },
+                {
+                    "0": "eva",
+                    "total": null
+                }
+            ],
+            {
+                "ana": "ana",
+                "bia": "bia",
+                "eva": "eva"
+            },
+            [
+                {
+                    "name": "ana",
+                    "balance": 10
+                },
+                {
+                    "name": "bia",
+                    "balance": 0
+                },
+                {
+                    "name": "eva",
+                    "balance": 0
+                }
+            ],
+            [
+                "eva",
+                "bia",
+                "ana"
+            ],
+            3,
+            null,
+            {
+                "name": "ana"
+            },
+            [
+                "ana",
+                "bia"
+            ],
+            [
+                "book"
+            ]
+        ],
+        "log": [
+            "all postLoad ana 1",
+            "all postLoad bia 2",
+            "all postLoad eva 3",
+            "all postLoad book 1"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|10||1",
+                "2|bia|gold|0|1|1",
+                "3|eva|plain|0||1"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1",
+                "3|car|2|9"
+            ],
+            "tag": [
+                "1|old"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana",
+                "bia",
+                "eva"
+            ],
+            "gold": []
+        }
+    },
+    "buildsQueries": {
+        "answer": [
+            [
+                "pen",
+                "car"
+            ],
+            [
+                "pen"
+            ],
+            [
+                "book"
+            ],
+            [
+                "car"
+            ],
+            [
+                "book",
+                "car"
+            ],
+            1,
+            [
+                "p"
+            ],
+            [
+                "p"
+            ],
+            0,
+            1,
+            1
+        ],
+        "log": [
+            "all postLoad pen 2",
+            "all postLoad car 3",
+            "all postLoad book 1"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|10||1",
+                "2|bia|gold|0|1|1",
+                "3|eva|plain|0||1"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|3"
+            ],
+            "tag": [
+                "1|old"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana",
+                "bia",
+                "eva"
+            ],
+            "gold": []
+        }
+    },
+    "criteria": {
+        "answer": [
+            [
+                "car",
+                "book",
+                "pen"
+            ],
+            [
+                "pen"
+            ],
+            [
+                "car"
+            ],
+            [
+                "book",
+                "pen"
+            ],
+            [
+                "book"
+            ]
+        ],
+        "log": [
+            "all postLoad ana 1",
+            "all postLoad book 1",
+            "all postLoad pen 2",
+            "all postLoad car 3"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|10||1",
+                "2|bia|gold|0|1|1",
+                "3|eva|plain|0||1"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1",
+                "3|car|2|9"
+            ],
+            "tag": [
+                "1|old"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana",
+                "bia",
+                "eva"
+            ],
+            "gold": []
+        }
+    },
+    "pages": {
+        "answer": [
+            3,
+            [
+                "ana 2",
+                "bia 1"
+            ]
+        ],
+        "log": [
+            "all postLoad ana 1",
+            "all postLoad book 1",
+            "all postLoad pen 2",
+            "all postLoad bia 2",
+            "all postLoad car 3"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|10||1",
+                "2|bia|gold|0|1|1",
+                "3|eva|plain|0||1"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1",
+                "3|car|2|9"
+            ],
+            "tag": [
+                "1|old"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana",
+                "bia",
+                "eva"
+            ],
+            "gold": []
+        }
+    },
+    "findsByWhatAnotherEntityIs": {
+        "answer": [
+            [
+                "pen",
+                "book"
+            ],
+            "pen",
+            2,
+            "bia",
+            [
+                "eva",
+                "bia",
+                "ana"
+            ]
+        ],
+        "log": [
+            "all postLoad ana 1",
+            "all postLoad pen 2",
+            "all postLoad book 1",
+            "all postLoad bia 2",
+            "all postLoad eva 3"
+        ],
+        "rows": {
+            "customer": [
+                "1|ana|plain|10||1",
+                "2|bia|gold|0|1|1",
+                "3|eva|plain|0||1"
+            ],
+            "purchase": [
+                "1|book|1|5",
+                "2|pen|1|1",
+                "3|car|2|9"
+            ],
+            "tag": [
+                "1|old"
+            ],
+            "note": [],
+            "customer_tag": [
+                "1|1"
+            ],
+            "deleted": [],
+            "updated": [
+                "ana",
+                "bia",
+                "eva"
+            ],
+            "gold": []
+        }
+    }
+}

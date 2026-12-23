@@ -1,0 +1,7 @@
+TLA-PHP 0.1.0-dev, checking DedupFlows with seed 1892376031 (a TLC-compatible model checker)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated.
+Model checking completed. No error has been found.
+342 states generated, 194 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 10.
+Finished in 0.04s

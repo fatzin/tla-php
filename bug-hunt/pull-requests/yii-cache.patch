@@ -1,0 +1,69 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 63f8891..ed3c2e4 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -5,6 +5,7 @@
+ - Enh #153: Explicitly import classes and functions in "use" section (@mspirkov)
+ - Enh #154: Remove unnecessary files from Composer package (@mspirkov)
+ - Enh #159: Explicitly import functions in "use" section (@vjik)
++- Bug #168: Evaluate the dependency before the value in `Cache::getOrSet()`, so that a change during the computation is noticed (@fatzin)
+ 
+ ## 3.2.0 December 11, 2025
+ 
+diff --git a/src/Cache.php b/src/Cache.php
+index 5eb272d..fd754e8 100644
+--- a/src/Cache.php
++++ b/src/Cache.php
+@@ -135,12 +135,15 @@ final class Cache implements CacheInterface
+         ?Dependency $dependency,
+     ): mixed {
+         $ttl = Ttl::from($ttl ?? $this->defaultTtl);
+-        $value = $callable($this->psr);
+ 
++        // A change that is made while the value is computed must make the value outdated,
++        // so the dependency is evaluated first.
+         if ($dependency !== null) {
+             $dependency->evaluateDependency($this);
+         }
+ 
++        $value = $callable($this->psr);
++
+         $item = new CacheItem($key, $ttl, $dependency);
+ 
+         if (!$this->psr->set($key, [$value, $item], $ttl->toSeconds())) {
+diff --git a/tests/CacheTest.php b/tests/CacheTest.php
+index 166bf2b..a3d0d0b 100644
+--- a/tests/CacheTest.php
++++ b/tests/CacheTest.php
+@@ -82,6 +82,31 @@ final class CacheTest extends TestCase
+         $this->assertSame('new-value', $value);
+     }
+ 
++    public function testGetOrSetWithTagInvalidatedDuringComputation(): void
++    {
++        $cache = new Cache($this->handler);
++        $row = 'old';
++
++        $value = $cache->getOrSet(
++            'key',
++            function () use ($cache, &$row): string {
++                $value = $row;
++                // Another process changes the row now.
++                $row = 'new';
++                TagDependency::invalidate($cache, 'tag');
++                return $value;
++            },
++            null,
++            new TagDependency('tag'),
++        );
++        $this->assertSame('old', $value);
++
++        $value = $cache->getOrSet('key', function () use (&$row): string {
++            return $row;
++        }, null, new TagDependency('tag'));
++        $this->assertSame('new', $value);
++    }
++
+     public function testGetOrSetWithTtlAndDependency(): void
+     {
+         $cache = new Cache($this->handler);

@@ -1,0 +1,20 @@
+{
+  "FactoryMakeAndCreate": {"made class": "App\\Models\\User", "made exists": false, "made id": null, "rows after make and create": 1, "created exists": true, "created id": 1, "created recently": true, "attribute names": ["created_at", "email", "email_verified_at", "id", "name", "password", "remember_token", "updated_at"], "verified is a date": true, "password is hashed": true, "email looks right": true, "unverified state": null, "timestamps": true},
+  "FactoryCounts": {"class of three": "Illuminate\\Database\\Eloquent\\Collection", "ids": [1, 2, 3], "zero is a collection": ["Illuminate\\Database\\Eloquent\\Collection", 0], "null count is one model": "App\\Models\\User", "made many": ["Illuminate\\Database\\Eloquent\\Collection", 2, false], "users": 3, "unsaved products": ["Illuminate\\Database\\Eloquent\\Collection", 0], "createOne": "App\\Models\\User", "users after createOne": 4, "makeOne": "App\\Models\\User", "times": 2},
+  "FactoryOverrides": {"override": [7, "Lamp"], "closure sees the definition": true, "the last state wins": 2, "set": 9, "two states": [false, 0], "price is text from the cast": true, "in the table": 7, "model classes": ["Database\\Factories\\ProductFactory", "Database\\Factories\\ProductFactory"]},
+  "FactorySequences": {"cycling": ["A", "B", "C", "A", "B"], "index": [0, 10, 20], "forEachSequence": ["Illuminate\\Database\\Eloquent\\Collection", [3, 4]], "cross join": [[1, true], [1, false], [2, true], [2, false]]},
+  "FactoryBelongsTo": {"the given model": true, "a factory makes a parent": true, "three share one parent": 1, "named relationship": true, "magic for with attributes": "Magic", "a definition with a factory makes its own row": [true, 2], "teams": 4, "users": 10},
+  "FactoryHasMany": {"has": 2, "hasUsers": 3, "hasOrders with attributes": ["paid", "paid"], "a closure state gets the parent": [5], "items of an order": [2, [4, 4]], "two arrays are a sequence": ["a", "b"], "users": 9, "relation is not loaded by the factory": false, "orders": 6},
+  "FactoryAttached": {"attached": [2, [5, 5]], "hasTags": [3, [1, 1, 1]], "a model that exists": [true, 8], "a sequence of pivots": [1, 2], "tags": 8, "pivot rows": 8},
+  "FactoryCallbacks": {"after make": ["made unsaved"], "after two creates": ["made unsaved", "made unsaved", "made unsaved", "created saved", "created saved"], "the parent is given": ["App\\Models\\Team"], "without": []},
+  "FactoryNested": {"an item makes an order, a user and a product": [1, 1, 1, 1], "withoutParents": null, "item ids": [1, 1]},
+  "FactoryRecycled": {"one user for three orders": [true, 3], "two users to choose from": 3},
+  "FactoryEvents": {"observer log": ["creating S-1", "created 1"], "rows": 4},
+  "FactorySoftDeletes": {"trashed": [true, 1, 2], "stays": false},
+  "FactoryUnique": {"distinct emails": 30, "distinct team names": 10, "distinct tags": 10, "distinct skus": 10},
+  "FactoryForms": {"count": 3, "state": 5, "count and state": [2, [7, 7]], "closure": 6, "direct": 2, "new with attributes": 11, "times": 2, "model of a factory": "App\\Models\\Product"},
+  "FactoryErrors": {"a method that does not exist": "Call to undefined method Database\\Factories\\UserFactory::unknown()", "a column that is not there": "THREW Illuminate\\Database\\QueryException", "a duplicate": "THREW Illuminate\\Database\\UniqueConstraintViolationException", "rows after the duplicate": 1, "null in a column": "THREW Illuminate\\Database\\QueryException"},
+  "FactorySeeders": {"database seeder": [1, 4, 0], "call and callOnce": 4, "the same seeder again breaks the unique sku": "THREW Illuminate\\Database\\UniqueConstraintViolationException", "call gives the seeder": "Database\\Seeders\\NothingSeeder"},
+  "FactoryRaw": {"keys": ["active", "name", "price", "sku", "stock"], "stock": 4, "many": [2, true], "users made by a nested factory": 1, "nested id": true},
+  "FactoryWhen": {"when true": 3, "when false": 4, "default": 8, "unless": 2}
+}

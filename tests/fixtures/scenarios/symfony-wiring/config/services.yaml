@@ -1,0 +1,41 @@
+# The defaults of a new application, and what this one adds.
+parameters:
+    shop.currency: 'BRL'
+    shop.label: 'paid in %shop.currency%'
+
+services:
+    _defaults:
+        autowire: true      # Automatically injects dependencies in your services.
+        autoconfigure: true
+        bind:
+            $currency: '%shop.currency%'
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/Entity/'
+            - '../src/Excluded/'
+            - '../src/Kernel.php'
+
+    App\Payment\Gateway: '@App\Payment\HttpGateway'
+
+    App\Payment\HttpGateway:
+        arguments:
+            $url: '%env(PAYMENT_URL)%'
+            $retries: '%env(int:MAX_RETRIES)%'
+
+    App\Payment\Mailer:
+        factory: ['@App\Payment\MailerFactory', 'create']
+
+    # Gateway $free: parameters of that type and name get this one
+    App\Payment\Gateway $free: '@App\Payment\FreeGateway'
+
+    App\Legacy\LegacyHandler:
+        tags: ['messenger.message_handler']
+
+    App\Legacy\LegacyListener:
+        tags:
+            - { name: 'kernel.event_listener', event: 'App\Legacy\LegacyEvent', method: 'onEvent', priority: 3 }
+
+    App\Legacy\NotConfigured:
+        autoconfigure: false

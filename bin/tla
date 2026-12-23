@@ -1,0 +1,37 @@
+#!/usr/bin/env -S php -d xdebug.mode=off
+<?php
+
+declare(strict_types=1);
+
+use TlaPhp\Cli\Application;
+use TlaPhp\Cli\CommandName;
+
+// In a project, Composer loads files of its other packages too: what PHP thinks of those does not belong in the answer.
+$level = error_reporting(error_reporting() & ~(E_DEPRECATED | E_USER_DEPRECATED));
+foreach ([__DIR__ . '/../vendor/autoload.php', __DIR__ . '/../../../autoload.php'] as $autoload) {
+    if (is_file($autoload)) {
+        require $autoload;
+        break;
+    }
+}
+error_reporting($level);
+
+$restarted = \TlaPhp\Cli\Restart::run($argv);
+if ($restarted !== null) {
+    exit($restarted);
+}
+if (!extension_loaded('xdebug')) {
+    // Turns the JIT on where OPcache has a buffer for it; harmless otherwise.
+    @ini_set('opcache.jit', 'tracing');
+}
+
+// `tla ... | head` closes the pipe early: stop there, as other commands do.
+set_error_handler(static function (int $level, string $message): bool {
+    if ((error_reporting() & $level) !== 0 && str_contains($message, 'Broken pipe')) {
+        exit(141);
+    }
+    return false;
+});
+
+CommandName::set($argv[0]);
+exit((new Application(STDOUT, STDERR))->run(array_slice($argv, 1)));

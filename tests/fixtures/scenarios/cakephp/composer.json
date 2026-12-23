@@ -1,0 +1,13 @@
+{
+    "name": "example/warehouse",
+    "require": {
+        "cakephp/cakephp": "^5.3",
+        "cakephp/migrations": "^5.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/",
+            "Scenarios\\": "scenarios/"
+        }
+    }
+}

@@ -1,0 +1,5 @@
+{
+    "name": "hunt/cache",
+    "require": { "symfony/framework-bundle": "^7.2" },
+    "autoload": { "psr-4": { "Scen\\": "scenarios/" } }
+}

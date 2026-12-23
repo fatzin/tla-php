@@ -1,0 +1,10 @@
+framework:
+    messenger:
+        transports:
+            async:
+                dsn: 'redis://localhost:6379/messages'
+                retry_strategy:
+                    max_retries: 2
+                    delay: 1000
+        routing:
+            'Scen\Signup': async

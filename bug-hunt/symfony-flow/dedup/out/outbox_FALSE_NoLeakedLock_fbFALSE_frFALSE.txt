@@ -1,0 +1,44 @@
+TLA-PHP 0.1.0-dev, checking DedupFlows with seed 1365259650 (a TLC-compatible model checker)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated.
+Error: Invariant NoLeakedLock is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ lock = 0
+/\ dispatches = 0
+/\ D = {}
+/\ T = {}
+/\ O = {}
+/\ Q = {}
+/\ F = {}
+/\ handled = {}
+/\ retries = <<0, 0, 0>>
+/\ lostDispatch = FALSE
+
+State 2: <Dispatch line 54, col 3 of module DedupFlows>
+/\ lock = 1
+/\ dispatches = 1
+/\ D = {}
+/\ T = {1}
+/\ O = {}
+/\ Q = {}
+/\ F = {}
+/\ handled = {}
+/\ retries = <<0, 0, 0>>
+/\ lostDispatch = FALSE
+
+State 3: <Rollback line 95, col 3 of module DedupFlows>
+/\ lock = 1
+/\ dispatches = 1
+/\ D = {}
+/\ T = {}
+/\ O = {}
+/\ Q = {}
+/\ F = {}
+/\ handled = {}
+/\ retries = <<0, 0, 0>>
+/\ lostDispatch = FALSE
+
+5 states generated, 5 distinct states found, 2 states left on queue.
+The depth of the complete state graph search is 3.
+Finished in 0.01s

@@ -1,0 +1,11 @@
+--- DatabaseTransactionsManager.php (copy)
++++ BrokenTransactionsManager.php
+@@ -112,7 +112,7 @@
+         $this->committedTransactions = $this->committedTransactions->merge(
+             $this->pendingTransactions->filter(
+                 fn ($transaction): bool => $transaction->connection === $connection &&
+-                                     $transaction->level >= $levelBeingCommitted
++                                     $transaction->level > $levelBeingCommitted
+             )
+         );
+ 

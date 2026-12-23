@@ -1,0 +1,5 @@
+{
+    "name": "hunt/doctrine",
+    "require": { "symfony/framework-bundle": "^7.2", "doctrine/orm": "^3.3", "doctrine/doctrine-bundle": "^2.13" },
+    "autoload": { "psr-4": { "App\\": "src/", "Scen\\": "scenarios/" } }
+}

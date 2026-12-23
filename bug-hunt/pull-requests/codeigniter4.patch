@@ -1,0 +1,203 @@
+diff --git a/docs/changelogs/v4.7.8.md b/docs/changelogs/v4.7.8.md
+index 3d3e0cc..0f7eb8a 100644
+--- a/docs/changelogs/v4.7.8.md
++++ b/docs/changelogs/v4.7.8.md
+@@ -24,6 +24,7 @@ Release Date: Unreleased
+ ## Bugs Fixed
+ 
+ - **Cache:** Fixed a bug where the config cache and the file locator cache were rewritten on every request when OPcache kept serving an outdated copy of the cache file, for example with `opcache.validate_timestamps=0`.
++- **Cache:** Fixed a bug where `FileHandler::increment()` and `FileHandler::decrement()` lost updates when several processes changed the same key at the same time.
+ - **Database:** Fixed a bug where `BaseConnection::prepare()` could alter quoted strings, quoted identifiers, and SQL comments in prepared queries by treating text inside them as placeholders.
+ - **Database:** Fixed a bug where PostgreSQL prepared queries mishandled named placeholders immediately followed by a cast, such as `:name::type` and `:name:::type`.
+ - **Database:** Fixed a bug where PostgreSQL and SQLSRV queries could miss placeholders after a `--` comment terminated by a carriage return.
+diff --git a/system/Cache/Handlers/FileHandler.php b/system/Cache/Handlers/FileHandler.php
+index cc24df2..048479b 100644
+--- a/system/Cache/Handlers/FileHandler.php
++++ b/system/Cache/Handlers/FileHandler.php
+@@ -177,22 +177,37 @@ class FileHandler extends BaseHandler
+ 
+     public function increment(string $key, int $offset = 1): bool|int
+     {
+-        $prefixedKey = static::validateKey($key, $this->prefix);
+-        $tmp         = $this->getItem($prefixedKey);
++        $path   = $this->path . static::validateKey($key, $this->prefix);
++        $handle = $this->openLocked($path);
+ 
+-        if ($tmp === false) {
+-            $tmp = ['data' => 0, 'ttl' => 60];
++        if ($handle === false) {
++            return false;
+         }
+ 
+-        ['data' => $value, 'ttl' => $ttl] = $tmp;
++        try {
++            $content = stream_get_contents($handle);
++            $item    = $content === false ? false : $this->decodeItem($content);
+ 
+-        if (! is_int($value)) {
+-            return false;
+-        }
++            if ($item === false || $this->isExpired($item)) {
++                $item = ['data' => 0, 'ttl' => 60];
++            }
++
++            if (! is_int($item['data'])) {
++                return false;
++            }
+ 
+-        $value += $offset;
++            $item['data'] += $offset;
++            $item['time'] = Time::now()->getTimestamp();
+ 
+-        return $this->save($key, $value, $ttl) ? $value : false;
++            $content   = serialize($item);
++            $isWritten = rewind($handle)
++                && fwrite($handle, $content) === strlen($content)
++                && ftruncate($handle, strlen($content));
++
++            return $isWritten ? $item['data'] : false;
++        } finally {
++            fclose($handle);
++        }
+     }
+ 
+     public function decrement(string $key, int $offset = 1): bool|int
+@@ -248,13 +263,33 @@ class FileHandler extends BaseHandler
+             return false;
+         }
+ 
++        $data = $this->decodeItem($content);
++
++        if ($data === false) {
++            return false;
++        }
++
++        if ($this->isExpired($data)) {
++            @unlink($this->path . $filename);
++
++            return false;
++        }
++
++        return $data;
++    }
++
++    /**
++     * @return array{data: mixed, ttl: int, time: int}|false
++     */
++    private function decodeItem(string $content): array|false
++    {
+         try {
+             $data = unserialize($content);
+         } catch (Throwable) {
+             return false;
+         }
+ 
+-        if (! is_array($data)) {
++        if (! is_array($data) || ! array_key_exists('data', $data)) {
+             return false;
+         }
+ 
+@@ -266,13 +301,51 @@ class FileHandler extends BaseHandler
+             return false;
+         }
+ 
+-        if ($data['ttl'] > 0 && Time::now()->getTimestamp() > $data['time'] + $data['ttl']) {
+-            @unlink($this->path . $filename);
++        return $data;
++    }
+ 
+-            return false;
+-        }
++    /**
++     * @param array{data: mixed, ttl: int, time: int} $item
++     */
++    private function isExpired(array $item): bool
++    {
++        return $item['ttl'] > 0 && Time::now()->getTimestamp() > $item['time'] + $item['ttl'];
++    }
+ 
+-        return $data;
++    /**
++     * Opens a cache file for reading and writing, and waits until no other process has it locked.
++     *
++     * @return false|resource
++     */
++    private function openLocked(string $path)
++    {
++        while (true) {
++            $isNew  = ! is_file($path);
++            $handle = @fopen($path, 'c+b');
++
++            if ($handle === false) {
++                return false;
++            }
++
++            if (! flock($handle, LOCK_EX)) {
++                fclose($handle);
++
++                return false;
++            }
++
++            clearstatcache(true, $path);
++
++            // Another process may have deleted the file while this one was waiting for the lock.
++            if (is_windows() || @fileinode($path) === (fstat($handle)['ino'] ?? null)) {
++                if ($isNew) {
++                    @chmod($path, $this->mode);
++                }
++
++                return $handle;
++            }
++
++            fclose($handle);
++        }
+     }
+ 
+     /**
+diff --git a/tests/system/Cache/Handlers/FileHandlerTest.php b/tests/system/Cache/Handlers/FileHandlerTest.php
+index add29ac..90a9a9e 100644
+--- a/tests/system/Cache/Handlers/FileHandlerTest.php
++++ b/tests/system/Cache/Handlers/FileHandlerTest.php
+@@ -23,6 +23,7 @@ use Nexus\PHPUnit\Tachycardia\Attribute\TimeLimit;
+ use PHPUnit\Framework\Attributes\DataProvider;
+ use PHPUnit\Framework\Attributes\Group;
+ use PHPUnit\Framework\Attributes\RequiresOperatingSystem;
++use PHPUnit\Framework\Attributes\RequiresPhpExtension;
+ 
+ /**
+  * @internal
+@@ -355,6 +356,34 @@ final class FileHandlerTest extends AbstractHandlerTestCase
+         $this->assertSame(10, $this->handler->increment(self::$key3, 10));
+     }
+ 
++    #[RequiresPhpExtension('pcntl')]
++    #[RequiresPhpExtension('posix')]
++    public function testIncrementIsAtomicBetweenProcesses(): void
++    {
++        $children = [];
++
++        for ($process = 0; $process < 4; $process++) {
++            $child = pcntl_fork();
++
++            if ($child === 0) {
++                for ($i = 0; $i < 250; $i++) {
++                    $this->handler->increment(self::$key1);
++                }
++
++                // Ends the child without running anything of PHPUnit.
++                posix_kill(posix_getpid(), SIGKILL);
++            }
++
++            $children[] = $child;
++        }
++
++        foreach ($children as $child) {
++            pcntl_waitpid($child, $status);
++        }
++
++        $this->assertSame(1000, $this->handler->get(self::$key1));
++    }
++
+     public function testIncrementWithDefaultPrefix(): void
+     {
+         $this->config->prefix = 'test_';

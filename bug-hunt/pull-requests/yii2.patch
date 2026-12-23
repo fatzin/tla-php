@@ -1,0 +1,96 @@
+diff --git a/framework/CHANGELOG.md b/framework/CHANGELOG.md
+index 41af90d..a25cfeb 100644
+--- a/framework/CHANGELOG.md
++++ b/framework/CHANGELOG.md
+@@ -5,6 +5,7 @@ Yii Framework 2 Change Log
+ ------------------------
+ 
+ - Bug #21231: Fix `yii\validators\IpValidator` rejecting IPv6 addresses with an embedded IPv4 address such as `0:0:0:0:0:ffff:129.144.52.38` and `fe80::5efe:192.0.2.1` (codemaster844)
++- Bug #21248: Fix `yii\caching\DbCache::add()` failing for a key whose value has expired but was not garbage collected yet (fatzin)
+ 
+ 
+ 2.0.56 December 18, 2026
+diff --git a/framework/caching/DbCache.php b/framework/caching/DbCache.php
+index fa2ec99..de335ca 100644
+--- a/framework/caching/DbCache.php
++++ b/framework/caching/DbCache.php
+@@ -247,12 +247,42 @@ class DbCache extends Cache
+ 
+             return true;
+         } catch (\Exception $e) {
++            if ($this->replaceExpiredValue($key, $value, $duration)) {
++                return true;
++            }
++
+             Yii::warning("Unable to insert cache data: {$e->getMessage()}", __METHOD__);
+ 
+             return false;
+         }
+     }
+ 
++    /**
++     * Stores a value over an expired one, which stays in the table until the garbage collection.
++     * It is one query, so of several processes that add the same key only one replaces the value.
++     * @param string $key the key identifying the value to be cached
++     * @param string $value the value to be cached
++     * @param int $duration the number of seconds in which the cached value will expire. 0 means never expire.
++     * @return bool whether there was an expired value, and it was replaced
++     */
++    private function replaceExpiredValue($key, $value, $duration)
++    {
++        try {
++            return $this->db->noCache(function (Connection $db) use ($key, $value, $duration) {
++                return $db->createCommand()->update(
++                    $this->cacheTable,
++                    [
++                        'expire' => $duration > 0 ? $duration + time() : 0,
++                        'data' => $this->getDataFieldValue($value),
++                    ],
++                    ['and', ['id' => $key], ['>', 'expire', 0], ['<=', 'expire', time()]]
++                )->execute() === 1;
++            });
++        } catch (\Exception $e) {
++            return false;
++        }
++    }
++
+     /**
+      * Deletes a value with the specified key from cache
+      * This is the implementation of the method declared in the parent class.
+diff --git a/tests/framework/caching/DbCacheTest.php b/tests/framework/caching/DbCacheTest.php
+index 901c10b..2ac0465 100644
+--- a/tests/framework/caching/DbCacheTest.php
++++ b/tests/framework/caching/DbCacheTest.php
+@@ -105,6 +105,32 @@ class DbCacheTest extends CacheTestCase
+         $this->assertFalse($cache->get('expire_testa'));
+     }
+ 
++    public function testAddReplacesAnExpiredValue(): void
++    {
++        $cache = $this->getCacheInstance();
++        $cache->gcProbability = 0;
++
++        static::$time = \time();
++        $this->assertTrue($cache->add('expired', 'old', 2));
++        $this->assertFalse($cache->add('expired', 'other', 2));
++        $this->assertSame('old', $cache->get('expired'));
++
++        static::$time += 2;
++        $this->assertFalse($cache->get('expired'));
++        $this->assertTrue($cache->add('expired', 'new', 2));
++        $this->assertSame('new', $cache->get('expired'));
++        $this->assertFalse($cache->add('expired', 'other', 2));
++    }
++
++    public function testAddKeepsAValueThatNeverExpires(): void
++    {
++        $cache = $this->getCacheInstance();
++
++        $this->assertTrue($cache->add('forever', 'old'));
++        $this->assertFalse($cache->add('forever', 'new'));
++        $this->assertSame('old', $cache->get('forever'));
++    }
++
+     public function testSynchronousSetWithTheSameKey(): void
+     {
+         $KEY = 'sync-test-key';

@@ -1,0 +1,13 @@
+CREATE TABLE products (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(60) NOT NULL,
+    price DECIMAL(8, 2) NOT NULL DEFAULT 0.00,
+    stock INT NOT NULL DEFAULT 0,
+    UNIQUE KEY one_name (name)
+);
+CREATE TABLE sales (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    product_id INT UNSIGNED NOT NULL,
+    sold_at DATETIME NULL,
+    CONSTRAINT sale_of FOREIGN KEY (product_id) REFERENCES products (id)
+);

@@ -1,0 +1,155 @@
+diff --git a/src/Illuminate/Cache/FileStore.php b/src/Illuminate/Cache/FileStore.php
+index 00bf9c2..488658f 100755
+--- a/src/Illuminate/Cache/FileStore.php
++++ b/src/Illuminate/Cache/FileStore.php
+@@ -124,6 +124,16 @@ public function add($key, $value, $seconds)
+ 
+         try {
+             $file->getExclusiveLock();
++
++            // Another process may have deleted the expired file after we opened it. What
++            // we write to it would be lost, so we will start again with a new file.
++            while (! $file->isCurrent()) {
++                $file->close();
++
++                $file = new LockableFile($path, 'c+');
++
++                $file->getExclusiveLock();
++            }
+         } catch (LockTimeoutException) {
+             $file->close();
+ 
+@@ -340,6 +350,39 @@ public function forget($key)
+         return false;
+     }
+ 
++    /**
++     * Remove an item from the cache unless another process has replaced it since it was read.
++     *
++     * @param  string  $key
++     * @return void
++     */
++    protected function forgetIfExpired($key)
++    {
++        if (! $handle = @fopen($path = $this->path($key), 'r+')) {
++            return;
++        }
++
++        try {
++            if (! flock($handle, LOCK_EX | LOCK_NB)) {
++                return;
++            }
++
++            $expire = fread($handle, 10);
++
++            clearstatcache(true, $path);
++
++            // An empty file was just created by a process that is about to write to it, and
++            // a file with another inode is one that has replaced the file that we opened.
++            if (! empty($expire) &&
++                $this->currentTime() >= $expire &&
++                @fileinode($path) === fstat($handle)['ino']) {
++                $this->forget($key);
++            }
++        } finally {
++            fclose($handle);
++        }
++    }
++
+     /**
+      * Remove all items from the cache.
+      *
+@@ -415,7 +458,7 @@ protected function getPayload($key)
+         // the file and return null. This helps clean up the old files and keeps
+         // this directory much cleaner for us as old files aren't hanging out.
+         if ($this->currentTime() >= $expire) {
+-            $this->forget($key);
++            $this->forgetIfExpired($key);
+ 
+             return $this->emptyPayload();
+         }
+diff --git a/src/Illuminate/Filesystem/LockableFile.php b/src/Illuminate/Filesystem/LockableFile.php
+index d8f389f..ecfc132 100644
+--- a/src/Illuminate/Filesystem/LockableFile.php
++++ b/src/Illuminate/Filesystem/LockableFile.php
+@@ -93,6 +93,20 @@ public function size()
+         return filesize($this->path);
+     }
+ 
++    /**
++     * Determine if the path still refers to the opened file.
++     *
++     * @return bool
++     */
++    public function isCurrent()
++    {
++        clearstatcache(true, $this->path);
++
++        $current = @stat($this->path);
++
++        return $current !== false && $current['ino'] === fstat($this->handle)['ino'];
++    }
++
+     /**
+      * Write to the file.
+      *
+diff --git a/tests/Cache/CacheFileStoreTest.php b/tests/Cache/CacheFileStoreTest.php
+index 213efc8..feebbee 100755
+--- a/tests/Cache/CacheFileStoreTest.php
++++ b/tests/Cache/CacheFileStoreTest.php
+@@ -506,6 +506,55 @@ public function testItHandlesForgettingNonFlexibleKeys()
+         $this->assertFileDoesNotExist($flexiblePath);
+     }
+ 
++    public function testReadingAnExpiredLockDoesNotDeleteTheLockThatReplacedIt()
++    {
++        Carbon::setTestNow($now = Carbon::now());
++
++        $files = new class extends Filesystem
++        {
++            public $afterReading;
++
++            public function get($path, $lock = false)
++            {
++                return tap(parent::get($path, $lock), function () {
++                    [$callback, $this->afterReading] = [$this->afterReading, null];
++
++                    if ($callback) {
++                        $callback();
++                    }
++                });
++            }
++        };
++
++        $first = (new FileStore($files, self::$tempDir))->lock('foo', 10);
++        $second = (new FileStore(new Filesystem, self::$tempDir))->lock('foo', 10);
++        $third = (new FileStore(new Filesystem, self::$tempDir))->lock('foo', 10);
++
++        $this->assertTrue($first->acquire());
++
++        Carbon::setTestNow($now->addSeconds(11));
++
++        // The second process takes the expired lock while the first one is releasing it...
++        $files->afterReading = fn () => $this->assertTrue($second->acquire());
++
++        $this->assertFalse($first->release());
++        $this->assertTrue($second->isOwnedByCurrentProcess());
++        $this->assertFalse($third->acquire());
++    }
++
++    public function testReadingAnEmptyFileDoesNotDeleteIt()
++    {
++        $store = new FileStore(new Filesystem, self::$tempDir);
++        $path = $store->path('foo');
++        (new Filesystem)->makeDirectory(dirname($path), 0777, true, true);
++
++        // Another process is adding the item: it opened the file and has not locked it yet...
++        touch($path);
++
++        $this->assertNull($store->get('foo'));
++        $this->assertFileExists($path);
++    }
++
+     protected function mockFilesystem()
+     {
+         return $this->createMock(Filesystem::class);

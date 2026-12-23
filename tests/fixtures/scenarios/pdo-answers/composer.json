@@ -1,0 +1,8 @@
+{
+    "name": "example/pdo-answers",
+    "autoload": {
+        "psr-4": {
+            "Scenarios\\": "scenarios/"
+        }
+    }
+}

@@ -1,0 +1,3347 @@
+{
+    "tagged": {
+        "answers": [
+            [
+                200,
+                "[2,2]",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "[2,2]",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "true",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "[3,2]",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "true",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "[3,2]",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                },
+                {
+                    "id": "2",
+                    "email": "zed@example.test",
+                    "amount": "7",
+                    "status": "paid",
+                    "rate": ""
+                },
+                {
+                    "id": "3",
+                    "email": "zed@example.test",
+                    "amount": "7",
+                    "status": "paid",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "wrapped": {
+        "answers": [
+            [
+                200,
+                "[2,2]",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "[2,2]",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "true",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "[3,2]",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "true",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "[3,2]",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                },
+                {
+                    "id": "2",
+                    "email": "zed@example.test",
+                    "amount": "7",
+                    "status": "paid",
+                    "rate": ""
+                },
+                {
+                    "id": "3",
+                    "email": "zed@example.test",
+                    "amount": "7",
+                    "status": "paid",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "ping": {
+        "answers": [
+            [
+                200,
+                "{\"ok\":true}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "ping_post": {
+        "answers": [
+            [
+                405,
+                "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"robots\" content=\"noindex,nofollow,noarchive\" />\n    <title>An Error Occurred: Method Not Allowed</title>\n    <link rel=\"icon\" href=\"data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>❌</text></svg>\" />\n    <style>body { background-color: #fff; color: #222; font: 16px/1.5 -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif; margin: 0; }\n.container { margin: 30px; max-width: 600px; }\nh1 { color: #dc3545; font-size: 24px; }\nh2 { font-size: 18px; }</style>\n</head>\n<body>\n<div class=\"container\">\n    <h1>Oops! An Error Occurred</h1>\n    <h2>The server returned a \"405 Method Not Allowed\".</h2>\n\n    <p>\n        Something is broken. Please let us know what you were doing when this error occurred.\n        We will fix it as soon as possible. Sorry for any inconvenience caused.\n    </p>\n</div>\n</body>\n</html>",
+                {
+                    "allow": "GET",
+                    "cache-control": "no-cache, private",
+                    "content-type": "text/html; charset=UTF-8",
+                    "vary": "Accept",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "none": {
+        "answers": [
+            [
+                404,
+                "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"robots\" content=\"noindex,nofollow,noarchive\" />\n    <title>An Error Occurred: Not Found</title>\n    <link rel=\"icon\" href=\"data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>❌</text></svg>\" />\n    <style>body { background-color: #fff; color: #222; font: 16px/1.5 -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif; margin: 0; }\n.container { margin: 30px; max-width: 600px; }\nh1 { color: #dc3545; font-size: 24px; }\nh2 { font-size: 18px; }</style>\n</head>\n<body>\n<div class=\"container\">\n    <h1>Oops! An Error Occurred</h1>\n    <h2>The server returned a \"404 Not Found\".</h2>\n\n    <p>\n        Something is broken. Please let us know what you were doing when this error occurred.\n        We will fix it as soon as possible. Sorry for any inconvenience caused.\n    </p>\n</div>\n</body>\n</html>",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "text/html; charset=UTF-8",
+                    "vary": "Accept",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "take_anon": {
+        "answers": [
+            [
+                401,
+                "Not privileged to request the resource.",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "text/plain; charset=UTF-8",
+                    "www-authenticate": "Bearer",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "take": {
+        "answers": [
+            [
+                201,
+                "{\"taken\":1}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "10",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "1"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "take_full": {
+        "answers": [
+            [
+                409,
+                "{\"error\":\"full\"}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "take_404": {
+        "answers": [
+            [
+                404,
+                "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"robots\" content=\"noindex,nofollow,noarchive\" />\n    <title>An Error Occurred: Not Found</title>\n    <link rel=\"icon\" href=\"data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>❌</text></svg>\" />\n    <style>body { background-color: #fff; color: #222; font: 16px/1.5 -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif; margin: 0; }\n.container { margin: 30px; max-width: 600px; }\nh1 { color: #dc3545; font-size: 24px; }\nh2 { font-size: 18px; }</style>\n</head>\n<body>\n<div class=\"container\">\n    <h1>Oops! An Error Occurred</h1>\n    <h2>The server returned a \"404 Not Found\".</h2>\n\n    <p>\n        Something is broken. Please let us know what you were doing when this error occurred.\n        We will fix it as soon as possible. Sorry for any inconvenience caused.\n    </p>\n</div>\n</body>\n</html>",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "text/html; charset=UTF-8",
+                    "vary": "Accept",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "take_word": {
+        "answers": [
+            [
+                404,
+                "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"robots\" content=\"noindex,nofollow,noarchive\" />\n    <title>An Error Occurred: Not Found</title>\n    <link rel=\"icon\" href=\"data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>❌</text></svg>\" />\n    <style>body { background-color: #fff; color: #222; font: 16px/1.5 -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif; margin: 0; }\n.container { margin: 30px; max-width: 600px; }\nh1 { color: #dc3545; font-size: 24px; }\nh2 { font-size: 18px; }</style>\n</head>\n<body>\n<div class=\"container\">\n    <h1>Oops! An Error Occurred</h1>\n    <h2>The server returned a \"404 Not Found\".</h2>\n\n    <p>\n        Something is broken. Please let us know what you were doing when this error occurred.\n        We will fix it as soon as possible. Sorry for any inconvenience caused.\n    </p>\n</div>\n</body>\n</html>",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "text/html; charset=UTF-8",
+                    "vary": "Accept",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "take_badtoken": {
+        "answers": [
+            [
+                401,
+                "Invalid credentials.",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "text/plain; charset=UTF-8",
+                    "www-authenticate": "Bearer error=\"invalid_token\",error_description=\"Invalid credentials.\"",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "take_html": {
+        "answers": [
+            [
+                201,
+                "{\"taken\":1}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "10",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "1"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "book": {
+        "answers": [
+            [
+                201,
+                "{\"id\":2,\"slotId\":1,\"owner\":{\"password\":\"pw\",\"roles\":[\"ROLE_USER\"],\"userIdentifier\":\"ana\",\"id\":1,\"email\":\"ana\",\"points\":0}}",
+                {
+                    "accept-post": "application/ld+json, application/json",
+                    "allow": "OPTIONS, HEAD, GET, POST",
+                    "cache-control": "no-cache, private",
+                    "content-location": "/bookings/2.json",
+                    "content-type": "application/json",
+                    "link": "<http://localhost/docs.jsonld>; rel=\"http://www.w3.org/ns/hydra/core#apiDocumentation\"",
+                    "location": "/bookings/2",
+                    "vary": "Accept",
+                    "x-app": "yes",
+                    "x-content-type-options": "nosniff",
+                    "x-frame-options": "deny"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "1"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                },
+                {
+                    "id": "2",
+                    "slotId": "1",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "book_ld": {
+        "answers": [
+            [
+                201,
+                "{\"@context\":\"\\/contexts\\/Booking\",\"@id\":\"\\/bookings\\/2\",\"@type\":\"Booking\",\"id\":2,\"slotId\":1,\"owner\":{\"@type\":\"User\",\"@id\":\"\\/.well-known\\/genid\\/X\",\"password\":\"pw\",\"roles\":[\"ROLE_USER\"],\"userIdentifier\":\"ana\",\"id\":1,\"email\":\"ana\",\"points\":0}}",
+                {
+                    "accept-post": "application/ld+json, application/json",
+                    "allow": "OPTIONS, HEAD, GET, POST",
+                    "cache-control": "no-cache, private",
+                    "content-location": "/bookings/2.jsonld",
+                    "content-type": "application/ld+json",
+                    "link": "<http://localhost/docs.jsonld>; rel=\"http://www.w3.org/ns/hydra/core#apiDocumentation\"",
+                    "location": "/bookings/2",
+                    "vary": "Accept",
+                    "x-app": "yes",
+                    "x-content-type-options": "nosniff",
+                    "x-frame-options": "deny"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "1"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                },
+                {
+                    "id": "2",
+                    "slotId": "1",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "book_full": {
+        "answers": [
+            [
+                409,
+                "{\"title\":\"An error occurred\",\"detail\":\"Full\",\"status\":409,\"type\":\"\\/errors\\/409\"}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/problem+json",
+                    "link": "<http://localhost/docs.jsonld>; rel=\"http://www.w3.org/ns/hydra/core#apiDocumentation\"",
+                    "vary": "Accept",
+                    "x-app": "yes",
+                    "x-content-type-options": "nosniff",
+                    "x-frame-options": "deny"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "book_anon": {
+        "answers": [
+            [
+                401,
+                "Not privileged to request the resource.",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "text/plain; charset=UTF-8",
+                    "www-authenticate": "Bearer",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "book_negative": {
+        "answers": [
+            [
+                422,
+                "{\"status\":422,\"violations\":[{\"propertyPath\":\"slotId\",\"message\":\"This value should be positive.\",\"code\":\"778b7ae0-84d3-481a-9dec-35fdb64b1d78\"}],\"detail\":\"slotId: This value should be positive.\",\"type\":\"\\/validation_errors\\/778b7ae0-84d3-481a-9dec-35fdb64b1d78\",\"title\":\"An error occurred\"}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/problem+json",
+                    "link": "<http://localhost/docs.jsonld>; rel=\"http://www.w3.org/ns/hydra/core#apiDocumentation\"",
+                    "vary": "Accept",
+                    "x-app": "yes",
+                    "x-content-type-options": "nosniff",
+                    "x-frame-options": "deny"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "book_type": {
+        "answers": [
+            [
+                422,
+                "{\"status\":422,\"violations\":[{\"propertyPath\":\"slotId\",\"message\":\"This value should be of type int.\",\"code\":\"ba785a8c-82cb-4283-967c-3cf342181b40\"}],\"detail\":\"slotId: This value should be of type int.\",\"type\":\"\\/validation_errors\\/ba785a8c-82cb-4283-967c-3cf342181b40\",\"title\":\"An error occurred\"}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/problem+json",
+                    "link": "<http://localhost/docs.jsonld>; rel=\"http://www.w3.org/ns/hydra/core#apiDocumentation\"",
+                    "vary": "Accept",
+                    "x-app": "yes",
+                    "x-content-type-options": "nosniff",
+                    "x-frame-options": "deny"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "book_syntax": {
+        "answers": [
+            [
+                400,
+                "{\"title\":\"An error occurred\",\"detail\":\"Syntax error\",\"status\":400,\"type\":\"\\/errors\\/400\"}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/problem+json",
+                    "link": "<http://localhost/docs.jsonld>; rel=\"http://www.w3.org/ns/hydra/core#apiDocumentation\"",
+                    "vary": "Accept",
+                    "x-app": "yes",
+                    "x-content-type-options": "nosniff",
+                    "x-frame-options": "deny"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "book_media": {
+        "answers": [
+            [
+                415,
+                "{\"title\":\"An error occurred\",\"detail\":\"The content-type \\\"text\\/xml\\\" is not supported. Supported MIME types are \\\"application\\/ld+json\\\", \\\"application\\/json\\\".\",\"status\":415,\"type\":\"\\/errors\\/415\"}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/problem+json",
+                    "link": "<http://localhost/docs.jsonld>; rel=\"http://www.w3.org/ns/hydra/core#apiDocumentation\"",
+                    "vary": "Accept",
+                    "x-app": "yes",
+                    "x-content-type-options": "nosniff",
+                    "x-frame-options": "deny"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "book_missing": {
+        "answers": [
+            [
+                409,
+                "{\"title\":\"An error occurred\",\"detail\":\"Full\",\"status\":409,\"type\":\"\\/errors\\/409\"}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/problem+json",
+                    "link": "<http://localhost/docs.jsonld>; rel=\"http://www.w3.org/ns/hydra/core#apiDocumentation\"",
+                    "vary": "Accept",
+                    "x-app": "yes",
+                    "x-content-type-options": "nosniff",
+                    "x-frame-options": "deny"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "list": {
+        "answers": [
+            [
+                200,
+                "[{\"id\":1,\"slotId\":2,\"owner\":{\"password\":\"pw\",\"roles\":[\"ROLE_USER\"],\"userIdentifier\":\"ana\",\"id\":1,\"email\":\"ana\",\"points\":0}}]",
+                {
+                    "accept-post": "application/ld+json, application/json",
+                    "allow": "OPTIONS, HEAD, GET, POST",
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "etag": "\"63603b9b47753c3d\"",
+                    "link": "<http://localhost/docs.jsonld>; rel=\"http://www.w3.org/ns/hydra/core#apiDocumentation\"",
+                    "vary": "Accept",
+                    "x-app": "yes",
+                    "x-content-type-options": "nosniff",
+                    "x-frame-options": "deny"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "list_ld": {
+        "answers": [
+            [
+                200,
+                "{\"@context\":\"\\/contexts\\/Booking\",\"@id\":\"\\/bookings\",\"@type\":\"Collection\",\"totalItems\":1,\"member\":[{\"@id\":\"\\/bookings\\/1\",\"@type\":\"Booking\",\"id\":1,\"slotId\":2,\"owner\":{\"@type\":\"User\",\"@id\":\"\\/.well-known\\/genid\\/X\",\"password\":\"pw\",\"roles\":[\"ROLE_USER\"],\"userIdentifier\":\"ana\",\"id\":1,\"email\":\"ana\",\"points\":0}}]}",
+                {
+                    "accept-post": "application/ld+json, application/json",
+                    "allow": "OPTIONS, HEAD, GET, POST",
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/ld+json",
+                    "link": "<http://localhost/docs.jsonld>; rel=\"http://www.w3.org/ns/hydra/core#apiDocumentation\"",
+                    "vary": "Accept",
+                    "x-app": "yes",
+                    "x-content-type-options": "nosniff",
+                    "x-frame-options": "deny"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "one": {
+        "answers": [
+            [
+                200,
+                "{\"id\":1,\"slotId\":2,\"owner\":{\"password\":\"pw\",\"roles\":[\"ROLE_USER\"],\"userIdentifier\":\"ana\",\"id\":1,\"email\":\"ana\",\"points\":0}}",
+                {
+                    "allow": "OPTIONS, HEAD, GET",
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "etag": "\"46c2d2080abe0737\"",
+                    "link": "<http://localhost/docs.jsonld>; rel=\"http://www.w3.org/ns/hydra/core#apiDocumentation\"",
+                    "vary": "Accept",
+                    "x-app": "yes",
+                    "x-content-type-options": "nosniff",
+                    "x-frame-options": "deny"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "one_404": {
+        "answers": [
+            [
+                404,
+                "{\"@context\":\"\\/contexts\\/Error\",\"@id\":\"\\/errors\\/404\",\"@type\":\"Error\",\"title\":\"An error occurred\",\"detail\":\"Not Found\",\"status\":404,\"type\":\"\\/errors\\/404\",\"description\":\"Not Found\"}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/problem+json",
+                    "link": "<http://www.w3.org/ns/hydra/error>; rel=\"http://www.w3.org/ns/json-ld#error\",<http://localhost/docs.jsonld>; rel=\"http://www.w3.org/ns/hydra/core#apiDocumentation\"",
+                    "vary": "Accept",
+                    "x-app": "yes",
+                    "x-content-type-options": "nosniff",
+                    "x-frame-options": "deny"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "entry": {
+        "answers": [
+            [
+                200,
+                "{\"@context\":\"\\/contexts\\/Entrypoint\",\"@id\":\"\\/\",\"@type\":\"Entrypoint\",\"booking\":\"\\/bookings\"}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/ld+json",
+                    "etag": "\"fc812fcc7b6f3be1\"",
+                    "link": "<http://localhost/docs.jsonld>; rel=\"http://www.w3.org/ns/hydra/core#apiDocumentation\"",
+                    "vary": "Accept",
+                    "x-app": "yes",
+                    "x-content-type-options": "nosniff",
+                    "x-frame-options": "deny"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "put": {
+        "answers": [
+            [
+                405,
+                "{\"type\":\"https:\\/\\/tools.ietf.org\\/html\\/rfc2616#section-10\",\"title\":\"An error occurred\",\"status\":405,\"detail\":\"Method Not Allowed\"}",
+                {
+                    "allow": "GET",
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/problem+json",
+                    "vary": "Accept",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "ping_json": {
+        "answers": [
+            [
+                200,
+                "{\"ok\":true}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "options": {
+        "answers": [
+            [
+                405,
+                "{\"type\":\"https:\\/\\/tools.ietf.org\\/html\\/rfc2616#section-10\",\"title\":\"An error occurred\",\"status\":405,\"detail\":\"Method Not Allowed\"}",
+                {
+                    "allow": "GET, POST",
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/problem+json",
+                    "vary": "Accept",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "head": {
+        "answers": [
+            [
+                200,
+                "",
+                {
+                    "accept-post": "application/ld+json, application/json",
+                    "allow": "OPTIONS, HEAD, GET, POST",
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "link": "<http://localhost/docs.jsonld>; rel=\"http://www.w3.org/ns/hydra/core#apiDocumentation\"",
+                    "vary": "Accept",
+                    "x-app": "yes",
+                    "x-content-type-options": "nosniff",
+                    "x-frame-options": "deny"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "count": {
+        "answers": [
+            [
+                200,
+                "1",
+                {
+                    "cache-control": "max-age=0, must-revalidate, private",
+                    "content-type": "application/json",
+                    "set-cookie": "PHPSESSID=X; path=/; httponly; samesite=lax",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "2",
+                {
+                    "cache-control": "max-age=0, must-revalidate, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "1",
+                {
+                    "cache-control": "max-age=0, must-revalidate, private",
+                    "content-type": "application/json",
+                    "set-cookie": "PHPSESSID=X; path=/; httponly; samesite=lax",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "me_anon": {
+        "answers": [
+            [
+                302,
+                "<!DOCTYPE html>\n<html>\n    <head>\n        <meta charset=\"UTF-8\" />\n        <meta http-equiv=\"refresh\" content=\"0;url='http://localhost/login'\" />\n\n        <title>Redirecting to http://localhost/login</title>\n    </head>\n    <body>\n        Redirecting to <a href=\"http://localhost/login\">http://localhost/login</a>.\n    </body>\n</html>",
+                {
+                    "cache-control": "max-age=0, must-revalidate, private",
+                    "content-type": "text/html; charset=utf-8",
+                    "location": "http://localhost/login",
+                    "set-cookie": "PHPSESSID=X; path=/; httponly; samesite=lax",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "login": {
+        "answers": [
+            [
+                200,
+                "<!doctype html><title>Login</title><form method=\"post\"><input name=\"_username\" value=\"\"><input name=\"_password\" type=\"password\"><input type=\"hidden\" name=\"_csrf_token\" value=\"TOKEN\"></form>\n1, 2, 3 1.234,50 02/01/2026 /login?a=1\n",
+                {
+                    "cache-control": "max-age=0, must-revalidate, private",
+                    "content-type": "text/html; charset=UTF-8",
+                    "set-cookie": "PHPSESSID=X; path=/; httponly; samesite=lax",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                302,
+                "<!DOCTYPE html>\n<html>\n    <head>\n        <meta charset=\"UTF-8\" />\n        <meta http-equiv=\"refresh\" content=\"0;url='http://localhost/me'\" />\n\n        <title>Redirecting to http://localhost/me</title>\n    </head>\n    <body>\n        Redirecting to <a href=\"http://localhost/me\">http://localhost/me</a>.\n    </body>\n</html>",
+                {
+                    "cache-control": "max-age=0, must-revalidate, private",
+                    "content-type": "text/html; charset=utf-8",
+                    "location": "http://localhost/me",
+                    "set-cookie": "PHPSESSID=X; path=/; httponly; samesite=lax",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "{\"who\":\"ana\",\"visits\":1}",
+                {
+                    "cache-control": "max-age=0, must-revalidate, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "{\"who\":\"ana\",\"visits\":2}",
+                {
+                    "cache-control": "max-age=0, must-revalidate, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                404,
+                "{\"type\":\"https:\\/\\/tools.ietf.org\\/html\\/rfc2616#section-10\",\"title\":\"An error occurred\",\"status\":404,\"detail\":\"Not Found\"}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/problem+json",
+                    "vary": "Accept",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "{\"who\":\"ana\",\"visits\":3}",
+                {
+                    "cache-control": "max-age=0, must-revalidate, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "login_bad": {
+        "answers": [
+            [
+                302,
+                "<!DOCTYPE html>\n<html>\n    <head>\n        <meta charset=\"UTF-8\" />\n        <meta http-equiv=\"refresh\" content=\"0;url='http://localhost/login'\" />\n\n        <title>Redirecting to http://localhost/login</title>\n    </head>\n    <body>\n        Redirecting to <a href=\"http://localhost/login\">http://localhost/login</a>.\n    </body>\n</html>",
+                {
+                    "cache-control": "max-age=0, must-revalidate, private",
+                    "content-type": "text/html; charset=utf-8",
+                    "location": "http://localhost/login",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "<!doctype html><title>Login</title><p class=\"error\">Invalid credentials.</p><form method=\"post\"><input name=\"_username\" value=\"ana\"><input name=\"_password\" type=\"password\"><input type=\"hidden\" name=\"_csrf_token\" value=\"TOKEN\"></form>\n1, 2, 3 1.234,50 02/01/2026 /login?a=1\n",
+                {
+                    "cache-control": "max-age=0, must-revalidate, private",
+                    "content-type": "text/html; charset=UTF-8",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "<!doctype html><title>Login</title><form method=\"post\"><input name=\"_username\" value=\"ana\"><input name=\"_password\" type=\"password\"><input type=\"hidden\" name=\"_csrf_token\" value=\"TOKEN\"></form>\n1, 2, 3 1.234,50 02/01/2026 /login?a=1\n",
+                {
+                    "cache-control": "max-age=0, must-revalidate, private",
+                    "content-type": "text/html; charset=UTF-8",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "login_nocsrf": {
+        "answers": [
+            [
+                302,
+                "<!DOCTYPE html>\n<html>\n    <head>\n        <meta charset=\"UTF-8\" />\n        <meta http-equiv=\"refresh\" content=\"0;url='http://localhost/login'\" />\n\n        <title>Redirecting to http://localhost/login</title>\n    </head>\n    <body>\n        Redirecting to <a href=\"http://localhost/login\">http://localhost/login</a>.\n    </body>\n</html>",
+                {
+                    "cache-control": "max-age=0, must-revalidate, private",
+                    "content-type": "text/html; charset=utf-8",
+                    "location": "http://localhost/login",
+                    "set-cookie": "PHPSESSID=X; path=/; httponly; samesite=lax",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "<!doctype html><title>Login</title><p class=\"error\">Invalid CSRF token.</p><form method=\"post\"><input name=\"_username\" value=\"ana\"><input name=\"_password\" type=\"password\"><input type=\"hidden\" name=\"_csrf_token\" value=\"TOKEN\"></form>\n1, 2, 3 1.234,50 02/01/2026 /login?a=1\n",
+                {
+                    "cache-control": "max-age=0, must-revalidate, private",
+                    "content-type": "text/html; charset=UTF-8",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "login_target": {
+        "answers": [
+            [
+                302,
+                "<!DOCTYPE html>\n<html>\n    <head>\n        <meta charset=\"UTF-8\" />\n        <meta http-equiv=\"refresh\" content=\"0;url='http://localhost/login'\" />\n\n        <title>Redirecting to http://localhost/login</title>\n    </head>\n    <body>\n        Redirecting to <a href=\"http://localhost/login\">http://localhost/login</a>.\n    </body>\n</html>",
+                {
+                    "cache-control": "max-age=0, must-revalidate, private",
+                    "content-type": "text/html; charset=utf-8",
+                    "location": "http://localhost/login",
+                    "set-cookie": "PHPSESSID=X; path=/; httponly; samesite=lax",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                302,
+                "<!DOCTYPE html>\n<html>\n    <head>\n        <meta charset=\"UTF-8\" />\n        <meta http-equiv=\"refresh\" content=\"0;url='http://localhost/me'\" />\n\n        <title>Redirecting to http://localhost/me</title>\n    </head>\n    <body>\n        Redirecting to <a href=\"http://localhost/me\">http://localhost/me</a>.\n    </body>\n</html>",
+                {
+                    "cache-control": "max-age=0, must-revalidate, private",
+                    "content-type": "text/html; charset=utf-8",
+                    "location": "http://localhost/me",
+                    "set-cookie": "PHPSESSID=X; path=/; httponly; samesite=lax",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "flash": {
+        "answers": [
+            [
+                302,
+                "<!DOCTYPE html>\n<html>\n    <head>\n        <meta charset=\"UTF-8\" />\n        <meta http-equiv=\"refresh\" content=\"0;url='/flash'\" />\n\n        <title>Redirecting to /flash</title>\n    </head>\n    <body>\n        Redirecting to <a href=\"/flash\">/flash</a>.\n    </body>\n</html>",
+                {
+                    "cache-control": "max-age=0, must-revalidate, private",
+                    "content-type": "text/html; charset=utf-8",
+                    "location": "/flash",
+                    "set-cookie": "PHPSESSID=X; path=/; httponly; samesite=lax",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "<p class=\"info\">Saved &lt;b&gt;</p>",
+                {
+                    "cache-control": "max-age=0, must-revalidate, private",
+                    "content-type": "text/html; charset=UTF-8",
+                    "set-cookie": "PHPSESSID=X; path=/; httponly; samesite=lax",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "nothing",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "text/html; charset=UTF-8",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "order": {
+        "answers": [
+            [
+                202,
+                "{\"id\":2}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                },
+                {
+                    "id": "2",
+                    "email": "bob@example.test",
+                    "amount": "3",
+                    "status": "paid",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "order_bad": {
+        "answers": [
+            [
+                400,
+                "{\"type\":\"https:\\/\\/tools.ietf.org\\/html\\/rfc2616#section-10\",\"title\":\"An error occurred\",\"status\":400,\"detail\":\"Bad Request\"}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/problem+json",
+                    "vary": "Accept",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "order_fails": {
+        "answers": [
+            [
+                202,
+                "{\"id\":2}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                },
+                {
+                    "id": "2",
+                    "email": "bob@example.test",
+                    "amount": "5",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "rate": {
+        "answers": [
+            [
+                200,
+                "{\"rate\":\"1.5k\"}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": "1.5k"
+                }
+            ]
+        }
+    },
+    "rate_500": {
+        "answers": [
+            [
+                502,
+                "{\"error\":\"ServerException\",\"code\":500}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "rate_404": {
+        "answers": [
+            [
+                502,
+                "{\"error\":\"ClientException\",\"code\":404}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "rate_text": {
+        "answers": [
+            [
+                502,
+                "{\"error\":\"JsonException\",\"code\":4}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "rate_none": {
+        "answers": [
+            [
+                404,
+                "{\"type\":\"https:\\/\\/tools.ietf.org\\/html\\/rfc2616#section-10\",\"title\":\"An error occurred\",\"status\":404,\"detail\":\"Not Found\"}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/problem+json",
+                    "vary": "Accept",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "locked": {
+        "answers": [
+            [
+                200,
+                "{\"amount\":11,\"other\":false,\"again\":true}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "{\"amount\":12,\"other\":false,\"again\":true}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "12",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "locked_none": {
+        "answers": [
+            [
+                404,
+                "{\"type\":\"https:\\/\\/tools.ietf.org\\/html\\/rfc2616#section-10\",\"title\":\"An error occurred\",\"status\":404,\"detail\":\"Not Found\"}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/problem+json",
+                    "vary": "Accept",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                404,
+                "{\"type\":\"https:\\/\\/tools.ietf.org\\/html\\/rfc2616#section-10\",\"title\":\"An error occurred\",\"status\":404,\"detail\":\"Not Found\"}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/problem+json",
+                    "vary": "Accept",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "total": {
+        "answers": [
+            [
+                200,
+                "10",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "{\"amount\":11,\"other\":false,\"again\":true}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "10",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "11",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "coupon": {
+        "answers": [
+            [
+                200,
+                "{\"ok\":true,\"left\":1}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "{\"ok\":true,\"left\":0}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                429,
+                "{\"ok\":false,\"left\":0}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "form_get": {
+        "answers": [
+            [
+                200,
+                "<form name=\"form\" method=\"post\"><div id=\"form\"><div><label for=\"form_email\" class=\"required\">Email</label><input type=\"email\" id=\"form_email\" name=\"form[email]\" required=\"required\" /></div><div><label for=\"form_amount\" class=\"required\">Amount</label><input type=\"number\" id=\"form_amount\" name=\"form[amount]\" required=\"required\" value=\"0\" /></div><input type=\"hidden\" id=\"form__token\" name=\"form[_token]\" data-controller=\"csrf-protection\" value=\"TOKEN\" /></div></form>",
+                {
+                    "cache-control": "max-age=0, must-revalidate, private",
+                    "content-type": "text/html; charset=UTF-8",
+                    "set-cookie": "PHPSESSID=X; path=/; httponly; samesite=lax",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "form_ok": {
+        "answers": [
+            [
+                302,
+                "<!DOCTYPE html>\n<html>\n    <head>\n        <meta charset=\"UTF-8\" />\n        <meta http-equiv=\"refresh\" content=\"0;url='/login'\" />\n\n        <title>Redirecting to /login</title>\n    </head>\n    <body>\n        Redirecting to <a href=\"/login\">/login</a>.\n    </body>\n</html>",
+                {
+                    "cache-control": "max-age=0, must-revalidate, private",
+                    "content-type": "text/html; charset=utf-8",
+                    "location": "/login",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                },
+                {
+                    "id": "2",
+                    "email": "x@example.test",
+                    "amount": "4",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "form_bad": {
+        "answers": [
+            [
+                422,
+                "<form name=\"form\" method=\"post\"><div id=\"form\"><div><label for=\"form_email\" class=\"required\">Email</label><ul><li id=\"form_email_error1\">This value is not a valid email address.</li></ul><input type=\"email\" id=\"form_email\" name=\"form[email]\" required=\"required\" aria-describedby=\"form_email_error1\" aria-invalid=\"true\" value=\"nope\" /></div><div><label for=\"form_amount\" class=\"required\">Amount</label><ul><li id=\"form_amount_error1\">This value should be positive.</li></ul><input type=\"number\" id=\"form_amount\" name=\"form[amount]\" required=\"required\" aria-describedby=\"form_amount_error1\" aria-invalid=\"true\" value=\"-1\" /></div><input type=\"hidden\" id=\"form__token\" name=\"form[_token]\" data-controller=\"csrf-protection\" value=\"TOKEN\" /></div></form>",
+                {
+                    "cache-control": "max-age=0, must-revalidate, private",
+                    "content-type": "text/html; charset=UTF-8",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "form_words": {
+        "answers": [
+            [
+                500,
+                "{\"type\":\"https:\\/\\/tools.ietf.org\\/html\\/rfc2616#section-10\",\"title\":\"An error occurred\",\"status\":500,\"detail\":\"Internal Server Error\"}",
+                {
+                    "cache-control": "max-age=0, must-revalidate, private",
+                    "content-type": "application/problem+json",
+                    "vary": "Accept",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "form_nocsrf": {
+        "answers": [
+            [
+                422,
+                "<form name=\"form\" method=\"post\"><div id=\"form\"><ul><li id=\"form_error1\">The CSRF token is invalid. Please try to resubmit the form.</li></ul><div><label for=\"form_email\" class=\"required\">Email</label><input type=\"email\" id=\"form_email\" name=\"form[email]\" required=\"required\" value=\"x@example.test\" /></div><div><label for=\"form_amount\" class=\"required\">Amount</label><input type=\"number\" id=\"form_amount\" name=\"form[amount]\" required=\"required\" value=\"4\" /></div><input type=\"hidden\" id=\"form__token\" name=\"form[_token]\" data-controller=\"csrf-protection\" value=\"TOKEN\" /></div></form>",
+                {
+                    "cache-control": "max-age=0, must-revalidate, private",
+                    "content-type": "text/html; charset=UTF-8",
+                    "set-cookie": "PHPSESSID=X; path=/; httponly; samesite=lax",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "upload": {
+        "answers": [
+            [
+                200,
+                "{\"size\":5}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ],
+            [
+                200,
+                "{\"size\":2}",
+                {
+                    "cache-control": "no-cache, private",
+                    "content-type": "application/json",
+                    "x-app": "yes"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "cmd": {
+        "answers": [
+            [
+                0,
+                " ----- -------- \n  Who   Points  \n ----- -------- \n  ana   7       \n ----- -------- \n\n\n [OK] Done                                                                      \n\n",
+                []
+            ],
+            [
+                0,
+                " ----- -------- \n  Who   Points  \n ----- -------- \n  ana   17      \n ----- -------- \n\n\n [OK] Done                                                                      \n\n",
+                []
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "17",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    },
+    "cmd_none": {
+        "answers": [
+            [
+                1,
+                "\n [ERROR] Nobody is called zed                                                   \n\n",
+                []
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "email": "ana",
+                    "points": "0",
+                    "password": "pw"
+                }
+            ],
+            "Slot": [
+                {
+                    "id": "1",
+                    "capacity": "1",
+                    "taken": "0"
+                },
+                {
+                    "id": "2",
+                    "capacity": "1",
+                    "taken": "1"
+                }
+            ],
+            "Booking": [
+                {
+                    "id": "1",
+                    "slotId": "2",
+                    "owner_id": "1"
+                }
+            ],
+            "Purchase": [
+                {
+                    "id": "1",
+                    "email": "old@example.test",
+                    "amount": "10",
+                    "status": "new",
+                    "rate": ""
+                }
+            ]
+        }
+    }
+}

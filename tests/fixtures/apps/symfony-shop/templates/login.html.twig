@@ -1,0 +1,3 @@
+<!doctype html><title>Login</title>{% if error %}<p class="error">{{ error|trans }}</p>{% endif %}
+<form method="post"><input name="_username" value="{{ last }}"><input name="_password" type="password"><input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}"></form>
+{% for i in 1..3 %}{{ i }}{{ not loop.last ? ', ' }}{% endfor %} {{ 1234.5|number_format(2, ',', '.') }} {{ "2026-01-02"|date('d/m/Y') }} {{ path('login', {a: 1}) }}

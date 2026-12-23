@@ -1,0 +1,6 @@
+{
+    "name": "bug-hunt/symfony",
+    "autoload": {
+        "psr-4": { "Symfony\\": "../frameworks/symfony/src/Symfony/" }
+    }
+}

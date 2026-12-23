@@ -1,0 +1,124 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TlaPhp\Tests\Php;
+
+use PHPUnit\Framework\TestCase;
+use TlaPhp\Php\Translation;
+use TlaPhp\Php\TranslationFailure;
+use TlaPhp\Php\Translator;
+
+/** The specification itself; FidelityTest checks what it means. */
+final class TranslatorTest extends TestCase
+{
+    private static function translate(string $code): Translation
+    {
+        $file = tempnam(sys_get_temp_dir(), 'tla-php-');
+        self::assertIsString($file);
+        try {
+            file_put_contents($file, "<?php\nuse TlaPhp\\Php\\Attribute\\{Constraint, Eventually, Fair, Ignore, Invariant, Range, Values};\n{$code}");
+            return Translator::translate($file);
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function testWritesAModuleAndItsConfiguration(): void
+    {
+        $translation = self::translate(<<<'PHP'
+            final class Door {
+                /** @var int<0, 3> */ private int $opened = 0;
+                private bool $next = false;
+                public function open(#[Range(1, 2)] int $times): void {
+                    if ($this->next) { throw new \LogicException('Open'); }
+                    $this->opened = min(3, $this->opened + $times);
+                    $this->next = true;
+                }
+                #[Fair] public function close(): void { $this->next = false; }
+                #[Invariant] public function isCounted(): bool { return !$this->next || $this->opened > 0; }
+                #[Eventually] public function isClosed(): bool { return !$this->next; }
+            }
+            PHP);
+        self::assertStringContainsString(<<<'TLA'
+            \* Door::open(), line 6
+            open(times) ==
+                IF next
+                THEN FALSE (* throws LogicException, line 7 *)
+                ELSE /\ opened' = PhpMin(3, opened + times)
+                     /\ next' = TRUE
+            TLA, $translation->module);
+        self::assertStringContainsString("Next ==\n    \\/ \\E times \\in 1..2 : open(times)\n    \\/ close\n", $translation->module);
+        self::assertStringContainsString('WF_vars(close)', $translation->module);
+        self::assertStringContainsString('opened_type == opened \in 0..3', $translation->module);
+        self::assertStringContainsString('isClosed_eventually == <>isClosed', $translation->module);
+        self::assertStringEndsWith(<<<'CFG'
+            SPECIFICATION Spec
+            INVARIANT isCounted
+            INVARIANT opened_type
+            PROPERTY isClosed_eventually
+            \* Any method may be called at any time, so an object never deadlocks.
+            CHECK_DEADLOCK FALSE
+
+            CFG, $translation->config);
+    }
+
+    public function testSaysWhatIsNotInTheModel(): void
+    {
+        $translation = self::translate(<<<'PHP'
+            class A {
+                public int $a = 0;
+                public function run(): void { $this->a = 1; }
+                public static function make(): self { return new self(); }
+                #[Ignore('prints')] public function show(): void { echo $this->a; }
+                private function unused(): void { echo 1; }
+                public function get(): int { return $this->a; }
+            }
+            PHP);
+        self::assertSame(['A::make() is static', 'A::show() has #[Ignore]: prints'], $translation->skipped);
+        self::assertCount(2, $translation->notes);
+        self::assertStringContainsString('$a is public, and changes made from outside the class are not modelled', $translation->notes[0]);
+        self::assertStringContainsString('A has nothing to check', $translation->notes[1]);
+        self::assertSame(['run'], array_keys($translation->actions));
+    }
+
+    public function testNotesAnAttributeThatWasNotImported(): void
+    {
+        $translation = self::translate("class A { private int \$a = 0; #[\\Other\\Invariant] public function ok(): bool { return true; } }");
+        self::assertStringContainsString("#[Invariant] is Other\\Invariant, not TLA-PHP's", implode("\n", $translation->notes));
+        self::assertSame([], $translation->checks);
+    }
+
+    public function testNotesAPhpDocTypeItCannotUse(): void
+    {
+        $translation = self::translate("class A { /** @var positive-int|'x' */ private int \$a = 1; #[Invariant] public function ok(): bool { return true; } }");
+        self::assertCount(1, $translation->notes);
+        self::assertStringContainsString('the PHPDoc type of property $a is not used, only its native type', $translation->notes[0]);
+    }
+
+    public function testRenamesWhatTlaPlusReserves(): void
+    {
+        $translation = self::translate('class A { private int $vars = 0; private int $Len = 0; public function Init(#[Values(1, 2)] int $EXCEPT): void { $this->vars = $EXCEPT; $this->Len = 1; } }');
+        self::assertNotContains('vars', array_keys($translation->properties));
+        self::assertNotContains('Len', array_keys($translation->properties));
+        self::assertNotContains('Init', array_keys($translation->actions));
+        self::assertSame(['vars', 'Len'], array_values(array_map(static fn ($property) => $property->name, $translation->properties)));
+    }
+
+    public function testReportsOneErrorForEachMember(): void
+    {
+        try {
+            self::translate("class A { private int \$a = 0;\npublic function one(): void { echo 1; echo 2; }\npublic function two(): void { print 1; } }");
+            self::fail('It was translated');
+        } catch (TranslationFailure $failure) {
+            self::assertSame([4, 5], array_map(static fn ($error) => $error->phpLine, $failure->errors));
+        }
+    }
+
+    public function testDoesNotRunTheCode(): void
+    {
+        $file = sys_get_temp_dir() . '/tla-php-' . bin2hex(random_bytes(6));
+        self::translate("file_put_contents('{$file}', 'ran'); class A { private int \$a = 0; }");
+        self::assertFileDoesNotExist($file);
+    }
+}

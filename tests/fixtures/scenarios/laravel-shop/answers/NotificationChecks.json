@@ -1,0 +1,6 @@
+{
+  "NotifySentNow": {"tap": [["User", "NowNotice"], ["User", "NowNotice"], ["User", "NowNotice"], ["User", "NowNotice"], ["AnonymousNotifiable", "TapOnly"]], "database rows": 5, "row": ["App\\Notifications\\NowNotice", "App\\Models\\User", {"n": 1}, 36, null], "unread": 4, "data through the model": {"n": 1}},
+  "NotifyQueued": {"waiting after notify": ["OrderShipped", "OrderShipped"], "tap": [["App\\Models\\User", "App\\Notifications\\OrderShipped", {"order": 1}]], "rows": 1, "queue left": [], "failed": []},
+  "NotifyQueuedFails": {"tap": 1, "failed": ["OrderShipped"], "queue left": []},
+  "MailSentAndQueued": {"before the worker": [["OrderReceipt", "OrderReceipt"], ["App\\Mail\\Welcome"]], "mails": ["Welcome", "OrderReceipt", "OrderReceipt"], "built": ["welcome", [1, 2], [1, 2]], "queue left": [], "failed": []}
+}

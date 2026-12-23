@@ -1,0 +1,13 @@
+{
+    "name": "example/auction",
+    "require": {
+        "laminas/laminas-db": "^2.20",
+        "laminas/laminas-mvc": "^3.7"
+    },
+    "autoload": {
+        "psr-4": {
+            "Auction\\": "module/Auction/src/",
+            "Scenarios\\": "scenarios/"
+        }
+    }
+}

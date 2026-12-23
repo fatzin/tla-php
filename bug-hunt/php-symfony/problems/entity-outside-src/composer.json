@@ -1,0 +1,1 @@
+{ "require": { "doctrine/orm": "^3.3" }, "autoload": { "psr-4": { "Scen\\": "scenarios/" } } }

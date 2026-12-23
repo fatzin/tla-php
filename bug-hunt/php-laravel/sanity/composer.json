@@ -1,0 +1,12 @@
+{
+    "name": "hunt/sanity",
+    "autoload": {
+        "psr-4": {
+            "Illuminate\\": "../../frameworks/laravel/src/Illuminate/",
+            "Illuminate\\Support\\": ["../../frameworks/laravel/src/Illuminate/Macroable/", "../../frameworks/laravel/src/Illuminate/Collections/", "../../frameworks/laravel/src/Illuminate/Conditionable/", "../../frameworks/laravel/src/Illuminate/Reflection/"],
+            "Sanity\\": "",
+            "Checks\\": ""
+        },
+        "files": ["../../frameworks/laravel/src/Illuminate/Collections/functions.php"]
+    }
+}

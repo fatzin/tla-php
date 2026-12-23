@@ -1,0 +1,213 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.3', '8.4', '8.5', '8.6']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: bcmath
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - run: composer test
+
+  # The action that others use, on two files of the tests.
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          php-version: '8.4'
+          paths: |
+            tests/fixtures/php/FixedAccount.php
+            tests/fixtures/php/Inventory.php
+
+  corpus:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: bcmath
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - run: git clone --depth 1 https://github.com/tlaplus/Examples.git corpus/examples
+      - run: php scripts/parse-corpus.php corpus/examples
+      - run: php scripts/check-corpus.php corpus/examples --max-runtime=00:00:05 --timeout=120 --jobs=4 --strict
+      # Fails when the prover proves a formula that the evaluator finds false.
+      - run: php scripts/fuzz-prover.php --count=2000 --seed=1 --timeout=0.2
+
+  tlc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: bcmath
+          coverage: none
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: composer install --no-interaction --no-progress
+      - run: git clone --depth 1 https://github.com/tlaplus/Examples.git corpus/examples
+      - run: curl -sSfLo tla2tools.jar https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar
+      - run: php scripts/compare-with-tlc.php tla2tools.jar corpus/examples --max-runtime=00:00:05 --timeout=300
+      # The same changes every time, so that a failure can be repeated.
+      - run: php scripts/compare-with-tlc.php tla2tools.jar corpus/examples --mutations=300 --seed=1 --max-runtime=00:00:02 --timeout=60
+
+  mysql:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: '1'
+          MYSQL_DATABASE: compare
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -h 127.0.0.1" --health-interval=5s --health-timeout=5s --health-retries=20
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+    env:
+      MYSQL_DSN: mysql:host=127.0.0.1;dbname=compare
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: bcmath, pcntl, posix, pdo_mysql
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      # The database that scenarios use answers as MySQL does.
+      - run: php scripts/compare-with-mysql.php --count=6000 --seed=1
+      # What `tla php` says of these scenarios is what happens with Laravel itself.
+      - run: mkdir -p /tmp/laravel && composer require --working-dir=/tmp/laravel --no-interaction --no-progress laravel/framework:^13.0 predis/predis
+      - run: php scripts/run-on-laravel.php tests/fixtures/scenarios/review-laravel scenarios/All.php --rounds=200
+        env:
+          LARAVEL_APP: /tmp/laravel
+      - run: php scripts/run-on-laravel.php tests/fixtures/scenarios/locks-laravel scenarios/Locks.php --rounds=200
+        env:
+          LARAVEL_APP: /tmp/laravel
+      - run: php scripts/run-on-laravel.php tests/fixtures/scenarios/fresh-laravel scenarios/Fresh.php --rounds=200
+        env:
+          LARAVEL_APP: /tmp/laravel
+
+  symfony:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: app
+          MYSQL_USER: app
+          MYSQL_PASSWORD: app
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -h 127.0.0.1" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: bcmath, pdo_mysql
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - run: composer install --working-dir=tests/fixtures/apps/symfony-shop --no-scripts --no-interaction --no-progress
+      - run: php tests/fixtures/apps/symfony-shop/warm.php
+      # What a whole application answers PHP and MySQL is what it answers a scenario.
+      - run: echo '127.0.0.1 db' | sudo tee -a /etc/hosts
+      - run: php scripts/run-on-symfony.php
+      - run: vendor/bin/phpunit tests/Php/SymfonyAppTest.php
+
+  laravel:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: app
+          MYSQL_USER: app
+          MYSQL_PASSWORD: app
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -h 127.0.0.1" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, pdo_mysql
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - run: composer install --working-dir=tests/fixtures/apps/laravel-shop --no-scripts --no-interaction --no-progress
+      - run: echo '127.0.0.1 db' | sudo tee -a /etc/hosts
+      - run: php scripts/run-on-laravel-app.php
+      - run: vendor/bin/phpunit tests/Php/LaravelAppTest.php
+      - run: vendor/bin/phpunit tests/Php/RoutesTest.php
+
+  plain:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: app
+          MYSQL_USER: app
+          MYSQL_PASSWORD: app
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -h 127.0.0.1" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, mysqli, pdo_mysql
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - run: echo '127.0.0.1 db' | sudo tee -a /etc/hosts
+      - run: php scripts/run-on-plain-app.php
+      - run: vendor/bin/phpunit tests/Php/PlainAppTest.php
+
+  frameworks:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: app
+          MYSQL_USER: app
+          MYSQL_PASSWORD: app
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -h 127.0.0.1" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, intl, mysqli, pdo_mysql
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - run: php scripts/make-framework-apps.php
+      - run: echo '127.0.0.1 db' | sudo tee -a /etc/hosts
+      - run: for name in slim codeigniter cakephp laminas mezzio yii2 yii3; do rm -rf /tmp/tla-php-app; php scripts/run-on-plain-app.php --app $name || exit 1; done
+      - run: vendor/bin/phpunit tests/Php/FrameworkAppsTest.php
+      - run: vendor/bin/phpunit tests/Php/RoutesTest.php

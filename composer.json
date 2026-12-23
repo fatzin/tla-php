@@ -1,0 +1,35 @@
+{
+    "name": "tla-php/tla",
+    "description": "Finds race conditions and broken invariants in PHP applications by running them in every order. Model checking with TLA+, in PHP.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["tlaplus", "tlc", "model checking", "formal verification", "race conditions", "concurrency", "static analysis", "laravel", "symfony", "dev"],
+    "homepage": "https://github.com/fatzin/tla-php",
+    "support": {
+        "issues": "https://github.com/fatzin/tla-php/issues",
+        "source": "https://github.com/fatzin/tla-php",
+        "docs": "https://github.com/fatzin/tla-php/tree/main/docs"
+    },
+    "require": {
+        "php": ">=8.3",
+        "ext-bcmath": "*",
+        "nikic/php-parser": "^5.10"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^12.0"
+    },
+    "autoload": {
+        "psr-4": { "TlaPhp\\": "src/" }
+    },
+    "autoload-dev": {
+        "psr-4": { "TlaPhp\\Tests\\": "tests/" }
+    },
+    "bin": ["bin/tla"],
+    "scripts": {
+        "test": ["Composer\\Config::disableProcessTimeout", "phpunit"],
+        "corpus": "php scripts/parse-corpus.php"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

@@ -1,0 +1,1 @@
+{% for label, messages in app.flashes %}{% for m in messages %}<p class="{{ label }}">{{ m }}</p>{% endfor %}{% else %}nothing{% endfor %}

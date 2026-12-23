@@ -1,0 +1,376 @@
+# TLA-PHP
+
+> Checks PHP applications for bugs that need two requests at once, a job that runs twice, or a server that stops half-way. It interprets the application's own code in every
+> order of its SQL statements, commits, cache operations and jobs, on models of the database (MySQL, PostgreSQL), the queue, the cache and the clock. Works with Laravel,
+> Symfony with Doctrine and API Platform, CodeIgniter 4, CakePHP 5, Yii 2 and 3, Laminas, Mezzio, Slim 4 and plain PHP. PHP 8.3 or later with bcmath. No database and no server is needed.
+
+This page is enough to write scenarios. The manual has more: `tla docs` lists its pages, `tla docs <page>` prints one.
+
+## Commands
+
+```text
+composer require --dev tla-php/tla          gives vendor/bin/tla
+tla doctor [DIR] [--all] [--json]           can this project be checked, and which methods to look at first (guesses)
+tla routes                                  lists what the application answers to, the risky ones first (needs vendor/)
+tla new 'POST /orders/{id}/pay'             writes a scenario that sends the request twice, and says what it answers
+tla new 'App\Service\Checkout::pay'         writes a first scenario into scenarios/ (--stdout prints it)
+tla php scenarios/X.php                     runs it; a directory runs all of them
+tla skill                                   installs the skill for coding agents
+```
+
+Options of `tla php`: `--class Name`, `--project DIR` (when the scenario is outside of the application), `--crashes 1`, `--redeliveries 1`, `--serial`,
+`--isolation read-committed|repeatable-read|serializable`, `--database mysql|postgres`, `--max-states N` (200000), `--max-seconds N`, `--memory 8G`, `--json`, `--github` (annotations in GitHub Actions).
+
+A scenario without #[Invariant], #[AtEnd] and #[Eventually] is checked against the queue: two at once must end as if one came after the other (exit code 12
+otherwise). With rules this is a WARNING in the notes, and an error with `--serial`. It does not find what is wrong for one request alone.
+
+Exit codes: 0 no error found, 12 a property is false, 13 an #[Eventually] never happens or a step breaks an #[Always] or #[Refines], 14 a PHP Error or warning, 11 processes that wait for ever, 2 the search was cut
+short (says nothing), 255 something is not modelled, 1 wrong command line, 150 syntax error.
+
+## Requests to the whole application
+
+The quickest way in, when `composer install` was run. `tla new 'POST /orders/{id}/pay'` writes this, sends it once, and says what it answered. Correct the rows and fields until it answers
+2xx and changed the right tables; then run it.
+
+```php
+#[Scenario]
+final class PostOrdersPayScenario
+{
+    private int|string $order;
+
+    public function setUp(): void
+    {
+        $this->order = Rows::add(Order::class, ['total' => 30]); // the tables are those of the migrations or entities; else Model::schema('schema.sql')
+    }
+
+    public function boot(App $app): void // what other servers answer
+    {
+        $app->http(static fn (string $method, string $url): array => ['id' => 'ch_1', 'status' => 'paid']);
+    }
+
+    #[Process(times: 2)]
+    public function pay(App $app): void // TlaPhp\Php\App
+    {
+        $app->as(1)->post("/orders/{$this->order}/pay", ['method' => 'card']); // an Answer: status, body, json(), header('location')
+    }
+}
+```
+
+`as()`: the id in Laravel, the user identifier in Symfony, `['user_id' => 1]` (the session) without a framework. Also `get put patch delete`, `submit($uri, $fields)` for a form, `with($headers)`,
+`command('orders:expire', ['--force' => true])`, `service(Checkout::class)`. "WARNING: ... answered 409 every time" means that nothing was checked. Everything else in this page, such as
+`#[AtEnd]`, `Model::rows()` and `--crashes`, works here too.
+
+## A complete example: Laravel
+
+Everything may be in one file. In a real project leave out the models, the service and `Model::table()`: classes come from the autoloading of `composer.json`, tables from the migrations.
+
+<!-- tla: exit 12 -->
+```php
+<?php
+
+use Illuminate\Database\Eloquent\Model as Eloquent;
+use Illuminate\Support\Facades\DB;
+use TlaPhp\Php\Attribute\{AtEnd, Bind, Invariant, Process, Scenario};
+use TlaPhp\Php\Model;
+use TlaPhp\Php\Rows;
+
+final class Product extends Eloquent
+{
+    protected $guarded = [];
+    public $timestamps = false;
+}
+
+interface Gateway
+{
+    public function charge(int $amount): void;
+}
+
+final class Shop
+{
+    public function __construct(private Gateway $gateway)
+    {
+    }
+
+    public function buy(int $id): bool
+    {
+        return DB::transaction(function () use ($id): bool {
+            $product = Product::findOrFail($id);
+            if ($product->stock < 1) {
+                return false;
+            }
+            $this->gateway->charge($product->price);
+            $product->decrement('stock');
+
+            return true;
+        });
+    }
+}
+
+final class FakeGateway implements Gateway
+{
+    public function charge(int $amount): void
+    {
+        Model::step("charges {$amount}");
+        Model::record('charges', $amount);
+    }
+}
+
+#[Scenario]
+#[Bind(Gateway::class, FakeGateway::class)]
+final class BuyScenario
+{
+    private int $product;
+
+    public function setUp(): void
+    {
+        Model::table('products', ['id' => 'integer', 'price' => 'integer', 'stock' => 'integer']);
+        $this->product = Rows::add(Product::class, ['stock' => 1, 'price' => 30]);
+    }
+
+    #[Process(times: 2)]
+    public function buy(Shop $shop): void
+    {
+        $shop->buy($this->product);
+    }
+
+    #[Invariant]
+    public function oneIsSold(): bool
+    {
+        return count(Model::recorded('charges')) <= 1;
+    }
+
+    #[AtEnd]
+    public function itWasSold(): bool
+    {
+        return Product::findOrFail($this->product)->stock === 0;
+    }
+}
+```
+
+It ends with exit code 12: both read a stock of 1, since a transaction does not lock what it reads. The fix:
+
+<!-- tla: exit 0; replaces Shop::buy -->
+```php
+public function buy(int $id): bool
+{
+    return DB::transaction(function () use ($id): bool {
+        $product = Product::lockForUpdate()->findOrFail($id);
+        if ($product->stock < 1) {
+            return false;
+        }
+        $this->gateway->charge($product->price);
+        $product->decrement('stock');
+
+        return true;
+    });
+}
+```
+
+It still charges inside of a transaction: when the server stops before the commit (`--crashes 1`), the customer has paid for nothing.
+
+## The same with Doctrine
+
+<!-- tla: exit 12 -->
+```php
+<?php
+
+namespace App;
+
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Mapping as ORM;
+use TlaPhp\Php\Attribute\{Invariant, Process, Scenario};
+use TlaPhp\Php\Rows;
+
+#[ORM\Entity]
+class Customer
+{
+    #[ORM\Id, ORM\GeneratedValue, ORM\Column]
+    public ?int $id = null;
+}
+
+#[ORM\Entity]
+class Entry
+{
+    #[ORM\Id, ORM\GeneratedValue, ORM\Column]
+    public ?int $id = null;
+
+    #[ORM\ManyToOne, ORM\JoinColumn(nullable: false)]
+    public ?Customer $customer = null;
+
+    #[ORM\Column]
+    public int $amount = 0;
+}
+
+final class Ledger
+{
+    public function __construct(private EntityManagerInterface $em)
+    {
+    }
+
+    public function getBalance(): int
+    {
+        return (int) $this->em->createQuery('SELECT SUM(e.amount) FROM App\Entry e')->getSingleScalarResult();
+    }
+
+    public function spend(int $customer, int $amount): void
+    {
+        $this->em->wrapInTransaction(function () use ($customer, $amount): void {
+            $owner = $this->em->find(Customer::class, $customer);
+            if ($this->getBalance() < $amount) {
+                throw new \DomainException('Not enough');
+            }
+            $entry = new Entry();
+            $entry->customer = $owner;
+            $entry->amount = -$amount;
+            $this->em->persist($entry);
+        });
+    }
+}
+
+#[Scenario(database: 'postgres')]
+final class SpendScenario
+{
+    private int|string $customer;
+
+    public function setUp(): void
+    {
+        $this->customer = Rows::add(Customer::class);
+        Rows::add(Entry::class, ['customer' => $this->customer, 'amount' => 10]);
+    }
+
+    #[Process(times: 2)]
+    public function spend(Ledger $ledger): void
+    {
+        $ledger->spend($this->customer, 10);
+    }
+
+    #[Invariant]
+    public function isNotNegative(Ledger $ledger): bool
+    {
+        return $ledger->getBalance() >= 0;
+    }
+}
+```
+
+The rows that are summed cannot be locked before they exist, so lock what both processes share, the customer:
+
+<!-- tla: exit 0; replaces Ledger::spend -->
+```php
+public function spend(int $customer, int $amount): void
+{
+    $this->em->wrapInTransaction(function () use ($customer, $amount): void {
+        $owner = $this->em->find(Customer::class, $customer, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+        if ($this->getBalance() < $amount) {
+            throw new \DomainException('Not enough');
+        }
+        $entry = new Entry();
+        $entry->customer = $owner;
+        $entry->amount = -$amount;
+        $this->em->persist($entry);
+    });
+}
+```
+
+## One class alone
+
+Without `#[Scenario]`, `tla php File.php` calls the public methods of a class in every order. Its attributes:
+
+- `#[Invariant]` returns bool; true after every call, and for all values of its parameters if it has any. `#[Constraint]` returns bool; do not go on where it is false
+- `#[Always]` returns bool and takes `self $before`; true of every call that changes the object, for rules such as "a sent invoice does not change"
+- `#[Eventually(after: 'other')]`, and `#[Fair]` on a method that is not postponed for ever
+- `#[Refines('Spec.tla')]` returns `['variable' => value]`; every call is a step that the specification allows
+- `#[View]` returns what counts as the state; `#[Symmetric]` on an enum whose cases are all alike. Both make fewer states
+- `#[Range(0, 3)]`, `#[Values('a', 'b')]` on a parameter: the arguments to try. `#[Ignore('why')]` leaves a method out
+
+A file with functions and no class is checked the same way: its state is the global and static variables.
+
+## What a scenario can say
+
+Attributes, in `TlaPhp\Php\Attribute`:
+
+- `#[Scenario(isolation: 'read committed', workers: 1, crashes: 0, redeliveries: 0, delays: [], database: null)]` on the class
+- `#[Process(times: 1)]` a method that is one request, command or other process. Parameters are services, by type. Each process has its own services
+- `#[Invariant]` returns bool; checked after every step on what is committed
+- `#[AtEnd]` returns bool; checked when every process and job has finished
+- `#[Eventually(after: 'other')]` returns bool; must become true in every run
+- `#[Bind(Wanted::class, Given::class)]` on the class: an interface, a class (the fake extends it, also when it is final), `'$parameter'`, `'%symfony.parameter%'` or `'%env(NAME)%'`
+
+Methods without an attribute: `setUp()` runs once, before everything. `boot()` runs at the start of every process, and before `setUp()`: put `Http::fake()` there.
+
+`TlaPhp\Php\Rows`: `add(Entity::class or 'table', ['column' => value])` returns the id; `addMany(3, ...)`. What is not given gets its default, NULL when it may be, or a value that fits.
+Add parents first.
+
+`TlaPhp\Php\Model`:
+
+- `table('name', ['id' => 'integer', 'code' => 'string(20)', 'note' => '?text'], unique: [['code']])` when no migration or entity makes it
+- `insert('table', [...])`, `rows('table')`: rows as arrays; numbers are int, booleans are 0 and 1 in MySQL
+- `record('name', $value)`, `recorded('name')`: what another system remembers. No rollback undoes it
+- `step('text')`: a step of its own in a fake, before which others may run and after which a process may die
+- `choose([$a, $b])`, `mayThrow($exception)`: every outcome is tried
+- `passTime($seconds)`
+
+Log in inside of the process: `Auth::login(User::findOrFail($id))`, `$security->login($em->find(User::class, $id))`. Call a controller as a method:
+`$controller->store(StoreRequest::create('/', 'POST', [...]))`.
+
+A step is one SQL statement, commit, cache or Redis operation, lock, push to a queue, job that is taken, `sleep()` or `Model::step()`. Between two steps nothing else runs.
+
+## How to work
+
+1. State the rule in a sentence. 2. `tla new`, and run it: does it reach the last write? 3. Put the values at the limit (one in stock), both processes at the same row.
+4. Write the property about what was sold, charged or sent, not only about the counter. 5. For a bug: follow the steps, fix the code and not the scenario, run it again.
+6. Without a bug: remove the lock for a moment and see the scenario fail. 7. `--crashes 1` with two commits or another system, `--redeliveries 1` with jobs and webhooks.
+
+## Reading the result
+
+```text
+  4. buy #2: select * from products where products.id = 1 limit 1 -> id 1, stock 1
+       at app/Services/Shop.php:19
+  5. buy #1: commit -> ends
+       products 1: stock 1 -> 0
+```
+
+Process, step, answer, line of your code, and what others can see from now on. Look for the step where one process reads what another one is about to change. `-> deadlock` means that the
+database ended that transaction, `dies here` is a crash, `takes X from the queue (attempt 2)` a second try, `time: 90 seconds pass` the clock.
+
+- "No error found" covers these processes, this data and this number of crashes, in every order. Nothing else.
+- "threw in every order": the scenario checks nothing yet. Read the exception.
+- An exception ends its process and is an answer. An `Error` is a bug (exit code 14).
+- `... on null` nearly always means a relation that `Rows::add()` was not given.
+- `is not modelled`, `cannot be built here`: bind a fake to the class of the application that needs it.
+
+## Common bugs and their fixes
+
+- Check, then write (stock, coupon, balance, seat): one UPDATE with the condition and a look at the number of rows, or a row lock from the read to the commit.
+- Lost update (`$x->count++; save()`): `SET count = count + 1`, `increment()`.
+- Check, then insert (`firstOrCreate`, `exists()`, `is_unique`, `UniqueEntity`): a unique key, and catch its exception.
+- Lock that is released before the commit: take it outside of the transaction.
+- Lock with a time to live that is shorter than the work, or released by somebody else: longer, with an owner, and a condition in the write.
+- Job pushed inside of a transaction: `afterCommit()`, `DispatchAfterCurrentBusStamp`, or an outbox table.
+- Two events of one order in the wrong order (a late "failed" after "paid"): `UPDATE ... SET status = 'failed' WHERE id = ? AND status = 'pending'`.
+- Job or webhook that runs twice: a unique key on the id of the event, in the transaction of its effect.
+- Charge, then save: write "started" with a key first, send the key to the provider, then save.
+- Two commits for one thing: one transaction.
+- Two rows locked in different orders: always in the order of their ids.
+- Cache written by a reader after a writer cleared it: clear it after the commit, with a version or a short life.
+
+## Manual
+
+- [Getting started](docs/getting-started.md)
+- [Common bugs, with runnable examples](docs/common-bugs.md)
+- [Reading a counterexample](docs/reading-a-counterexample.md)
+- [Scenarios](docs/scenarios.md)
+- [The database](docs/database.md)
+- [Queues, locks and caches](docs/queues-locks-caches.md)
+- [Command line](docs/cli.md)
+- [Troubleshooting](docs/troubleshooting.md)
+- [How far to trust it](docs/accuracy.md)
+- [Laravel](docs/frameworks/laravel.md)
+- [Symfony and Doctrine](docs/frameworks/symfony.md)
+- [CodeIgniter 4](docs/frameworks/codeigniter.md)
+- [CakePHP 5](docs/frameworks/cakephp.md)
+- [Yii 2 and 3](docs/frameworks/yii.md)
+- [Laminas and Slim](docs/frameworks/laminas-slim.md)
+- [Plain PHP](docs/frameworks/plain-php.md)
+- [Checking one class](docs/classes.md)
+- [Specifications in TLA+](docs/tla-plus.md)
+- [Proofs](docs/proofs.md)

@@ -1,0 +1,228 @@
+{
+    "list": {
+        "answers": [
+            [
+                200,
+                "[{\"id\":2,\"name\":\"last cup\",\"price\":\"1010.00\",\"stock\":1},{\"id\":1,\"name\":\"tea\",\"price\":\"2.50\",\"stock\":3}]",
+                {
+                    "content-type": "application/json"
+                }
+            ]
+        ],
+        "rows": {
+            "products": [
+                {
+                    "id": "1",
+                    "name": "tea",
+                    "price": "2.50",
+                    "stock": "3"
+                },
+                {
+                    "id": "2",
+                    "name": "last cup",
+                    "price": "1010.00",
+                    "stock": "1"
+                }
+            ],
+            "sales": []
+        }
+    },
+    "show": {
+        "answers": [
+            [
+                200,
+                "{\"id\":2,\"name\":\"last cup\",\"price\":\"1010.00\",\"stock\":1}",
+                {
+                    "content-type": "application/json"
+                }
+            ],
+            [
+                404,
+                "<!DOCTYPE html>\n<html>\n<head>\n    <meta charset=\"utf-8\">    <title>\n        Error    </title>\n    <link href=\"/favicon.ico\" type=\"image/x-icon\" rel=\"icon\">\n    \n\t<link rel=\"stylesheet\" href=\"/css/normalize.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/milligram.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/fonts.css\">\n\t<link rel=\"stylesheet\" href=\"/css/cake.css\">\n\n            </head>\n<body>\n    <div class=\"error-container\">\n                <h2>Not Found</h2>\n<p class=\"error\">\n    <strong>Error: </strong>\n    The requested address <strong>'/products/99'</strong> was not found on this server.</p>\n        <a href=\"javascript:history.back()\">Back</a>    </div>\n</body>\n</html>\n",
+                {
+                    "content-type": "text/html;charset=utf-8"
+                }
+            ],
+            [
+                404,
+                "<!DOCTYPE html>\n<html>\n<head>\n    <meta charset=\"utf-8\">    <title>\n        Error    </title>\n    <link href=\"/favicon.ico\" type=\"image/x-icon\" rel=\"icon\">\n    \n\t<link rel=\"stylesheet\" href=\"/css/normalize.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/milligram.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/fonts.css\">\n\t<link rel=\"stylesheet\" href=\"/css/cake.css\">\n\n            </head>\n<body>\n    <div class=\"error-container\">\n                <h2>Not Found</h2>\n<p class=\"error\">\n    <strong>Error: </strong>\n    The requested address <strong>'/nothing/here'</strong> was not found on this server.</p>\n        <a href=\"javascript:history.back()\">Back</a>    </div>\n</body>\n</html>\n",
+                {
+                    "content-type": "text/html;charset=utf-8"
+                }
+            ]
+        ],
+        "rows": {
+            "products": [
+                {
+                    "id": "1",
+                    "name": "tea",
+                    "price": "2.50",
+                    "stock": "3"
+                },
+                {
+                    "id": "2",
+                    "name": "last cup",
+                    "price": "1010.00",
+                    "stock": "1"
+                }
+            ],
+            "sales": []
+        }
+    },
+    "add": {
+        "answers": [
+            [
+                201,
+                "{\"name\":\"milk \\\"whole\\\"\",\"price\":\"1.2\",\"stock\":4,\"id\":3}",
+                {
+                    "content-type": "application/json"
+                }
+            ],
+            [
+                422,
+                "{\"errors\":{\"name\":{\"_isUnique\":\"This value is already in use\"}}}",
+                {
+                    "content-type": "application/json"
+                }
+            ],
+            [
+                422,
+                "{\"errors\":{\"name\":{\"_empty\":\"This field cannot be left empty\"}}}",
+                {
+                    "content-type": "application/json"
+                }
+            ],
+            [
+                200,
+                "[{\"id\":2,\"name\":\"last cup\",\"price\":\"1010.00\",\"stock\":1},{\"id\":3,\"name\":\"milk \\\"whole\\\"\",\"price\":\"1.20\",\"stock\":4},{\"id\":1,\"name\":\"tea\",\"price\":\"2.50\",\"stock\":3}]",
+                {
+                    "content-type": "application/json"
+                }
+            ]
+        ],
+        "rows": {
+            "products": [
+                {
+                    "id": "1",
+                    "name": "tea",
+                    "price": "2.50",
+                    "stock": "3"
+                },
+                {
+                    "id": "2",
+                    "name": "last cup",
+                    "price": "1010.00",
+                    "stock": "1"
+                },
+                {
+                    "id": "3",
+                    "name": "milk \"whole\"",
+                    "price": "1.20",
+                    "stock": "4"
+                }
+            ],
+            "sales": []
+        }
+    },
+    "take": {
+        "answers": [
+            [
+                200,
+                "{\"left\":0}",
+                {
+                    "content-type": "application/json"
+                }
+            ],
+            [
+                409,
+                "{\"error\":\"Sold out\"}",
+                {
+                    "content-type": "application/json"
+                }
+            ],
+            [
+                404,
+                "<!DOCTYPE html>\n<html>\n<head>\n    <meta charset=\"utf-8\">    <title>\n        Error    </title>\n    <link href=\"/favicon.ico\" type=\"image/x-icon\" rel=\"icon\">\n    \n\t<link rel=\"stylesheet\" href=\"/css/normalize.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/milligram.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/fonts.css\">\n\t<link rel=\"stylesheet\" href=\"/css/cake.css\">\n\n            </head>\n<body>\n    <div class=\"error-container\">\n                <h2>Not Found</h2>\n<p class=\"error\">\n    <strong>Error: </strong>\n    The requested address <strong>'/products/99/take'</strong> was not found on this server.</p>\n        <a href=\"javascript:history.back()\">Back</a>    </div>\n</body>\n</html>\n",
+                {
+                    "content-type": "text/html;charset=utf-8"
+                }
+            ]
+        ],
+        "rows": {
+            "products": [
+                {
+                    "id": "1",
+                    "name": "tea",
+                    "price": "2.50",
+                    "stock": "3"
+                },
+                {
+                    "id": "2",
+                    "name": "last cup",
+                    "price": "1010.00",
+                    "stock": "0"
+                }
+            ],
+            "sales": [
+                {
+                    "id": "1",
+                    "product_id": "2",
+                    "sold_at": "TIME"
+                }
+            ]
+        }
+    },
+    "take_safely": {
+        "answers": [
+            [
+                200,
+                "{\"left\":0}",
+                {
+                    "content-type": "application/json"
+                }
+            ],
+            [
+                409,
+                "{\"error\":\"Sold out\"}",
+                {
+                    "content-type": "application/json"
+                }
+            ],
+            [
+                200,
+                "{\"left\":2}",
+                {
+                    "content-type": "application/json"
+                }
+            ]
+        ],
+        "rows": {
+            "products": [
+                {
+                    "id": "1",
+                    "name": "tea",
+                    "price": "2.50",
+                    "stock": "2"
+                },
+                {
+                    "id": "2",
+                    "name": "last cup",
+                    "price": "1010.00",
+                    "stock": "0"
+                }
+            ],
+            "sales": [
+                {
+                    "id": "1",
+                    "product_id": "2",
+                    "sold_at": null
+                },
+                {
+                    "id": "2",
+                    "product_id": "1",
+                    "sold_at": null
+                }
+            ]
+        }
+    }
+}

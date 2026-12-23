@@ -1,0 +1,1078 @@
+{
+    "home": {
+        "answers": [
+            [
+                200,
+                "<h1>Products</h1>\n<ul>\n  <li>last &lt;cup&gt;: $1,010.00</li>\n  <li>tea: $2.50</li>\n</ul>\n2 in all\n",
+                {
+                    "cache-control": "no-store, no-cache, must-revalidate",
+                    "content-type": "text/html;charset=utf-8",
+                    "expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+                    "pragma": "no-cache",
+                    "set-cookie": "shop=ID; path=/"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "name": "Ana",
+                    "email": "ana@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "1.00"
+                },
+                {
+                    "id": "2",
+                    "name": "Bob",
+                    "email": "bob@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "0.00"
+                }
+            ],
+            "products": [
+                {
+                    "id": "1",
+                    "name": "tea",
+                    "price": "2.50",
+                    "stock": "3"
+                },
+                {
+                    "id": "2",
+                    "name": "last <cup>",
+                    "price": "1010.00",
+                    "stock": "1"
+                }
+            ],
+            "coupons": [
+                {
+                    "id": "1",
+                    "code": "WELCOME",
+                    "amount": "5.50",
+                    "uses": "1",
+                    "used": "0"
+                },
+                {
+                    "id": "2",
+                    "code": "O'Hara",
+                    "amount": "1.00",
+                    "uses": "2",
+                    "used": "2"
+                }
+            ],
+            "redemptions": []
+        }
+    },
+    "index": {
+        "answers": [
+            [
+                200,
+                "<h1>Products</h1>\n<ul>\n  <li>last &lt;cup&gt;: $1,010.00</li>\n  <li>tea: $2.50</li>\n</ul>\n2 in all\n",
+                {
+                    "cache-control": "no-store, no-cache, must-revalidate",
+                    "content-type": "text/html;charset=utf-8",
+                    "expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+                    "pragma": "no-cache",
+                    "set-cookie": "shop=ID; path=/"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "name": "Ana",
+                    "email": "ana@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "1.00"
+                },
+                {
+                    "id": "2",
+                    "name": "Bob",
+                    "email": "bob@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "0.00"
+                }
+            ],
+            "products": [
+                {
+                    "id": "1",
+                    "name": "tea",
+                    "price": "2.50",
+                    "stock": "3"
+                },
+                {
+                    "id": "2",
+                    "name": "last <cup>",
+                    "price": "1010.00",
+                    "stock": "1"
+                }
+            ],
+            "coupons": [
+                {
+                    "id": "1",
+                    "code": "WELCOME",
+                    "amount": "5.50",
+                    "uses": "1",
+                    "used": "0"
+                },
+                {
+                    "id": "2",
+                    "code": "O'Hara",
+                    "amount": "1.00",
+                    "uses": "2",
+                    "used": "2"
+                }
+            ],
+            "redemptions": []
+        }
+    },
+    "login_page": {
+        "answers": [
+            [
+                200,
+                "<h1>Login</h1>\n<form method=\"post\"></form>\n",
+                {
+                    "cache-control": "no-store, no-cache, must-revalidate",
+                    "content-type": "text/html;charset=utf-8",
+                    "expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+                    "pragma": "no-cache",
+                    "set-cookie": "shop=ID; path=/"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "name": "Ana",
+                    "email": "ana@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "1.00"
+                },
+                {
+                    "id": "2",
+                    "name": "Bob",
+                    "email": "bob@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "0.00"
+                }
+            ],
+            "products": [
+                {
+                    "id": "1",
+                    "name": "tea",
+                    "price": "2.50",
+                    "stock": "3"
+                },
+                {
+                    "id": "2",
+                    "name": "last <cup>",
+                    "price": "1010.00",
+                    "stock": "1"
+                }
+            ],
+            "coupons": [
+                {
+                    "id": "1",
+                    "code": "WELCOME",
+                    "amount": "5.50",
+                    "uses": "1",
+                    "used": "0"
+                },
+                {
+                    "id": "2",
+                    "code": "O'Hara",
+                    "amount": "1.00",
+                    "uses": "2",
+                    "used": "2"
+                }
+            ],
+            "redemptions": []
+        }
+    },
+    "login": {
+        "answers": [
+            [
+                302,
+                "",
+                {
+                    "cache-control": "no-store, no-cache, must-revalidate",
+                    "content-type": "text/html;charset=utf-8",
+                    "expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+                    "location": "/login.php",
+                    "pragma": "no-cache",
+                    "set-cookie": "shop=ID; path=/"
+                }
+            ],
+            [
+                302,
+                "",
+                {
+                    "cache-control": "no-store, no-cache, must-revalidate",
+                    "content-type": "text/html;charset=utf-8",
+                    "expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+                    "location": "/account.php",
+                    "pragma": "no-cache",
+                    "set-cookie": "shop=ID; path=/, last_email=ana%40example.test; path=/; HttpOnly"
+                }
+            ],
+            [
+                200,
+                "{\"name\":\"Ana\",\"credit\":\"$1.00\",\"visits\":1,\"last\":\"ana@example.test\",\"token\":32}",
+                {
+                    "cache-control": "no-store, no-cache, must-revalidate",
+                    "content-type": "application/json",
+                    "expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+                    "pragma": "no-cache"
+                }
+            ],
+            [
+                200,
+                "{\"name\":\"Ana\",\"credit\":\"$1.00\",\"visits\":2,\"last\":\"ana@example.test\",\"token\":32}",
+                {
+                    "cache-control": "no-store, no-cache, must-revalidate",
+                    "content-type": "application/json",
+                    "expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+                    "pragma": "no-cache"
+                }
+            ],
+            [
+                302,
+                "",
+                {
+                    "cache-control": "no-store, no-cache, must-revalidate",
+                    "content-type": "text/html;charset=utf-8",
+                    "expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+                    "location": "/",
+                    "pragma": "no-cache",
+                    "set-cookie": "shop=deleted; path=/"
+                }
+            ],
+            [
+                302,
+                "",
+                {
+                    "cache-control": "no-store, no-cache, must-revalidate",
+                    "content-type": "text/html;charset=utf-8",
+                    "expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+                    "location": "/login.php",
+                    "pragma": "no-cache",
+                    "set-cookie": "shop=ID; path=/"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "name": "Ana",
+                    "email": "ana@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "1.00"
+                },
+                {
+                    "id": "2",
+                    "name": "Bob",
+                    "email": "bob@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "0.00"
+                }
+            ],
+            "products": [
+                {
+                    "id": "1",
+                    "name": "tea",
+                    "price": "2.50",
+                    "stock": "3"
+                },
+                {
+                    "id": "2",
+                    "name": "last <cup>",
+                    "price": "1010.00",
+                    "stock": "1"
+                }
+            ],
+            "coupons": [
+                {
+                    "id": "1",
+                    "code": "WELCOME",
+                    "amount": "5.50",
+                    "uses": "1",
+                    "used": "0"
+                },
+                {
+                    "id": "2",
+                    "code": "O'Hara",
+                    "amount": "1.00",
+                    "uses": "2",
+                    "used": "2"
+                }
+            ],
+            "redemptions": []
+        }
+    },
+    "login_wrong": {
+        "answers": [
+            [
+                401,
+                "<h1>Login</h1>\n<form method=\"post\"><p>Wrong e-mail or password</p></form>\n",
+                {
+                    "cache-control": "no-store, no-cache, must-revalidate",
+                    "content-type": "text/html;charset=utf-8",
+                    "expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+                    "pragma": "no-cache",
+                    "set-cookie": "shop=ID; path=/"
+                }
+            ],
+            [
+                401,
+                "<h1>Login</h1>\n<form method=\"post\"><p>Wrong e-mail or password</p></form>\n",
+                {
+                    "cache-control": "no-store, no-cache, must-revalidate",
+                    "content-type": "text/html;charset=utf-8",
+                    "expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+                    "pragma": "no-cache"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "name": "Ana",
+                    "email": "ana@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "1.00"
+                },
+                {
+                    "id": "2",
+                    "name": "Bob",
+                    "email": "bob@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "0.00"
+                }
+            ],
+            "products": [
+                {
+                    "id": "1",
+                    "name": "tea",
+                    "price": "2.50",
+                    "stock": "3"
+                },
+                {
+                    "id": "2",
+                    "name": "last <cup>",
+                    "price": "1010.00",
+                    "stock": "1"
+                }
+            ],
+            "coupons": [
+                {
+                    "id": "1",
+                    "code": "WELCOME",
+                    "amount": "5.50",
+                    "uses": "1",
+                    "used": "0"
+                },
+                {
+                    "id": "2",
+                    "code": "O'Hara",
+                    "amount": "1.00",
+                    "uses": "2",
+                    "used": "2"
+                }
+            ],
+            "redemptions": []
+        }
+    },
+    "redeem": {
+        "answers": [
+            [
+                405,
+                "",
+                {
+                    "allow": "POST",
+                    "cache-control": "no-store, no-cache, must-revalidate",
+                    "content-type": "text/html;charset=utf-8",
+                    "expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+                    "pragma": "no-cache"
+                }
+            ],
+            [
+                200,
+                "You got $5.50",
+                {
+                    "cache-control": "no-store, no-cache, must-revalidate",
+                    "content-type": "text/html;charset=utf-8",
+                    "expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+                    "pragma": "no-cache"
+                }
+            ],
+            [
+                409,
+                "This coupon is used up",
+                {
+                    "cache-control": "no-store, no-cache, must-revalidate",
+                    "content-type": "text/html;charset=utf-8",
+                    "expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+                    "pragma": "no-cache"
+                }
+            ],
+            [
+                409,
+                "This coupon is used up",
+                {
+                    "cache-control": "no-store, no-cache, must-revalidate",
+                    "content-type": "text/html;charset=utf-8",
+                    "expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+                    "pragma": "no-cache"
+                }
+            ],
+            [
+                409,
+                "There is no such coupon",
+                {
+                    "cache-control": "no-store, no-cache, must-revalidate",
+                    "content-type": "text/html;charset=utf-8",
+                    "expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+                    "pragma": "no-cache"
+                }
+            ],
+            [
+                200,
+                "{\"name\":\"Ana\",\"credit\":\"$6.50\",\"visits\":1,\"last\":\"ana@example.test\",\"token\":32}",
+                {
+                    "cache-control": "no-store, no-cache, must-revalidate",
+                    "content-type": "application/json",
+                    "expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+                    "pragma": "no-cache"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "name": "Ana",
+                    "email": "ana@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "6.50"
+                },
+                {
+                    "id": "2",
+                    "name": "Bob",
+                    "email": "bob@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "0.00"
+                }
+            ],
+            "products": [
+                {
+                    "id": "1",
+                    "name": "tea",
+                    "price": "2.50",
+                    "stock": "3"
+                },
+                {
+                    "id": "2",
+                    "name": "last <cup>",
+                    "price": "1010.00",
+                    "stock": "1"
+                }
+            ],
+            "coupons": [
+                {
+                    "id": "1",
+                    "code": "WELCOME",
+                    "amount": "5.50",
+                    "uses": "1",
+                    "used": "1"
+                },
+                {
+                    "id": "2",
+                    "code": "O'Hara",
+                    "amount": "1.00",
+                    "uses": "2",
+                    "used": "2"
+                }
+            ],
+            "redemptions": [
+                {
+                    "id": "1",
+                    "coupon_id": "1",
+                    "user_id": "1",
+                    "created_at": "TIME"
+                }
+            ]
+        }
+    },
+    "redeem_guest": {
+        "answers": [
+            [
+                302,
+                "",
+                {
+                    "cache-control": "no-store, no-cache, must-revalidate",
+                    "content-type": "text/html;charset=utf-8",
+                    "expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+                    "location": "/login.php",
+                    "pragma": "no-cache",
+                    "set-cookie": "shop=ID; path=/"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "name": "Ana",
+                    "email": "ana@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "1.00"
+                },
+                {
+                    "id": "2",
+                    "name": "Bob",
+                    "email": "bob@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "0.00"
+                }
+            ],
+            "products": [
+                {
+                    "id": "1",
+                    "name": "tea",
+                    "price": "2.50",
+                    "stock": "3"
+                },
+                {
+                    "id": "2",
+                    "name": "last <cup>",
+                    "price": "1010.00",
+                    "stock": "1"
+                }
+            ],
+            "coupons": [
+                {
+                    "id": "1",
+                    "code": "WELCOME",
+                    "amount": "5.50",
+                    "uses": "1",
+                    "used": "0"
+                },
+                {
+                    "id": "2",
+                    "code": "O'Hara",
+                    "amount": "1.00",
+                    "uses": "2",
+                    "used": "2"
+                }
+            ],
+            "redemptions": []
+        }
+    },
+    "api_list": {
+        "answers": [
+            [
+                200,
+                "[{\"id\":1,\"name\":\"tea\",\"price\":\"2.50\",\"stock\":3}]",
+                {
+                    "content-type": "application/json"
+                }
+            ],
+            [
+                200,
+                "[{\"id\":1,\"name\":\"tea\",\"price\":\"2.50\",\"stock\":3}]",
+                {
+                    "content-type": "application/json"
+                }
+            ],
+            [
+                404,
+                "{\"error\":\"not found\"}",
+                {
+                    "content-type": "application/json"
+                }
+            ],
+            [
+                404,
+                "{\"error\":\"not found\"}",
+                {
+                    "content-type": "application/json"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "name": "Ana",
+                    "email": "ana@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "1.00"
+                },
+                {
+                    "id": "2",
+                    "name": "Bob",
+                    "email": "bob@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "0.00"
+                }
+            ],
+            "products": [
+                {
+                    "id": "1",
+                    "name": "tea",
+                    "price": "2.50",
+                    "stock": "3"
+                },
+                {
+                    "id": "2",
+                    "name": "last <cup>",
+                    "price": "1010.00",
+                    "stock": "1"
+                }
+            ],
+            "coupons": [
+                {
+                    "id": "1",
+                    "code": "WELCOME",
+                    "amount": "5.50",
+                    "uses": "1",
+                    "used": "0"
+                },
+                {
+                    "id": "2",
+                    "code": "O'Hara",
+                    "amount": "1.00",
+                    "uses": "2",
+                    "used": "2"
+                }
+            ],
+            "redemptions": []
+        }
+    },
+    "api_buy": {
+        "answers": [
+            [
+                201,
+                "{\"left\":1}",
+                {
+                    "content-type": "application/json"
+                }
+            ],
+            [
+                409,
+                "{\"error\":\"sold out\",\"left\":1}",
+                {
+                    "content-type": "application/json"
+                }
+            ],
+            [
+                404,
+                "{\"error\":\"no product\"}",
+                {
+                    "content-type": "application/json"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "name": "Ana",
+                    "email": "ana@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "1.00"
+                },
+                {
+                    "id": "2",
+                    "name": "Bob",
+                    "email": "bob@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "0.00"
+                }
+            ],
+            "products": [
+                {
+                    "id": "1",
+                    "name": "tea",
+                    "price": "2.50",
+                    "stock": "1"
+                },
+                {
+                    "id": "2",
+                    "name": "last <cup>",
+                    "price": "1010.00",
+                    "stock": "1"
+                }
+            ],
+            "coupons": [
+                {
+                    "id": "1",
+                    "code": "WELCOME",
+                    "amount": "5.50",
+                    "uses": "1",
+                    "used": "0"
+                },
+                {
+                    "id": "2",
+                    "code": "O'Hara",
+                    "amount": "1.00",
+                    "uses": "2",
+                    "used": "2"
+                }
+            ],
+            "redemptions": []
+        }
+    },
+    "api_new": {
+        "answers": [
+            [
+                201,
+                "{\"id\":\"3\"}",
+                {
+                    "content-type": "application/json"
+                }
+            ],
+            [
+                422,
+                "{\"error\":\"23000\",\"number\":1062}",
+                {
+                    "content-type": "application/json"
+                }
+            ],
+            [
+                405,
+                "{\"error\":\"method\"}",
+                {
+                    "content-type": "application/json"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "name": "Ana",
+                    "email": "ana@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "1.00"
+                },
+                {
+                    "id": "2",
+                    "name": "Bob",
+                    "email": "bob@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "0.00"
+                }
+            ],
+            "products": [
+                {
+                    "id": "1",
+                    "name": "tea",
+                    "price": "2.50",
+                    "stock": "3"
+                },
+                {
+                    "id": "2",
+                    "name": "last <cup>",
+                    "price": "1010.00",
+                    "stock": "1"
+                },
+                {
+                    "id": "3",
+                    "name": "milk",
+                    "price": "1.20",
+                    "stock": "0"
+                }
+            ],
+            "coupons": [
+                {
+                    "id": "1",
+                    "code": "WELCOME",
+                    "amount": "5.50",
+                    "uses": "1",
+                    "used": "0"
+                },
+                {
+                    "id": "2",
+                    "code": "O'Hara",
+                    "amount": "1.00",
+                    "uses": "2",
+                    "used": "2"
+                }
+            ],
+            "redemptions": []
+        }
+    },
+    "handler": {
+        "answers": [
+            [
+                500,
+                "before Something went wrong: Duplicate entry 'tea' for key 'products.products_name'",
+                {
+                    "cache-control": "no-store, no-cache, must-revalidate",
+                    "content-type": "text/html;charset=utf-8",
+                    "expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+                    "pragma": "no-cache",
+                    "set-cookie": "shop=ID; path=/"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "name": "Ana",
+                    "email": "ana@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "1.00"
+                },
+                {
+                    "id": "2",
+                    "name": "Bob",
+                    "email": "bob@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "0.00"
+                }
+            ],
+            "products": [
+                {
+                    "id": "1",
+                    "name": "tea",
+                    "price": "2.50",
+                    "stock": "3"
+                },
+                {
+                    "id": "2",
+                    "name": "last <cup>",
+                    "price": "1010.00",
+                    "stock": "1"
+                }
+            ],
+            "coupons": [
+                {
+                    "id": "1",
+                    "code": "WELCOME",
+                    "amount": "5.50",
+                    "uses": "1",
+                    "used": "0"
+                },
+                {
+                    "id": "2",
+                    "code": "O'Hara",
+                    "amount": "1.00",
+                    "uses": "2",
+                    "used": "2"
+                }
+            ],
+            "redemptions": []
+        }
+    },
+    "fatal": {
+        "answers": [
+            [
+                500,
+                "before",
+                {
+                    "content-type": "text/html;charset=utf-8"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "name": "Ana",
+                    "email": "ana@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "1.00"
+                },
+                {
+                    "id": "2",
+                    "name": "Bob",
+                    "email": "bob@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "0.00"
+                }
+            ],
+            "products": [
+                {
+                    "id": "1",
+                    "name": "tea",
+                    "price": "2.50",
+                    "stock": "3"
+                },
+                {
+                    "id": "2",
+                    "name": "last <cup>",
+                    "price": "1010.00",
+                    "stock": "1"
+                }
+            ],
+            "coupons": [
+                {
+                    "id": "1",
+                    "code": "WELCOME",
+                    "amount": "5.50",
+                    "uses": "1",
+                    "used": "0"
+                },
+                {
+                    "id": "2",
+                    "code": "O'Hara",
+                    "amount": "1.00",
+                    "uses": "2",
+                    "used": "2"
+                }
+            ],
+            "redemptions": []
+        }
+    },
+    "admin": {
+        "answers": [
+            [
+                200,
+                "USERS: 2\npublic /admin/index.php global",
+                {
+                    "cache-control": "no-store, no-cache, must-revalidate",
+                    "content-type": "text/html;charset=utf-8",
+                    "expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+                    "pragma": "no-cache",
+                    "set-cookie": "shop=ID; path=/",
+                    "x-length": "8"
+                }
+            ],
+            [
+                200,
+                "USERS: 2\npublic /admin/index.php global",
+                {
+                    "cache-control": "no-store, no-cache, must-revalidate",
+                    "content-type": "text/html;charset=utf-8",
+                    "expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+                    "pragma": "no-cache",
+                    "x-length": "8"
+                }
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "name": "Ana",
+                    "email": "ana@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "1.00"
+                },
+                {
+                    "id": "2",
+                    "name": "Bob",
+                    "email": "bob@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "0.00"
+                }
+            ],
+            "products": [
+                {
+                    "id": "1",
+                    "name": "tea",
+                    "price": "2.50",
+                    "stock": "3"
+                },
+                {
+                    "id": "2",
+                    "name": "last <cup>",
+                    "price": "1010.00",
+                    "stock": "1"
+                }
+            ],
+            "coupons": [
+                {
+                    "id": "1",
+                    "code": "WELCOME",
+                    "amount": "5.50",
+                    "uses": "1",
+                    "used": "0"
+                },
+                {
+                    "id": "2",
+                    "code": "O'Hara",
+                    "amount": "1.00",
+                    "uses": "2",
+                    "used": "2"
+                }
+            ],
+            "redemptions": []
+        }
+    },
+    "report": {
+        "answers": [
+            [
+                0,
+                "tea          3\n",
+                []
+            ],
+            [
+                3,
+                "",
+                []
+            ],
+            [
+                0,
+                "usage: report.php <least>\n",
+                []
+            ]
+        ],
+        "rows": {
+            "users": [
+                {
+                    "id": "1",
+                    "name": "Ana",
+                    "email": "ana@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "1.00"
+                },
+                {
+                    "id": "2",
+                    "name": "Bob",
+                    "email": "bob@example.test",
+                    "password": "$2y$04$Zyo1DwSe3mMV1gN.kMEiI.3d0mHbgLNcyoXvEex3FfBMNz052F66.",
+                    "credit": "0.00"
+                }
+            ],
+            "products": [
+                {
+                    "id": "1",
+                    "name": "tea",
+                    "price": "2.50",
+                    "stock": "3"
+                },
+                {
+                    "id": "2",
+                    "name": "last <cup>",
+                    "price": "1010.00",
+                    "stock": "1"
+                }
+            ],
+            "coupons": [
+                {
+                    "id": "1",
+                    "code": "WELCOME",
+                    "amount": "5.50",
+                    "uses": "1",
+                    "used": "0"
+                },
+                {
+                    "id": "2",
+                    "code": "O'Hara",
+                    "amount": "1.00",
+                    "uses": "2",
+                    "used": "2"
+                }
+            ],
+            "redemptions": []
+        }
+    }
+}

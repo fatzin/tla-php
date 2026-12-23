@@ -1,0 +1,15 @@
+/vendor/
+.tlacache/
+/.phpunit.cache/
+/corpus/
+/composer.lock
+/bug-hunt/frameworks/
+/bug-hunt/reproductions/laravel/
+/bug-hunt/reproductions/symfony/
+/tests/fixtures/apps/*/vendor/
+/tests/fixtures/apps/*/var/
+/tests/fixtures/apps/built/
+
+# Notes of the maintainer, which stay on this machine
+/decisions.md
+/checklist.md

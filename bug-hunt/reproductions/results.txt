@@ -1,0 +1,99 @@
+### php laravel.php
+
+L1  A ShouldBeUniqueUntilProcessing job that fails before it starts keeps its lock
+  until processing: jobs waiting after dispatch, and after two attempts      [1,0]
+  until processing: jobs waiting after dispatching it again [1 expected]     0
+  control: ShouldBeUnique: jobs waiting after dispatch, and after two attempts [1,0]
+  control: ShouldBeUnique: jobs waiting after dispatching it again [1 expected] 1
+
+L2  The unique lock stays when the model of the failed job was deleted
+  model deleted: waiting after the failure, and after a new dispatch [0, 1]  [0,0]
+  control: model kept: waiting after the failure, and after a new dispatch [0, 1] [0,1]
+
+L3  Retrying a failed job of a running batch: `finally` runs early, failed_jobs stays
+  A failed and was retried: order                                            ["A ran","B ran","FINALLY","C ran"]
+    at the end: pending, failedJobs, failedJobIds                            [0,1,[]]
+  control: nothing failed: order                                             ["A ran","B ran","C ran","FINALLY"]
+    at the end: pending, failedJobs, failedJobIds                            [0,0,[]]
+
+L4  DebounceFor(30, maxWait: 600): one dispatch every 20 seconds for an hour
+  maxWait 600: times it was forced to run, first at second                   [0,null]
+  control: maxWait 200: times it was forced to run, first at second          [16,200]
+
+L5  FileStore: reading an expired lock deletes the one another process just took
+  B takes the lock while A is releasing: who holds it                        ["B","C"]
+  control: B takes it after A released: who holds it                         ["B"]
+
+L6  RateLimiter on Redis: two first hits at the same time
+  interleaved: answers, and attempts() afterwards [2 expected]               [{"P1":2,"P2":1},"1"]
+  control: one after the other: answers, and attempts() afterwards [2 expected] [{"P1":1,"P2":2},"2"]
+
+L7  An expired lock: isLocked(), isOwnedByCurrentProcess(), release()
+  array                                                                      [true,true,true]
+  control: database                                                          [false,false,true]
+
+L8  Cache::memo()->add() over a value that another process added
+  memo()->add() [false expected], and the value in Redis [other]             [true,"mine"]
+  control: add() without memo()                                              false
+
+L9  DatabaseStore::increment() on an expired row
+  database: increment() after 7 expired, then get()                          [8,null]
+  control: array: increment() after 7 expired, then get()                    [1,1]
+
+L10  Limiters: block() in whole seconds, limit(0), availableIn()
+  block(1) on a taken funnel gave up after (seconds)                         {"from .0.05":1,"from .0.9":0.25}
+  Redis funnel, limit(0): inside at the same time [0 expected]               2
+  availableIn() is 0 while tooManyAttempts() is true                         true
+
+L11  ArrayStore::touch() and integer keys
+  put('1'), put('a'), touch('a'): get('1'), get('0')                         [null,"first"]
+  control: put('one'), put('a'), touch('a'): get('one'), get('0')            ["first",null]
+
+L12  Container::bind() and a stale alias
+  alias replaced by a binding: what the Consumer of Mailer gets [RealMailer] OtherMailer
+  control: never an alias: what the Consumer of Mailer gets [RealMailer]     RealMailer
+
+L13  MessageBag::add() compares loosely
+  added '10', '1e1', '10a'                                                   ["10","10a"]
+
+L14  After-commit callbacks of a nested transaction run first
+  second one inside a nested transaction: order                              ["second","first"]
+  control: the same transaction: order                                       ["first","second"]
+
+Laravel 13.48.0 PHP 8.4.29
+
+### php symfony.php
+
+S1  DeduplicateStamp with BatchDispatcher: a message that was never sent keeps its lock
+  with the stamp: exception, sent after the batch, sent after dispatching again [0, 1] ["DomainException",0,0]
+  control: without it: exception, sent after the batch, sent after dispatching again [0, 1] ["DomainException",0,1]
+
+S2  DeduplicateStamp with the outbox
+  the transaction rolls back; stored after dispatching again [1 expected]    0
+  control: committed; stored after dispatching again [1, the second is a duplicate] 1
+  relayed: waiting in the target queue                                       1
+  dispatched again while it waits there: stored in the outbox [0 expected]   1
+
+S3  deleteItem() at the same time as save(): invalidateTags() misses the item
+  save() between the two steps of deleteItem(): still a hit after invalidateTags() [false] true
+  control: save() after deleteItem(): still a hit after invalidateTags() [false] false
+
+S4  A failed promotion changes the lifetime that a held lock reports
+  after a failed promotion: promoted, W has the lock, P says expired [true], remaining [false,true,false,299]
+  control: without it: promoted, W has the lock, P says expired [true], remaining [null,true,true,-0]
+
+S5  Semaphore: the lifetime starts after the store answered; exists() ignores the expiry
+  answer 0.4 s late, limit 1: P says it holds it, isAcquired() after the expiry [false] [true,true]
+    Q gets it; both say they hold it [false]                                 [true,true]
+  control: no delay, limit 1: P says it holds it, isAcquired() after the expiry [false] [false,true]
+    Q gets it; both say they hold it [false]                                 [true,false]
+
+S6  Stopwatch::stopSection() without an open section
+  message                                                                    Event "__section__" is not started.
+
+Symfony v8.2.2, PHP 8.4.29
+
+### php laravel-mysql.php
+REPEATABLE READ  firstOrCreate(): Illuminate\Database\UniqueConstraintViolationException; rows with that url: 1
+READ COMMITTED   firstOrCreate(): row 1; rows with that url: 1
+

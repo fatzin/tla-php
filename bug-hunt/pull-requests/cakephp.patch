@@ -1,0 +1,255 @@
+diff --git a/src/Lock/Engine/FileLockEngine.php b/src/Lock/Engine/FileLockEngine.php
+index c0a3846..09e8e01 100644
+--- a/src/Lock/Engine/FileLockEngine.php
++++ b/src/Lock/Engine/FileLockEngine.php
+@@ -110,17 +110,26 @@ class FileLockEngine extends LockEngine
+         // Clean up stale lock file if it exists and is old
+         $this->cleanupStaleLock($file, $ttl);
+ 
+-        $handle = fopen($file, 'c+');
+-        if ($handle === false) {
+-            return null;
+-        }
++        do {
++            $handle = fopen($file, 'c+');
++            if ($handle === false) {
++                return null;
++            }
+ 
+-        // Try to acquire exclusive lock (non-blocking)
+-        if (!flock($handle, LOCK_EX | LOCK_NB)) {
+-            fclose($handle);
++            // Try to acquire exclusive lock (non-blocking)
++            if (!flock($handle, LOCK_EX | LOCK_NB)) {
++                fclose($handle);
+ 
+-            return null;
+-        }
++                return null;
++            }
++
++            // The previous owner may have removed the file after it was opened here.
++            // A lock on a removed file excludes nobody, so try again with the new one.
++            $isCurrent = $this->isCurrentFile($handle, $file);
++            if (!$isCurrent) {
++                fclose($handle);
++            }
++        } while (!$isCurrent);
+ 
+         // Write lock metadata
+         ftruncate($handle, 0);
+@@ -140,9 +149,34 @@ class FileLockEngine extends LockEngine
+         return new AcquiredLock($resource, $token, $ttl, microtime(true), $this);
+     }
+ 
++    /**
++     * Whether an open lock file is still the one that others find at its path.
++     *
++     * @param resource $handle The open lock file.
++     * @param string $file The lock file path.
++     * @return bool
++     */
++    protected function isCurrentFile($handle, string $file): bool
++    {
++        if (DIRECTORY_SEPARATOR === '\\') {
++            // Windows does not remove files that are open.
++            return true;
++        }
++
++        clearstatcache(true, $file);
++        $stat = fstat($handle);
++        // phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged
++        $inode = @fileinode($file);
++
++        return $stat !== false && $inode === $stat['ino'];
++    }
++
+     /**
+      * Clean up a stale lock file if it's older than TTL.
+      *
++     * A file that is locked is never stale, however old it is: the TTL is the one of
++     * who asks for the lock, not of who holds it.
++     *
+      * @param string $file The lock file path.
+      * @param int $ttl TTL in seconds.
+      */
+@@ -152,10 +186,17 @@ class FileLockEngine extends LockEngine
+             return;
+         }
+ 
+-        $mtime = filemtime($file);
++        // phpcs:disable Generic.PHP.NoSilencedErrors.Discouraged
++        $mtime = @filemtime($file);
+         if ($mtime !== false && (time() - $mtime) > $ttl) {
+-            // phpcs:disable Generic.PHP.NoSilencedErrors.Discouraged
+-            @unlink($file);
++            $handle = @fopen($file, 'r');
++            if ($handle === false) {
++                return;
++            }
++            if (flock($handle, LOCK_EX | LOCK_NB) && $this->isCurrentFile($handle, $file)) {
++                @unlink($file);
++            }
++            fclose($handle);
+         }
+     }
+ 
+@@ -181,22 +222,21 @@ class FileLockEngine extends LockEngine
+         if ($content !== false) {
+             $data = json_decode($content, true);
+             if (isset($data['token']) && $data['token'] !== $lock->getToken()) {
+-                fclose($handle);
+-                unset($this->_handles[$resource]);
+-
+                 return false;
+             }
+         }
+ 
++        // Remove the lock file while it is still locked: afterwards it may be the one of the next owner.
++        $file = $this->getLockFile($resource);
++        if ($this->isCurrentFile($handle, $file)) {
++            // phpcs:disable Generic.PHP.NoSilencedErrors.Discouraged
++            @unlink($file);
++        }
++
+         // Close handle to release the advisory lock.
+         fclose($handle);
+         unset($this->_handles[$resource]);
+ 
+-        // Remove lock file
+-        $file = $this->getLockFile($resource);
+-        // phpcs:disable Generic.PHP.NoSilencedErrors.Discouraged
+-        @unlink($file);
+-
+         return true;
+     }
+ 
+@@ -274,20 +314,17 @@ class FileLockEngine extends LockEngine
+     {
+         $file = $this->getLockFile($resource);
+ 
++        // Remove the lock file before the handle is closed: afterwards it may be the one of the next owner.
++        // phpcs:disable Generic.PHP.NoSilencedErrors.Discouraged
++        $isRemoved = !file_exists($file) || @unlink($file);
++
+         // Close handle if we have one
+         if (isset($this->_handles[$resource])) {
+             fclose($this->_handles[$resource]);
+             unset($this->_handles[$resource]);
+         }
+ 
+-        // Remove lock file
+-        if (file_exists($file)) {
+-            // phpcs:disable Generic.PHP.NoSilencedErrors.Discouraged
+-
+-            return @unlink($file);
+-        }
+-
+-        return true;
++        return $isRemoved || !file_exists($file) || @unlink($file);
+     }
+ 
+     /**
+diff --git a/tests/TestCase/Lock/Engine/FileLockEngineTest.php b/tests/TestCase/Lock/Engine/FileLockEngineTest.php
+index c2167e0..dbb427d 100644
+--- a/tests/TestCase/Lock/Engine/FileLockEngineTest.php
++++ b/tests/TestCase/Lock/Engine/FileLockEngineTest.php
+@@ -19,6 +19,7 @@ namespace Cake\Test\TestCase\Lock\Engine;
+ use Cake\Lock\AcquiredLock;
+ use Cake\Lock\Engine\FileLockEngine;
+ use Cake\TestSuite\TestCase;
++use PHPUnit\Framework\Attributes\RequiresPhpExtension;
+ 
+ /**
+  * FileLockEngineTest class
+@@ -149,6 +150,7 @@ class FileLockEngineTest extends TestCase
+ 
+         $result = $this->engine->release($fakeLock);
+         $this->assertFalse($result);
++        $this->assertTrue($this->engine->isLocked('test-resource'), 'Only its owner may release a lock');
+     }
+ 
+     /**
+@@ -243,4 +245,82 @@ class FileLockEngineTest extends TestCase
+         $lock = $this->engine->acquire('stale-resource', 1);
+         $this->assertInstanceOf(AcquiredLock::class, $lock);
+     }
++
++    /**
++     * The TTL of who asks says nothing about the lock of who holds it.
++     */
++    public function testAcquireDoesNotTakeAHeldLockWithAShorterTtl(): void
++    {
++        $lock = $this->engine->acquire('test-resource', 300);
++        $this->assertInstanceOf(AcquiredLock::class, $lock);
++        touch($this->lockPath . '/lock_test-resource.lock', time() - 10);
++
++        $other = new FileLockEngine();
++        $other->init(['path' => $this->lockPath]);
++        $this->assertNull($other->acquire('test-resource', 5));
++    }
++
++    /**
++     * An owner that lost its lock does not remove the file of the next one.
++     */
++    public function testReleaseKeepsTheLockOfTheNextOwner(): void
++    {
++        $lock = $this->engine->acquire('test-resource', 60);
++        $this->assertInstanceOf(AcquiredLock::class, $lock);
++
++        $other = new FileLockEngine();
++        $other->init(['path' => $this->lockPath]);
++        $this->assertTrue($other->forceRelease('test-resource'));
++        $next = $other->acquire('test-resource', 60);
++        $this->assertInstanceOf(AcquiredLock::class, $next);
++
++        $lock->release();
++        $this->assertTrue($this->engine->isLocked('test-resource'));
++        $this->assertNull($this->engine->acquire('test-resource', 60));
++    }
++
++    /**
++     * Processes that take and release the same lock never have it at the same time.
++     */
++    #[RequiresPhpExtension('pcntl')]
++    #[RequiresPhpExtension('posix')]
++    public function testLockExcludesOtherProcesses(): void
++    {
++        mkdir($this->lockPath . '/shared');
++        $children = [];
++        for ($process = 0; $process < 4; $process++) {
++            $child = pcntl_fork();
++            if ($child === 0) {
++                $engine = new FileLockEngine();
++                $engine->init(['path' => $this->lockPath]);
++                $end = microtime(true) + 0.5;
++                while (microtime(true) < $end) {
++                    $lock = $engine->acquire('test-resource', 60);
++                    if ($lock === null) {
++                        continue;
++                    }
++                    // phpcs:disable Generic.PHP.NoSilencedErrors.Discouraged
++                    if (@mkdir($this->lockPath . '/shared/inside')) {
++                        rmdir($this->lockPath . '/shared/inside');
++                    } else {
++                        touch($this->lockPath . '/shared/two-at-once');
++                    }
++                    $lock->release();
++                }
++                // Ends the child without running anything of PHPUnit.
++                posix_kill(posix_getpid(), SIGKILL);
++            }
++            $children[] = $child;
++        }
++        foreach ($children as $child) {
++            pcntl_waitpid($child, $status);
++        }
++
++        $isExclusive = !file_exists($this->lockPath . '/shared/two-at-once');
++        // phpcs:disable Generic.PHP.NoSilencedErrors.Discouraged
++        array_map(unlink(...), glob($this->lockPath . '/shared/two*') ?: []);
++        @rmdir($this->lockPath . '/shared/inside');
++        rmdir($this->lockPath . '/shared');
++        $this->assertTrue($isExclusive);
++    }
+ }

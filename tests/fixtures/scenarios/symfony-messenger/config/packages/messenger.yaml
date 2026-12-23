@@ -1,0 +1,29 @@
+framework:
+    messenger:
+        transports:
+            async:
+                dsn: 'redis://localhost:6379/messages'
+                retry_strategy:
+                    max_retries: 2
+                    delay: 1000
+            audit: 'in-memory://'
+            capped:
+                dsn: 'in-memory://'
+                retry_strategy:
+                    max_retries: 5
+                    delay: 1000
+                    multiplier: 3
+                    max_delay: 5000
+                    jitter: 0
+        routing:
+            'App\UserRegistered': async
+            'App\OrderPaid': async
+            'App\Message\Both': [async, audit]
+            'App\Message\ByInterface': audit
+            'App\Message\ByClass': async
+            'App\Message\Filtered': async
+            'App\Message\EitherOne': audit
+            'App\Message\EitherTwo': audit
+            'App\Message\Capped': capped
+            'App\Message\Retried': audit
+            'App\Message\Asked': audit

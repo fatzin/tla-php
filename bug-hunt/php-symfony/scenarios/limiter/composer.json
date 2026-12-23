@@ -1,0 +1,12 @@
+{
+    "name": "hunt/limiter",
+    "require": { "symfony/framework-bundle": "^7.2", "symfony/lock": "^7.2" },
+    "autoload": {
+        "psr-4": {
+            "Scen\\": "scenarios/",
+            "Symfony\\Component\\RateLimiter\\": "../../../../hunt/src/symfony/src/Symfony/Component/RateLimiter/",
+            "Symfony\\Component\\OptionsResolver\\": "../../../../hunt/src/symfony/src/Symfony/Component/OptionsResolver/",
+            "Symfony\\Component\\Lock\\": "../../../../hunt/src/symfony/src/Symfony/Component/Lock/"
+        }
+    }
+}

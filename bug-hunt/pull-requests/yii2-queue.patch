@@ -1,0 +1,57 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 35d1c53..bc503e7 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -9,6 +9,7 @@ Yii2 Queue Extension Change Log
+ - Bug #603: Resolve DB connections and mutexes reconfigured after queue initialization (@s1lver)
+ - Bug #603: Clear the worker PID when a start handler stops the worker (@s1lver)
+ - Bug #608: Report reserved file queue jobs separately from waiting and completed jobs and preserve the index when a job file cannot be read (@s1lver)
++- Bug #611: Fix Redis driver `clear()` also clearing channels whose name starts with that of the channel and a dot (@fatzin)
+ - Enh #603: Improve type declarations and pass PHPStan level 8 without a baseline (@s1lver)
+ - Enh #603: Raise the minimum required Yii version from 2.0.54 to 2.0.56 (@s1lver)
+ 
+diff --git a/src/drivers/redis/Queue.php b/src/drivers/redis/Queue.php
+index 64c2b4f..f3451ec 100644
+--- a/src/drivers/redis/Queue.php
++++ b/src/drivers/redis/Queue.php
+@@ -117,7 +117,11 @@ class Queue extends CliQueue implements StatisticsProviderInterface
+         while (!$redis->set("$this->channel.moving_lock", true, 'NX')) {
+             usleep(10000);
+         }
+-        $redis->executeCommand('DEL', $redis->keys("$this->channel.*"));
++        // The names are listed, because a pattern would also match those of a channel such as "$this->channel.other".
++        $redis->executeCommand('DEL', array_map(
++            fn (string $name): string => "$this->channel.$name",
++            ['attempts', 'delayed', 'message_id', 'messages', 'moving_lock', 'reserved', 'waiting']
++        ));
+     }
+ 
+     /**
+diff --git a/tests/drivers/redis/QueueTest.php b/tests/drivers/redis/QueueTest.php
+index 82313e4..c43bc05 100644
+--- a/tests/drivers/redis/QueueTest.php
++++ b/tests/drivers/redis/QueueTest.php
+@@ -85,6 +85,23 @@ final class QueueTest extends CliTestCase
+         $this->assertEmpty($this->getQueue()->resolveConnection()->keys($this->getQueue()->channel . '.*'));
+     }
+ 
++    public function testClearLeavesOtherChannels(): void
++    {
++        $queue = $this->getQueue();
++        $other = clone $queue;
++        $other->channel = $queue->channel . '.other';
++        $queue->push($this->createSimpleJob());
++        $id = $other->push($this->createSimpleJob());
++        $this->assertNotNull($id);
++
++        $queue->clear();
++
++        $this->assertEmpty($queue->resolveConnection()->hkeys($queue->channel . '.messages'));
++        $this->assertTrue($other->isWaiting($id));
++        $other->clear();
++        $this->assertFalse($other->isWaiting($id));
++    }
++
+     public function testRemove(): void
+     {
+         $id = $this->getQueue()->push($this->createSimpleJob());

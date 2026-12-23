@@ -1,0 +1,140 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TlaPhp\Tests\Php;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use TlaPhp\Php\PhpSourceError;
+use TlaPhp\Php\Run\World\Dialect;
+
+/** Scenarios of applications that have PostgreSQL. */
+final class PostgresScenarioTest extends TestCase
+{
+    use RunsScenarioCode;
+
+    private const string ITEMS = "Model::table('items', ['name' => '?string(20)', 'stock' => 'int', 'on_sale' => '?bool', 'price' => '?decimal(8,2)'], [['name']]);";
+
+    /** Each step of fixtures/postgres/pdo.php gives what PDO gave with a real PostgreSQL 16. */
+    public function testPdoAnswersAsWithPostgres(): void
+    {
+        $steps = str_replace(["<?php\n", "declare(strict_types=1);\n", "namespace TlaPhpAnswers;\n"], '', (string) file_get_contents(__DIR__ . '/../fixtures/postgres/pdo.php'));
+        $report = $this->runCode("#[Scenario] class S { public function setUp(): void { " . self::ITEMS . ' }
+            #[Process] public function p(): void {
+                $db = new \PDO("pgsql:host=db;dbname=app", "me", "secret");
+                foreach (steps() as $name => $step) {
+                    try { $answer = $step($db); } catch (\PDOException $e) { $answer = [$e->getCode(), $e->getMessage(), $e->errorInfo]; }
+                    Model::record("answers", [$name => $answer]);
+                }
+                throw new \LogicException("answers " . json_encode(Model::recorded("answers"), JSON_PRESERVE_ZERO_FRACTION));
+            } }', before: $steps);
+        self::assertSame(1, preg_match('/answers (\[.*\])/', $report->toText(), $match), $report->toText());
+        $answers = array_merge(...json_decode($match[1], true, flags: JSON_THROW_ON_ERROR));
+        $expected = json_decode((string) file_get_contents(__DIR__ . '/../fixtures/postgres/pdo.json'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(array_keys($expected), array_keys($answers));
+        foreach ($expected as $name => $answer) {
+            // Where in the statement it is wrong, and the rest of the row, are left out.
+            $all = [$answer];
+            array_walk_recursive($all, static function (mixed &$value): void {
+                $value = is_string($value) ? preg_replace('/\n(?:LINE \d|CONTEXT|DETAIL:  Failing row).*$/s', '', $value) : $value;
+            });
+            self::assertSame($all[0], $answers[$name], $name);
+        }
+    }
+
+    public function testOnlyOneTakesTheLastOne(): void
+    {
+        $code = '#[Scenario(database: "postgres")] class S { public function setUp(): void { ' . self::ITEMS . ' Model::insert("items", ["name" => "a", "stock" => 1]); }
+            #[Process(times: 2)] public function buy(): void {
+                $db = new \PDO("pgsql:host=db"); $db->beginTransaction();
+                $stock = $db->query("SELECT stock FROM items WHERE id = 1 LOCK")->fetchColumn();
+                if ($stock > 0) { $db->exec("UPDATE items SET stock = stock - 1 WHERE id = 1"); }
+                $db->commit();
+            }
+            #[Invariant] public function neverBelowZero(): bool { return Model::rows("items")[0]["stock"] >= 0; } }';
+        self::assertSame(12, $this->runCode(str_replace('LOCK', '', $code))->exitCode);
+        self::assertSame(0, $this->runCode(str_replace('LOCK', 'FOR UPDATE', $code))->exitCode);
+        self::assertSame(12, $this->runCode(str_replace('LOCK', 'FOR KEY SHARE', $code))->exitCode);
+        // The second one fails, and nothing is lost.
+        self::assertSame(0, $this->runCode(str_replace('LOCK', '', $code), ['isolation' => 'repeatable read'])->exitCode);
+    }
+
+    public function testADeadlockEndsOneOfThem(): void
+    {
+        $report = $this->runCode('#[Scenario(database: "postgres")] class S { public function setUp(): void { ' . self::ITEMS . ' Model::insert("items", ["name" => "a", "stock" => 1]); Model::insert("items", ["name" => "b", "stock" => 1]); }
+            #[Process] public function one(): void { $this->move(1, 2); }
+            #[Process] public function two(): void { $this->move(2, 1); }
+            private function move(int $from, int $to): void {
+                $db = new \PDO("pgsql:host=db"); $db->beginTransaction();
+                try {
+                    $db->exec("UPDATE items SET stock = stock - 1 WHERE id = {$from}"); $db->exec("UPDATE items SET stock = stock + 1 WHERE id = {$to}");
+                } catch (\PDOException $e) { Model::record("errors", $e->getMessage()); }
+                $db->commit();
+            }
+            #[AtEnd] public function both(): bool { return Model::recorded("errors") === []; } }');
+        self::assertSame(12, $report->exitCode);
+        self::assertStringContainsString('SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected', $report->toText());
+    }
+
+    /** One that waits holds a snapshot of its own time, so what it does when it goes on does not surprise. */
+    public function testAnAdvisoryLockWaitsAndTheRestReadsWhatIsNew(): void
+    {
+        $code = '#[Scenario(database: "postgres")] class S { public function setUp(): void { ' . self::ITEMS . ' }
+            #[Process(times: 2)] public function number(): void {
+                $db = new \PDO("pgsql:host=db"); $db->beginTransaction();
+                LOCK
+                $next = $db->query("SELECT COALESCE(MAX(stock), 0) + 1 FROM items")->fetchColumn();
+                $db->exec("INSERT INTO items (stock) VALUES ({$next})");
+                $db->commit();
+            }
+            #[AtEnd] public function each(): bool { return array_column(Model::rows("items"), "stock") === [1, 2]; } }';
+        self::assertSame(12, $this->runCode(str_replace('LOCK', '', $code))->exitCode);
+        self::assertSame(0, $this->runCode(str_replace('LOCK', '$db->query("SELECT pg_advisory_xact_lock(7)");', $code))->exitCode);
+        // Together, the number is read with what was there before the wait.
+        self::assertSame(12, $this->runCode(str_replace(['LOCK', 'SELECT COALESCE(MAX(stock), 0) + 1 FROM items'], ['', 'SELECT COALESCE(MAX(stock), 0) + 1 FROM items, (SELECT pg_advisory_xact_lock(7)) x'], $code))->exitCode);
+    }
+
+    public function testDoctrineOnPostgres(): void
+    {
+        $before = 'use Doctrine\ORM\Mapping as ORM; #[ORM\Entity] #[ORM\Table(name: "users")] class User { #[ORM\Id, ORM\GeneratedValue, ORM\Column] public ?int $id = null; #[ORM\Column(length: 50, unique: true)] public string $email = ""; #[ORM\Column] public bool $active = true; }';
+        $report = $this->runCode('#[Scenario(database: "postgres")] class S {
+            #[Process] public function p(\Doctrine\ORM\EntityManagerInterface $em): void {
+                $user = new User(); $user->email = "a"; $em->persist($user); $em->flush();
+                $c = $em->getConnection();
+                Model::record("x", [$user->id, $c->lastInsertId(), $c->getDatabasePlatform() instanceof \Doctrine\DBAL\Platforms\PostgreSQLPlatform, $c->quoteIdentifier("a.b"), $c->fetchAllAssociative("SELECT * FROM users"), $c->fetchOne("INSERT INTO users (email, active) VALUES (?, ?) RETURNING id", ["b", "f"]), $c->lastInsertId()]);
+                try { $c->executeStatement("INSERT INTO users (email, active) VALUES (\'a\', true)"); } catch (\Doctrine\DBAL\Exception\UniqueConstraintViolationException $e) { Model::record("x", [$e->getCode(), $e->getSQLState()]); }
+            }
+            #[AtEnd] public function ok(): bool { return Model::recorded("x") === [[1, "1", true, "\"a\".\"b\"", [["id" => 1, "email" => "a", "active" => true]], 2, "2"], [7, "23505"]]; } }', before: $before);
+        self::assertSame(0, $report->exitCode, $report->toText());
+    }
+
+    /** @return iterable<string, array{string, string, string, ?string}> */
+    public static function provideConfigurations(): iterable
+    {
+        yield 'nothing' => ['README.md', 'postgres', 'mysql', null];
+        yield 'Symfony' => ['.env', "# DATABASE_URL=\"mysql://a:b@127.0.0.1:3306/app\"\nDATABASE_URL=\"postgresql://a:b@127.0.0.1:5432/app?serverVersion=16&charset=utf8\"\n", 'postgres', '.env'];
+        yield 'Laravel' => ['.env.example', "APP_NAME=x\nDB_CONNECTION=pgsql\n", 'postgres', '.env.example'];
+        yield 'a new Laravel' => ['.env', "DB_CONNECTION=sqlite\n", 'mysql', null];
+        yield 'config/database.php' => ['config/database.php', "<?php return ['default' => env('DB_CONNECTION', 'pgsql'), 'connections' => ['mysql' => ['driver' => 'mysql']]];", 'postgres', 'config/database.php'];
+        yield 'Yii' => ['config/db.php', "<?php return ['class' => 'yii\\db\\Connection', 'dsn' => 'pgsql:host=localhost;dbname=x'];", 'postgres', 'config/db.php'];
+        yield 'CodeIgniter' => ['app/Config/Database.php', "<?php class Database { public array \$default = ['DBDriver' => 'Postgre']; }", 'postgres', 'app/Config/Database.php'];
+        yield 'CakePHP' => ['config/app.php', '<?php return ["Datasources" => ["default" => ["driver" => Cake\Database\Driver\Postgres::class]]];', 'postgres', 'config/app.php'];
+        yield 'doctrine.yaml' => ['config/packages/doctrine.yaml', "doctrine:\n    dbal:\n        # driver: pdo_mysql\n        driver: 'pdo_pgsql'\n", 'postgres', 'config/packages/doctrine.yaml'];
+        yield 'mysql' => ['.env', "DB_CONNECTION=mysql\n", 'mysql', '.env'];
+    }
+
+    #[DataProvider('provideConfigurations')]
+    public function testFindsTheDatabaseOfTheProject(string $file, string $text, string $dialect, ?string $where): void
+    {
+        $this->addFile($file, $text);
+        self::assertSame([$dialect, $where], Dialect::find($this->directory, "{$this->directory}/S.php"));
+    }
+
+    public function testSaysWhenTheConnectionIsToTheOtherDatabase(): void
+    {
+        $this->expectException(PhpSourceError::class);
+        $this->expectExceptionMessage('This connection is to PostgreSQL, and the scenario runs on MySQL: use --database postgres');
+        $this->runCode('#[Scenario(database: "mysql")] class S { #[Process] public function p() { new \PDO("pgsql:host=x"); } }');
+    }
+}

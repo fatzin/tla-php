@@ -1,0 +1,39 @@
+diff --git a/src/Memory.php b/src/Memory.php
+index fb851d8..95ab4ed 100644
+--- a/src/Memory.php
++++ b/src/Memory.php
+@@ -509,7 +509,8 @@ final class Memory extends AbstractMetadataCapableAdapter implements
+         foreach ($this->data[$namespace] ?? [] as $key => $existingItem) {
+             if ($this->isCacheItemExpired($existingItem)) {
+                 unset($this->data[$namespace][$key]);
+-                break;
++
++                return;
+             }
+ 
+             if ($oldest === null) {
+diff --git a/test/unit/MemoryTest.php b/test/unit/MemoryTest.php
+index d7e9eca..ea9da61 100644
+--- a/test/unit/MemoryTest.php
++++ b/test/unit/MemoryTest.php
+@@ -82,4 +82,20 @@ final class MemoryTest extends AbstractCommonAdapterTest
+ 
+         self::assertFalse($storage->hasItem('baz'));
+     }
++
++    public function testKeepsOldestItemWhenAnExpiredItemMakesRoom(): void
++    {
++        $storage = new Memory(new MemoryOptions(['max_items' => 2]), $this->getClock());
++
++        self::assertTrue($storage->setItem('foo', 'bar'));
++        $storage->getOptions()->setTtl(10);
++        self::assertTrue($storage->setItem('bar', 'baz'));
++
++        $this->advanceTime(20);
++        self::assertTrue($storage->setItem('baz', 'qoo'));
++
++        self::assertTrue($storage->hasItem('foo'));
++        self::assertFalse($storage->hasItem('bar'));
++        self::assertTrue($storage->hasItem('baz'));
++    }
+ }
