@@ -447,6 +447,43 @@ final class ScenarioLimitsTest extends TestCase
     }
 
     /** Of a file that the code itself wrote, and of one that comes with the project. */
+    public function testACacheInCodeIsSharedByAllProcesses(): void
+    {
+        $write = '$r = \TlaPhp\root(); is_dir("$r/data/cache") || mkdir("$r/data/cache", 0777, true); $new = tempnam("$r/data/cache", "new"); file_put_contents($new, "<?php return [1, 2];"); rename($new, "$r/data/cache/report.php"); mkdir("$r/var/cache", 0777, true); file_put_contents("$r/var/cache/count", "3");';
+        $read = '$r = \TlaPhp\root(); Model::record("seen", [is_file("$r/data/cache/report.php") ? include "$r/data/cache/report.php" : null, is_file("$r/var/cache/count") ? file_get_contents("$r/var/cache/count") : null, count(glob("$r/data/cache/new*"))]);';
+        $report = $this->runCode("#[Scenario] class S { #[Process] public function a(\\TlaPhp\\Php\\App \$app) { {$write} } #[Process] public function b(\\TlaPhp\\Php\\App \$app) { {$read} }"
+            . ' #[AtEnd] public function never(): bool { return Model::recorded("seen")[0] !== [[1, 2], "3", 0]; } }');
+        self::assertSame('violation', $report->status, $report->toText());
+        self::assertStringContainsString('S::never()', $report->toText());
+    }
+
+    /** A cache may keep in the time of its file until when it is good, as that of Yii 2 does. */
+    public function testFilesHaveATime(): void
+    {
+        $this->addFile('data/given.txt', 'x');
+        $code = '#[Scenario] class S { #[Process] public function a(\TlaPhp\Php\App $app) { $r = \TlaPhp\root(); $now = time(); file_put_contents("$r/data/a", "x"); $seen = [filemtime("$r/data/a") - $now];'
+            . ' touch("$r/data/a", $now + 60); $seen[] = filemtime("$r/data/a") - $now; rename("$r/data/a", "$r/data/b"); $seen[] = filemtime("$r/data/b") - $now; $seen[] = file_get_contents("$r/data/b"); $seen[] = file_exists("$r/data/a");'
+            . ' file_put_contents("$r/data/b", "y"); $seen[] = filemtime("$r/data/b") - $now; $seen[] = @filemtime("$r/data/a"); $seen[] = filemtime("$r/data/given.txt") <= $now;'
+            . ' file_put_contents("/tmp/a", "z"); touch("/tmp/a", $now + 5); rename("/tmp/a", "$r/data/a"); $seen[] = filemtime("$r/data/a") - $now; touch("$r/data/c"); $seen[] = file_get_contents("$r/data/c"); Model::record("seen", $seen); }'
+            . ' #[AtEnd] public function ok(): bool { return Model::recorded("seen")[0] === [0, 60, 60, "x", false, 0, false, true, 5, ""]; } }';
+        $report = $this->runCode($code);
+        self::assertSame('ok', $report->status, $report->toText());
+    }
+
+    public function testTextGoesToTheErrorsWithoutAStream(): void
+    {
+        $report = $this->runCode('#[Scenario] class S { #[Process] public function a(\TlaPhp\Php\App $app) { Model::record("wrote", file_put_contents("php://stderr", ["a", "bc"])); } #[AtEnd] public function ok(): bool { return Model::recorded("wrote") === [3]; } }');
+        self::assertSame('ok', $report->status, $report->toText());
+    }
+
+    /** Two processes never make the same temporary file, and all of them see it at once. */
+    public function testEachProcessHasItsOwnTemporaryFile(): void
+    {
+        $make = '$r = \TlaPhp\root(); $new = tempnam("$r/data", "new"); file_put_contents($new, "x"); Model::record("moved", rename($new, "$r/data/done"));';
+        $report = $this->runCode("#[Scenario] class S { #[Process(times: 2)] public function a(\\TlaPhp\\Php\\App \$app) { {$make} } #[AtEnd] public function ok(): bool { return Model::recorded(\"moved\") === [true, true]; } }");
+        self::assertSame('ok', $report->status, $report->toText());
+    }
+
     public function testRealpathKnowsTheFilesOfAllProcesses(): void
     {
         $this->addFile('reports/given.txt', 'x');

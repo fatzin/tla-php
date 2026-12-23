@@ -116,7 +116,13 @@ final class Natives
     /** The text of a file that the application wrote and now includes, such as a template that was compiled. */
     public function findWritten(string $path): ?string
     {
-        return $this->files()?->getWritten($path);
+        return $this->files()?->getCode($path);
+    }
+
+    /** A name that no other process makes. */
+    public function makeName(int $length): string
+    {
+        return substr(md5("{$this->seed}/" . ++$this->tokens), 0, $length);
     }
 
     /** Null where what a scenario tells does not include files. */
@@ -1236,7 +1242,7 @@ final class Natives
                 }
                 return scandir($this->findFile($name, $args[0]));
             case 'filemtime':
-                return 1_767_225_600;
+                return $this->files() !== null ? $this->files()->getTime((string) $args[0]) : Files::GIVEN_AT;
             case 'filesize':
                 if ($this->files() !== null) {
                     $text = $this->files()->get($args[0]);
@@ -1685,7 +1691,7 @@ final class Natives
                 if ($interpreter->isCommandLine) {
                     return uniqid(...$args);
                 }
-                return ($args[0] ?? '') . substr(md5("{$this->seed}/" . ++$this->tokens), 0, 13);
+                return ($args[0] ?? '') . $this->makeName(13);
             case 'random_int':
             case 'rand':
             case 'mt_rand':
@@ -2378,6 +2384,9 @@ final class Natives
             case 'sha1_file':
             case 'hash_file':
             case 'parse_ini_file':
+                if ($name === 'file_put_contents' && preg_match('~^php://(stdout|stderr|output)$~i', (string) $args[0]) === 1) {
+                    return $this->useStream('fwrite', [$this->useStream('fopen', [strtolower((string) $args[0]), 'w']), is_array($args[1]) ? implode('', array_map($interpreter->toString(...), $args[1])) : $interpreter->toString($args[1])]);
+                }
                 return $this->files() !== null ? $this->files()->call($name, $args) : throw $interpreter->unsupported("{$name}() is modelled for a scenario with a whole application only");
             case 'pcntl_signal':
                 return true;

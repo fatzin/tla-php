@@ -100,7 +100,7 @@ Try the other half of the story as well: a second `#[Process]` method with the r
 | `$app->request($method, $uri, $body, $headers)` | Any other method |
 | `$app->as($user)` | Somebody who is logged in. Laravel: the id or the model. Symfony: what the user provider finds the user by, such as the e-mail. Without a framework: what is in the session, `['user_id' => 1]` |
 | `$app->with(['X-Key' => '...'])` | Headers for every request |
-| `$app->command('orders:expire', ['--force' => true])` | A command of the console, such as one from cron. Without a framework it is a file: `$app->command('bin/expire.php')` |
+| `$app->command('orders:expire', ['--force' => true])` | A command of the console, such as one from cron. Without a framework it is a file: `$app->command('bin/expire.php')`. The body of the `Answer` is what it wrote to its output, `STDOUT` too, and the status is its exit code |
 | `$app->http(fn ($method, $url) => [...])` | What other servers answer, in `boot()`. An array is JSON, an `Answer` has a status |
 | `$app->service(Checkout::class)` | A service from the container of the application |
 
@@ -135,4 +135,6 @@ A webhook is a request with the header that its sender signs. Two of the same we
   warm the cache first: `APP_ENV=prod php bin/console cache:warmup`.
 - **Laravel, Symfony with API Platform, CodeIgniter, CakePHP, Laminas, Mezzio, Slim, Yii 2, Yii 3 and plain PHP** were compared with the real application on PHP and MySQL: [how far to trust it](accuracy.md).
 - **Rate limiters** let requests through as they do in production. How often somebody came is not compared between orders.
+- **Files** that the application writes are seen by all processes, and so is a cache that is a `.php` file for `include`. What only the framework writes for itself belongs to each process: logs,
+  compiled templates and containers, `var/cache` of Symfony, and temporary files outside of the project. So a cache in a file that is old, or that two write at once, is found.
 - **Uploads** in a form (`$_FILES`) cannot be sent yet.

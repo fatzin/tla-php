@@ -1155,12 +1155,12 @@ class PDO
         }
     }
     public function prepare(string $query, array $options = []): PDOStatement { return new PDOStatement($this, $query); }
-    public function query(string $query, ?int $fetchMode = null): PDOStatement
+    public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement
     {
         $statement = new PDOStatement($this, $query);
         $statement->execute();
         if ($fetchMode !== null) {
-            $statement->setFetchMode($fetchMode);
+            $statement->setFetchMode($fetchMode, ...$fetchModeArgs);
         }
         return $statement;
     }
@@ -1215,6 +1215,7 @@ class PDO
         return $sql;
     }
     public function columnsOf_(string $sql, array $parameters): array { return \TlaPhp\Php\Db::columnsOf('sql', $this->translate_($sql), $parameters, $this->name); }
+    public function originsOf_(string $sql, array $parameters): array { return \TlaPhp\op('origins', $this->translate_($sql), $parameters) ?? \TlaPhp\unsupported('PDOStatement::getColumnMeta() is only modelled for the tables of MySQL'); }
     public function run(string $sql, array $parameters): mixed
     {
         // Several statements in one text, as DB::unprepared() sends them.
@@ -1240,7 +1241,7 @@ class PDO
         }
         $this->check_($sql, $parameters);
         $sql = $this->translate_($sql);
-        $result = $this->do_('sql', $sql, $parameters, $this->countsFound, $this->isLax);
+        $result = $this->do_('sql', $sql, $parameters, $this->countsFound, $this->isLax, true);
         if (is_array($result) && isset($result['ids'])) {
             $this->lastId = $result['ids'][$this->driver === 'pgsql' ? count($result['ids']) - 1 : 0] ?? ($this->driver === 'pgsql' ? $this->lastId : 0);
             return $result['rows'] ?? $result['count'];
@@ -1342,11 +1343,12 @@ class PDO
         }
     }
 
-    private static function fail_(string $state, int $number, string $kind, string $text): PDOException
+    /** An error of the server, or of PDO itself when it has no number. */
+    public static function fail_(string $state, ?int $number, string $kind, string $text): PDOException
     {
-        $exception = new PDOException("SQLSTATE[{$state}]: {$kind}: {$number} {$text}", 0);
+        $exception = new PDOException("SQLSTATE[{$state}]: {$kind}: " . ($number === null ? '' : "{$number} ") . $text, 0);
         \TlaPhp\write_property($exception, 'code', $state);
-        $exception->errorInfo = [$state, $number, $text];
+        $exception->errorInfo = $number === null ? [$state, 0] : [$state, $number, $text];
         return $exception;
     }
 
@@ -1372,7 +1374,10 @@ class PDOStatement implements IteratorAggregate
     private array $rows = [];
     private int $count = 0;
     private int $mode;
-    private mixed $argument = null;
+    /** What setFetchMode() was given with the mode: a column, a class and what its constructor takes, or an object. */
+    private array $arguments = [];
+    /** The variables of bindColumn(). */
+    private array $columns = [];
     private bool $isDone = false;
     private array $sent = [];
 
@@ -1418,70 +1423,204 @@ class PDOStatement implements IteratorAggregate
     }
     public function rowCount(): int { return $this->count; }
     public function columnCount(): int { return $this->isDone ? count($this->pdo->columnsOf_($this->queryString, $this->sent)) : 0; }
+    private ?array $origins = null;
+    public function getColumnMeta(int $column): array|false
+    {
+        if ($column < 0) {
+            throw new ValueError('PDOStatement::getColumnMeta(): Argument #1 ($column) must be greater than or equal to 0');
+        }
+        if (!$this->isDone) {
+            return false;
+        }
+        $this->origins ??= $this->pdo->originsOf_($this->queryString, $this->sent);
+        $found = $this->origins[$column] ?? false;
+        return is_string($found) ? \TlaPhp\unsupported("What PDOStatement::getColumnMeta() says of an expression is not modelled, except for COUNT(): {$found}") : $found;
+    }
     public function errorCode(): ?string { return $this->isDone ? '00000' : null; }
     public function errorInfo(): array { return [$this->isDone ? '00000' : '', null, null]; }
     public function closeCursor(): bool { $this->rows = []; return true; }
-    public function setFetchMode(int $mode, mixed $argument = null): bool
+    public function bindColumn(string|int $column, mixed &$var, int $type = PDO::PARAM_STR, int $maxLength = 0, mixed $driverOptions = null): bool
     {
-        $this->mode = $mode;
-        $this->argument = $argument;
+        $this->columns[$column] = [&$var, $type];
         return true;
     }
-    private static function both(array $row): array
+    public function setFetchMode(int $mode, mixed ...$args): bool
     {
-        $both = [];
-        foreach (array_keys($row) as $index => $name) {
-            $both[$name] = $row[$name];
-            $both[$index] = $row[$name];
+        $given = count($args) + 1;
+        $kind = $mode & 0xFFFF;
+        $wanted = $kind === PDO::FETCH_COLUMN || $kind === PDO::FETCH_INTO || $kind === PDO::FETCH_CLASS ? 2 : 1;
+        if ($kind === PDO::FETCH_CLASS ? $given < 2 : $given !== $wanted) {
+            throw new ArgumentCountError('PDOStatement::setFetchMode() expects ' . ($kind === PDO::FETCH_CLASS ? 'at least' : 'exactly') . " {$wanted} arguments for the fetch mode provided, {$given} given");
         }
-        return $both;
+        if ($kind === PDO::FETCH_INTO && !is_object($args[0])) {
+            throw new TypeError('PDOStatement::setFetchMode(): Argument #2 must be of type object, ' . get_debug_type($args[0]) . ' given');
+        }
+        $this->mode = $mode;
+        $this->arguments = $args;
+        return true;
     }
-    private function shape(array $row, int $mode, mixed $argument): mixed
+    /** One row as a mode gives it: `$first` is 1 when its first column is the key of the group. */
+    private function shape(array $row, int $mode, array $arguments, int $first = 0): mixed
     {
-        return match ($mode) {
-            PDO::FETCH_ASSOC => $row,
-            PDO::FETCH_NUM => array_values($row),
-            PDO::FETCH_BOTH => self::both($row),
-            PDO::FETCH_OBJ => (object) $row,
-            PDO::FETCH_COLUMN => array_values($row)[$argument ?? 0],
-            default => \TlaPhp\unsupported('This PDO fetch mode is not modelled'),
-        };
+        if ($first === 1) {
+            array_shift($row);
+        }
+        switch ($mode & 0xFFFF) {
+            case PDO::FETCH_ASSOC:
+                return \TlaPhp\Php\StatementRows::byName($row);
+            case PDO::FETCH_NAMED:
+                $named = [];
+                foreach ($row as $name => $value) {
+                    $named[explode("\0", (string) $name)[0]][] = $value;
+                }
+                return array_map(static fn (array $values) => count($values) === 1 ? $values[0] : $values, $named);
+            case PDO::FETCH_NUM:
+                return array_values($row);
+            case 0:
+            case PDO::FETCH_BOTH:
+                $both = [];
+                foreach (array_keys($row) as $index => $name) {
+                    $both[explode("\0", (string) $name)[0]] = $row[$name];
+                    $both[$index + $first] = $row[$name];
+                }
+                return $both;
+            case PDO::FETCH_OBJ:
+                return (object) \TlaPhp\Php\StatementRows::byName($row);
+            case PDO::FETCH_COLUMN:
+                return $this->pick_($row, $arguments[0] ?? 0);
+            case PDO::FETCH_FUNC:
+                return $arguments[0](...array_values($row));
+            case PDO::FETCH_KEY_PAIR:
+                if (count($row) !== 2) {
+                    throw PDO::fail_('HY000', null, 'General error', 'PDO::FETCH_KEY_PAIR fetch mode requires the result set to contain exactly 2 columns.');
+                }
+                [$key, $value] = array_values($row);
+                return [(string) $key => $value];
+            case PDO::FETCH_BOUND:
+                return true;
+            case PDO::FETCH_INTO:
+                foreach (\TlaPhp\Php\StatementRows::byName($row) as $name => $value) {
+                    $arguments[0]->$name = $value;
+                }
+                return $arguments[0];
+            case PDO::FETCH_CLASS:
+                if (($mode & (PDO::FETCH_CLASSTYPE | PDO::FETCH_SERIALIZE)) === 0) {
+                    return \TlaPhp\Php\StatementRows::make($row, $arguments[0] ?? 'stdClass', $arguments[1] ?? [], ($mode & PDO::FETCH_PROPS_LATE) !== 0);
+                }
+        }
+        \TlaPhp\unsupported('This PDO fetch mode is not modelled');
     }
-    public function fetch(int $mode = 0): mixed
+    private function pick_(array $row, int $column): mixed
     {
-        return $this->rows === [] ? false : $this->shape(array_shift($this->rows), $mode === 0 ? $this->mode : $mode, $this->argument);
+        return $column >= 0 && $column < count($row) ? array_values($row)[$column] : throw new ValueError($column < 0 ? 'Column index must be greater than or equal to 0' : 'Invalid column index');
+    }
+    /** @return array<string, mixed>|null the next row, which the bound columns have too */
+    private function take_(): ?array
+    {
+        if ($this->rows === []) {
+            return null;
+        }
+        $row = array_shift($this->rows);
+        foreach ($this->columns as $column => [, $type]) {
+            if (is_string($column) && !array_key_exists($column, $row)) {
+                throw PDO::fail_('HY000', null, 'General error', "Did not find column name '{$column}' in the defined columns; it will not be bound");
+            }
+            $value = is_int($column) ? $this->pick_($row, $column - 1) : $row[$column];
+            $this->columns[$column][0] = $value === null ? null : match ($type) {
+                PDO::PARAM_INT => (int) $value,
+                PDO::PARAM_BOOL => (bool) $value,
+                default => (string) $value,
+            };
+        }
+        return $row;
+    }
+    /** @return array{0?: mixed} the next row in the mode of the statement, or nothing: for a loop */
+    public function next_(): array
+    {
+        $row = $this->take_();
+        return $row === null ? [] : [$this->shape($row, $this->mode, $this->arguments)];
+    }
+    public function fetch(int $mode = 0, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
+    {
+        if ($cursorOrientation !== PDO::FETCH_ORI_NEXT) {
+            \TlaPhp\unsupported('A PDO cursor that goes back is not modelled');
+        }
+        $kind = $mode & 0xFFFF;
+        if ($kind === PDO::FETCH_FUNC) {
+            throw new ValueError('Can only use PDO::FETCH_FUNC in PDOStatement::fetchAll()');
+        }
+        if (($kind === PDO::FETCH_CLASS || $kind === PDO::FETCH_INTO) && $this->arguments === []) {
+            throw PDO::fail_('HY000', null, 'General error', $kind === PDO::FETCH_CLASS ? 'No fetch class specified' : 'No fetch-into object specified.');
+        }
+        $row = $this->take_();
+        $mode = $mode === 0 ? $this->mode : $mode;
+        return $row === null ? false : $this->shape($row, $mode, $this->arguments);
     }
     public function fetchColumn(int $column = 0): mixed
     {
-        return $this->rows === [] ? false : array_values(array_shift($this->rows))[$column];
+        $row = $this->take_();
+        return $row === null ? false : $this->pick_($row, $column);
     }
-    public function fetchObject(?string $class = 'stdClass'): object|false
+    public function fetchObject(?string $class = 'stdClass', array $constructorArgs = []): object|false
     {
-        if ($class !== 'stdClass') {
-            \TlaPhp\unsupported('fetchObject() with a class is not modelled');
+        if ($class !== null && !class_exists($class)) {
+            throw new TypeError("PDOStatement::fetchObject(): Argument #1 (\$class) must be a valid class name, {$class} given");
         }
-        return $this->fetch(PDO::FETCH_OBJ);
+        $row = $this->take_();
+        return $row === null ? false : \TlaPhp\Php\StatementRows::make($row, $class ?? 'stdClass', $constructorArgs);
     }
-    public function fetchAll(int $mode = 0, mixed $argument = null): array
+    public function fetchAll(int $mode = 0, mixed ...$args): array
     {
-        $mode = $mode === 0 ? $this->mode : $mode;
-        $rows = $this->rows;
-        $this->rows = [];
-        if ($mode === PDO::FETCH_KEY_PAIR) {
-            $pairs = [];
-            foreach ($rows as $row) {
-                [$key, $value] = array_values($row);
-                $pairs[$key] = $value;
+        $kind = $mode & 0xFFFF;
+        $given = count($args) + 1;
+        if ($kind === PDO::FETCH_LAZY) {
+            throw new ValueError('PDOStatement::fetchAll(): Argument #1 ($mode) cannot be PDO::FETCH_LAZY in PDOStatement::fetchAll()');
+        }
+        if ($kind === PDO::FETCH_FUNC && $given !== 2) {
+            throw new ArgumentCountError("PDOStatement::fetchAll() expects exactly 2 argument for PDO::FETCH_FUNC, {$given} given");
+        }
+        if (!in_array($kind, [PDO::FETCH_FUNC, PDO::FETCH_CLASS, PDO::FETCH_COLUMN], true) && $given > 1) {
+            throw new ArgumentCountError("PDOStatement::fetchAll() expects exactly 1 argument for the fetch mode provided, {$given} given");
+        }
+        // The arguments of setFetchMode() go with its mode only.
+        $arguments = $mode === 0 || $kind === PDO::FETCH_INTO ? $this->arguments : $args;
+        if ($kind === PDO::FETCH_INTO && $arguments === []) {
+            throw PDO::fail_('HY000', null, 'General error', 'No fetch-into object specified.');
+        }
+        $group = $mode & PDO::FETCH_UNIQUE;
+        if ($kind === 0) {
+            $mode |= ($mode === 0 ? $this->mode : $this->mode & 0xFFFF);
+        }
+        $rows = [];
+        while (($row = $this->take_()) !== null) {
+            if ($group === 0) {
+                $value = $this->shape($row, $mode, $arguments);
+                if (($mode & 0xFFFF) === PDO::FETCH_KEY_PAIR) {
+                    $rows[array_key_first($value)] = reset($value);
+                } else {
+                    $rows[] = $value;
+                }
+                continue;
             }
-            return $pairs;
+            if (($mode & 0xFFFF) === PDO::FETCH_COLUMN) {
+                // With a column that is named, a group has that one as its key and the first one as its values.
+                $column = $arguments[0] ?? null;
+                $key = $group === PDO::FETCH_GROUP && $column !== null ? $this->pick_($row, $column) : reset($row);
+                $value = $group === PDO::FETCH_GROUP && $column !== null ? reset($row) : $this->pick_($row, $column ?? 1);
+            } else {
+                $key = reset($row);
+                $value = $this->shape($row, $mode, $arguments, 1);
+            }
+            $key = (string) $key;
+            if ($group === PDO::FETCH_UNIQUE) {
+                $rows[$key] = $value;
+            } else {
+                $rows[$key][] = $value;
+            }
         }
-        $result = [];
-        foreach ($rows as $row) {
-            $result[] = $this->shape($row, $mode, $argument ?? $this->argument);
-        }
-        return $result;
+        return $rows;
     }
-    public function getIterator(): Iterator { return new ArrayIterator($this->fetchAll()); }
+    public function getIterator(): Iterator { return new \TlaPhp\Php\StatementRows($this); }
 }
 }
 
@@ -1547,6 +1686,65 @@ final class Secure implements \Random\CryptoSafeEngine { public function generat
 }
 
 namespace TlaPhp\Php {
+
+/** A loop over a statement of PDO, which takes one row at a time: those after a `break` are still there. */
+final class StatementRows implements \Iterator
+{
+    /** @var array{0?: mixed} */
+    private array $row;
+    private int $index = 0;
+
+    public function __construct(private readonly \PDOStatement $statement)
+    {
+        $this->row = $statement->next_();
+    }
+    /**
+     * A row by its names, where the last one of two has the value.
+     *
+     * @param array<string, mixed> $row one with a number after the name of the second one, see Database::$keepsSame
+     */
+    public static function byName(array $row): array
+    {
+        if (!str_contains(implode(',', array_keys($row)), "\0")) {
+            return $row;
+        }
+        $named = [];
+        foreach ($row as $name => $value) {
+            $named[explode("\0", (string) $name)[0]] = $value;
+        }
+        return $named;
+    }
+    /** An object with a row in it. What the class says of who may write a property does not hold for PDO and mysqli, and the constructor comes last. */
+    public static function make(array $row, string $class, array $arguments = [], bool $isLate = false): object
+    {
+        $row = self::byName($row);
+        if ($class === 'stdClass') {
+            return (object) $row;
+        }
+        $reflection = new \ReflectionClass($class);
+        if ($arguments !== [] && $reflection->getConstructor() === null) {
+            throw new \Error('User-supplied statement does not accept constructor arguments');
+        }
+        $object = $reflection->newInstanceWithoutConstructor();
+        // PHP itself writes and calls, so no file with strict types does: '2.50' goes into a float.
+        $start = static fn () => $reflection->getConstructor() === null ? null : \TlaPhp\call($object, '__construct', $arguments);
+        $isLate ? $start() : null;
+        foreach ($row as $name => $value) {
+            \TlaPhp\reflect('set', $object, $name, $value, $class);
+        }
+        $isLate ? null : $start();
+        return $object;
+    }
+    public function rewind(): void {}
+    public function valid(): bool { return $this->row !== []; }
+    public function current(): mixed { return $this->row[0]; }
+    public function key(): int { return $this->index; }
+    public function next(): void
+    {
+        $this->row = $this->statement->next_();
+        $this->index++;
+    }
+}
 
 /** What ArrayObject and ArrayIterator share. */
 trait ArrayStorage

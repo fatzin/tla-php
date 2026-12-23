@@ -145,5 +145,56 @@
             7,
             "ERROR:  syntax error at or near \"FROM\"\nLINE 1: SELECT `id` FROM items\n                    ^"
         ]
+    ],
+    "two of one name": [
+        [
+            [
+                1,
+                true,
+                false,
+                2,
+                2,
+                "b",
+                0,
+                false,
+                "2.00"
+            ]
+        ],
+        {
+            "id": [
+                1,
+                2,
+                2
+            ],
+            "on_sale": [
+                true,
+                false,
+                false
+            ],
+            "name": "b",
+            "stock": 0,
+            "price": "2.00"
+        },
+        {
+            "id": 2,
+            "on_sale": false,
+            "name": "b",
+            "stock": 0,
+            "price": "2.00"
+        }
+    ],
+    "groups": [
+        {
+            "1": [
+                "a"
+            ],
+            "": [
+                "b"
+            ]
+        },
+        {
+            "1": "a",
+            "": "b"
+        }
     ]
 }

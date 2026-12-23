@@ -6,8 +6,8 @@ namespace TlaPhp\Php\Run;
 
 /**
  * The files of a whole application. Those of the project are read, and never written: what the application writes is
- * in memory. A temporary file, or one of var/cache, is of the process that wrote it; all others are of all processes,
- * so what one does with them is a step.
+ * in memory. A temporary file, or one that only the framework writes for itself, is of the process that wrote it. All
+ * others are of all processes, so what one does with them is a step.
  */
 final class Files
 {
@@ -18,10 +18,18 @@ final class Files
      * What a framework writes for itself, and any request could write again: logs, compiled code and copies of assets.
      * A cache that holds what the application puts in it is not here.
      */
-    private const string OWN = '~^(var/(cache|log|tmp)|storage/(framework|logs|pail)|bootstrap/cache|(var/|tmp/|writable/)?logs?|writable/debugbar|runtime/(logs?|debug|HTML|URI|CSS|mail)|tmp/cache/(models|persistent|views)|data/cache/([^/]*\.php|wsw\w+)|([\w-]+/)?(web|public|webroot)/assets/(\w+/)?[0-9a-f]{6,8})(/|$)~';
+    private const string OWN = '~^(var/(log|tmp)|var/cache/(CompiledContainer|CompiledProxy)\w*\.php|storage/(framework|logs|pail)|bootstrap/cache|(var/|tmp/|writable/)?logs?|writable/debugbar|runtime/(logs?|debug|HTML|URI|CSS|mail)|tmp/cache/(models|persistent|views)|data/cache/((module-)?(config|classmap)-cache\.[^/]*|fastroute\.php[^/]*|wsw\w+)|([\w-]+/)?(web|public|webroot)/assets/(\w+/)?[0-9a-f]{6,8})(/|$)~';
+
+    /** Where a cache of the application may be a file of PHP. What a compiler of templates or services leaves is the same for everybody, and is not one. */
+    private const string KEPT_AS_CODE = '~^(var|data|cache|tmp|storage|runtime|writable)/(?!.*(twig|smarty|blade|views?|templates?|compil|prox(y|ies)|container)).*\.php$~i';
+
+    /** When the files were written that the project comes with, and those that only this process sees. */
+    public const int GIVEN_AT = 1_767_225_600;
 
     /** @var array<string, string> the files of this process */
     private array $own = [];
+    /** @var array<string, int> the time that touch() gave to some of them */
+    private array $times = [];
     /** @var array<string, true> directories that this process made */
     private array $directories = [];
     /** @var array<int, array{string, string, bool}> the path of each open stream that is written, what is already saved of it, and whether it only adds */
@@ -30,7 +38,7 @@ final class Files
     private array $paths = [];
     /** @var array<int, array{string, string}> the lock of each open stream that has one */
     private array $locks = [];
-    private int $temporary = 0;
+    private ?bool $isSymfony = null;
 
     public function __construct(private readonly Interpreter $interpreter)
     {
@@ -38,7 +46,7 @@ final class Files
 
     public function reset(): void
     {
-        [$this->own, $this->directories, $this->open, $this->paths, $this->locks, $this->temporary] = [[], [], [], [], [], 0];
+        [$this->own, $this->times, $this->directories, $this->open, $this->paths, $this->locks] = [[], [], [], [], [], []];
     }
 
     public function copy(): self
@@ -78,13 +86,16 @@ final class Files
     private function isOwn(string $file): bool
     {
         $inside = $this->inProject($file);
+        if ($inside !== null && $this->isCache($file)) {
+            return true;
+        }
         return $inside === null ? preg_match('~^/(tmp|dev|etc|proc|sys|usr|bin|root|\.[^/]+|home/[^/]+/\.[^/]+)(/|$)~', $file) === 1 : preg_match(self::OWN, $inside) === 1;
     }
 
     private function isShared(string $file): bool
     {
         $inside = $this->inProject($file);
-        return !$this->isOwn($file) && $inside !== '' && ($inside === null || preg_match(self::FIXED, $inside) !== 1);
+        return !$this->isOwn($file) && $inside !== '' && ($inside === null || preg_match(self::FIXED, $inside) !== 1 || preg_match(self::KEPT_AS_CODE, $inside) === 1);
     }
 
     /** @param list<mixed> $arguments */
@@ -117,9 +128,19 @@ final class Files
         return $this->own[$file] ?? null;
     }
 
+    /** The cache of the system of Symfony. Any other application has files of its own there. */
     private function isCache(string $file): bool
     {
-        return str_starts_with($this->inProject($file) ?? '', 'var/cache/');
+        if (!str_starts_with($this->inProject($file) ?? '', 'var/cache/')) {
+            return false;
+        }
+        return $this->isSymfony ??= is_dir($this->interpreter->program->getRoot() . '/vendor/symfony/http-kernel');
+    }
+
+    /** The code that a process wrote, for `include`. */
+    public function getCode(string $path): ?string
+    {
+        return $this->getWritten($path) ?? ($this->isShared($this->clean($path)) ? $this->get($path) : null);
     }
 
     /** What the project has there. A secret is not read. */
@@ -138,6 +159,30 @@ final class Files
     public function findReal(string $path): ?string
     {
         return $this->has($path) || $this->hasDirectory($path) ? $this->clean($path) : null;
+    }
+
+    /** When it was written, or what touch() said. */
+    public function getTime(string $path): int|false
+    {
+        $file = $this->clean($path);
+        if ($this->getWritten($path) !== null) {
+            return $this->times[$file] ?? self::GIVEN_AT;
+        }
+        $time = $this->isShared($file) ? $this->ask('time', $file, [], true) : null;
+        return $time ?? ($this->getGivenKind($file) !== null || $this->hasDirectory($path) ? self::GIVEN_AT : $this->fail("filemtime(): stat failed for {$path}"));
+    }
+
+    private function touch(string $path, ?int $at): void
+    {
+        $file = $this->clean($path);
+        if ($this->isShared($file)) {
+            $this->ask('touch', $file, [$this->getGiven($file) ?? '', $at]);
+            return;
+        }
+        $this->has($path) || $this->put($path, '');
+        if ($at !== null) {
+            $this->times[$file] = $at;
+        }
     }
 
     private function getGivenKind(string $file): ?string
@@ -184,16 +229,21 @@ final class Files
         return $names;
     }
 
-    public function put(string $path, string $text): void
+    /** @param int|null $at the time of the file that was moved there */
+    public function put(string $path, string $text, ?int $at = null): void
     {
         $file = $this->clean($path);
         if (!$this->isShared($file)) {
             $this->own[$file] = $text;
+            unset($this->times[$file]);
+            if ($at !== null) {
+                $this->times[$file] = $at;
+            }
             if ($this->isCache($file)) {
                 $this->interpreter->keep("file:{$file}", $text);
             }
         } else {
-            $this->ask('put', $file, [$text]);
+            $this->ask('put', $file, $at === null ? [$text] : [$text, $at]);
         }
     }
 
@@ -201,7 +251,7 @@ final class Files
     {
         $file = $this->clean($path);
         if (isset($this->own[$file])) {
-            unset($this->own[$file]);
+            unset($this->own[$file], $this->times[$file]);
             return true;
         }
         if ($this->isShared($file) && $this->ask('delete', $file)) {
@@ -334,11 +384,16 @@ final class Files
             case 'rename':
             case 'move_uploaded_file':
             case 'copy':
+                [$from, $to] = [$this->clean($a[0]), $this->clean($a[1])];
+                // In one step: nobody sees both of them, or none.
+                if ($name !== 'copy' && $this->isShared($from) && $this->isShared($to) && $this->ask('move', $from, [$this->inProject($to) ?? $to])) {
+                    return true;
+                }
                 $text = $this->get($a[0]);
                 if ($text === null) {
                     return $this->fail("{$name}({$a[0]}" . ($name === 'copy' ? '): Failed to open stream' : ",{$a[1]})") . ': No such file or directory');
                 }
-                $this->put($a[1], $text);
+                $this->put($a[1], $text, $name === 'copy' ? null : $this->times[$from] ?? null);
                 if ($name !== 'copy') {
                     $this->remove($a[0]);
                 }
@@ -354,13 +409,11 @@ final class Files
                 return true;
             case 'tempnam':
                 // In the directory for temporary files when there is no such one.
-                $file = ($this->hasDirectory($a[0] ?? '') ? rtrim($this->clean($a[0]), '/') : '/tmp') . '/' . ($a[1] ?? '') . str_pad((string) ++$this->temporary, 6, '0', STR_PAD_LEFT);
-                $this->own[$file] = '';
+                $file = ($this->hasDirectory($a[0] ?? '') ? rtrim($this->clean($a[0]), '/') : '/tmp') . '/' . ($a[1] ?? '') . $this->interpreter->natives->makeName(6);
+                $this->put($file, '');
                 return $file;
             case 'touch':
-                if (!$this->has($a[0])) {
-                    $this->put($a[0], '');
-                }
+                $this->touch($a[0], $a[1] ?? null);
                 return true;
             case 'chmod':
             case 'chown':

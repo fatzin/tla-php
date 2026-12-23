@@ -39,15 +39,16 @@ final class FileData
         return is_array($entry) ? $entry : null;
     }
 
-    private function save(string $disk, string $path, string $contents): void
+    private function save(string $disk, string $path, string $contents, ?int $at = null): void
     {
-        $this->state['cache'][self::key($disk, $path)] = [['#file' => $contents, 'at' => $this->state['now']], null];
+        $this->state['cache'][self::key($disk, $path)] = [['#file' => $contents, 'at' => $at ?? $this->state['now']], null];
         ksort($this->state['cache']);
     }
 
-    public function doPut(string $disk, string $path, string $contents): bool
+    /** @param int|null $at the time that it says it was written, when that is another one than now */
+    public function doPut(string $disk, string $path, string $contents, ?int $at = null): bool
     {
-        $this->save($disk, $path, $contents);
+        $this->save($disk, $path, $contents, $at);
 
         return true;
     }
@@ -63,6 +64,9 @@ final class FileData
     public function doSize(string $disk, string $path): ?int { $file = $this->file($disk, $path); return $file === null ? null : strlen($file['#file']); }
     public function doTime(string $disk, string $path): ?int { return $this->file($disk, $path)['at'] ?? null; }
 
+    /** @param string $given what the file has before anybody writes it */
+    public function doTouch(string $disk, string $path, string $given, ?int $at = null): bool { return $this->doPut($disk, $path, $this->doGet($disk, $path) ?? $given, $at); }
+
     public function doDelete(string $disk, string $path): bool
     {
         unset($this->state['cache'][self::key($disk, $path)]);
@@ -70,14 +74,14 @@ final class FileData
         return true;
     }
 
-    /** What Flysystem does: the destination is overwritten; a source that is not there is a failure. */
+    /** What Flysystem and rename() do: the destination is overwritten, and has the time of the source; a source that is not there is a failure. */
     public function doMove(string $disk, string $from, string $to): bool
     {
         $file = $this->file($disk, $from);
         if ($file === null) {
             return false;
         }
-        $this->save($disk, $to, $file['#file']);
+        $this->save($disk, $to, $file['#file'], $file['at']);
         if ($from !== $to) {
             unset($this->state['cache'][self::key($disk, $from)]);
         }

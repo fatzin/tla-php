@@ -43,6 +43,8 @@ class Database
     public int $written = 0;
     /** Whether a value that does not fit is an error, as in the strict mode of MySQL. The World sets it for each statement. */
     public bool $isStrict = true;
+    /** Whether two columns of one name are both in a row, the later one with a number after a NUL: for a client that reads them by their position. */
+    public bool $keepsSame = false;
     /** Where the rows without a value go in ORDER BY: 1 when they are first, and -1 when they are last. */
     protected int $nulls = 1;
 
@@ -1014,7 +1016,7 @@ class Database
             foreach ($rows as $row) {
                 $key = [];
                 foreach ($row as $name => $value) {
-                    $key[] = static::keyOf($value, $kinds[$name] ?? null);
+                    $key[] = static::keyOf($value, $kinds[explode("\0", (string) $name)[0]] ?? null);
                 }
                 $seen[serialize($key)] ??= $row;
             }
@@ -1245,12 +1247,23 @@ class Database
             [$expression, $alias] = $column;
             if ($expression[0] === '*') {
                 foreach (isset($expression[1]) ? [$expression[1] => $env['rows'][$expression[1]] ?? throw $this->unknownColumn("{$expression[1]}.*")] : $env['rows'] as $values) {
-                    $row = [...$row, ...($isInner ? $values : array_map(static fn (mixed $value) => $value instanceof Decimal ? (string) $value : $value, $values))];
+                    $values = $isInner ? $values : array_map(static fn (mixed $value) => $value instanceof Decimal ? (string) $value : $value, $values);
+                    if (!$isInner && $this->keepsSame && array_intersect_key($row, $values) !== []) {
+                        foreach ($values as $name => $value) {
+                            $row[array_key_exists($name, $row) ? "{$name}\0" . count($row) : $name] = $value;
+                        }
+                    } else {
+                        $row = [...$row, ...$values];
+                    }
                 }
                 continue;
             }
             $value = $this->evaluate($expression, $env, $process);
-            $row[$alias ?? $this->nameOf($expression, $column[2] ?? null)] = $value instanceof Decimal && !$isInner ? (string) $value : $value;
+            $name = $alias ?? $this->nameOf($expression, $column[2] ?? null);
+            if (!$isInner && $this->keepsSame && array_key_exists($name, $row)) {
+                $name .= "\0" . count($row);
+            }
+            $row[$name] = $value instanceof Decimal && !$isInner ? (string) $value : $value;
         }
         return $row;
     }
@@ -1887,6 +1900,49 @@ class Database
             foreach (isset($expression[1]) ? [$expression[1]] : array_keys($env['of']) as $from) {
                 foreach (isset($env['derived'][$from]) ? array_keys($env['derived'][$from]) : $this->getColumns($env['of'][$from]) as $name) {
                     $columns[] = [(string) $name, isset($env['derived'][$from]) ? $env['derived'][$from][$name] : $this->kindOfColumn($env['of'][$from], (string) $name)];
+                }
+            }
+        }
+        return $columns;
+    }
+
+    /**
+     * The table and the column behind each column that a query gives.
+     *
+     * @param array<string, mixed> $query
+     * @return list<array{name: string, alias: ?string, table: ?string, column: ?string, isCount: bool, isOptional: bool}> no table for an expression, or for a column of another query
+     */
+    public function listOrigins(array $query): array
+    {
+        $env = $this->envOfQuery($query, null);
+        // Those that have no row for each one of the others.
+        $optional = $before = [];
+        foreach ([[null, $query['from']], ...$query['joins'] ?? []] as [$type, $from]) {
+            if ($from !== null) {
+                $optional = [...$optional, ...($type === 'left' ? [$from[1]] : []), ...($type === 'right' ? $before : [])];
+                $before[] = $from[1];
+            }
+        }
+        $find = static fn (string $name, ?string $alias, ?string $column) => ['name' => $name, 'alias' => $alias, 'table' => ($env['of'][$alias ?? ''] ?? '') ?: null, 'column' => $column, 'isCount' => false, 'isOptional' => in_array($alias, $optional, true)];
+        $columns = [];
+        foreach ($query['columns'] as $column) {
+            [$expression, $alias] = $column;
+            $name = $expression[0] === '*' ? '' : $alias ?? $this->nameOf($expression, $column[2] ?? null);
+            if ($expression[0] === 'col') {
+                $at = strrpos($expression[1], '.');
+                $of = $at === false ? null : substr($expression[1], 0, $at);
+                $wanted = $at === false ? $expression[1] : substr($expression[1], $at + 1);
+                foreach ($of === null ? array_keys($env['of']) : [] as $from) {
+                    $of ??= isset($env['derived'][$from]) ? (array_key_exists($wanted, $env['derived'][$from]) ? (string) $from : null) : (isset($this->schema[$env['of'][$from]]['columns'][$wanted]) ? (string) $from : null);
+                }
+                $columns[] = $find($name, $of, $wanted);
+            } elseif ($expression[0] !== '*') {
+                $columns[] = ['isCount' => $expression[0] === 'fn' && $expression[1] === 'count'] + $find($name, null, null);
+            } else {
+                foreach (isset($expression[1]) ? [$expression[1]] : array_keys($env['of']) as $from) {
+                    foreach (isset($env['derived'][$from]) ? array_keys($env['derived'][$from]) : $this->getColumns($env['of'][$from]) as $one) {
+                        $columns[] = $find((string) $one, (string) $from, (string) $one);
+                    }
                 }
             }
         }

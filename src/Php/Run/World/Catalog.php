@@ -243,6 +243,69 @@ final class Catalog
     }
 
     /**
+     * What a client of MySQL is told of a column of a result, as PDOStatement::getColumnMeta() has it.
+     *
+     * @param array{name: string, alias: ?string, table: ?string, column: ?string, isCount: bool, isOptional: bool} $origin
+     * @return array<string, mixed>|string the name of the column when that is not known
+     */
+    public static function describe(Database $database, array $origin): array|string
+    {
+        if ($origin['isCount']) {
+            return ['native_type' => 'LONGLONG', 'pdo_type' => 1, 'flags' => ['not_null'], 'table' => '', 'name' => $origin['name'], 'len' => 21, 'precision' => 0];
+        }
+        $row = null;
+        [$names, $rows] = $origin['table'] === null ? [[], []] : self::ofMySql($database, 'app')['information_schema.columns'];
+        foreach ($rows as $values) {
+            $row ??= $values[1] === $origin['table'] && $values[2] === $origin['column'] ? array_combine($names, $values) : null;
+        }
+        if ($row === null) {
+            return $origin['name'];
+        }
+        $isUnsigned = str_contains($row['column_type'], 'unsigned');
+        $length = (int) $row['character_maximum_length'];
+        preg_match('/\((\d+)(?:,(\d+))?\)/', $row['column_type'], $size);
+        [$native, $kind, $shown, $precision] = match ($row['data_type']) {
+            'tinyint' => ['TINY', 1, $row['column_type'] === 'tinyint(1)' ? 1 : ($isUnsigned ? 3 : 4), 0],
+            'smallint' => ['SHORT', 1, $isUnsigned ? 5 : 6, 0],
+            'mediumint' => ['INT24', 1, $isUnsigned ? 8 : 9, 0],
+            'int' => ['LONG', 1, $isUnsigned ? 10 : 11, 0],
+            'bigint' => ['LONGLONG', 1, 20, 0],
+            'year' => ['YEAR', 1, 4, 0],
+            'decimal' => ['NEWDECIMAL', 2, $row['numeric_precision'] + ($isUnsigned ? 0 : 1) + ($row['numeric_scale'] > 0 ? 1 : 0), $row['numeric_scale']],
+            'double' => ['DOUBLE', 2, (int) ($size[1] ?? 22), (int) ($size[2] ?? 31)],
+            'float' => ['FLOAT', 2, (int) ($size[1] ?? 12), (int) ($size[2] ?? 31)],
+            'varchar' => ['VAR_STRING', 2, $length * 4, 0],
+            'char', 'enum' => ['STRING', 2, $length * 4, 0],
+            'varbinary' => ['VAR_STRING', 2, (int) ($size[1] ?? 1), 0],
+            'binary' => ['STRING', 2, (int) ($size[1] ?? 1), 0],
+            'tinytext' => ['BLOB', 2, 1_020, 0],
+            'text' => ['BLOB', 2, 262_140, 0],
+            'mediumtext' => ['BLOB', 2, 67_108_860, 0],
+            'longtext' => ['BLOB', 2, 4_294_967_295, 0],
+            'json' => ['JSON', 2, 4_294_967_295, 0],
+            'tinyblob' => ['BLOB', 2, 255, 0],
+            'blob' => ['BLOB', 2, 65_535, 0],
+            'mediumblob' => ['BLOB', 2, 16_777_215, 0],
+            'longblob' => ['BLOB', 2, 4_294_967_295, 0],
+            'date' => ['DATE', 2, 10, 0],
+            'datetime', 'timestamp' => [strtoupper($row['data_type']), 2, 19 + (($size[1] ?? 0) > 0 ? $size[1] + 1 : 0), (int) ($size[1] ?? 0)],
+            'time' => ['TIME', 2, 10 + (($size[1] ?? 0) > 0 ? $size[1] + 1 : 0), (int) ($size[1] ?? 0)],
+            default => [null, 0, 0, 0],
+        };
+        if ($native === null) {
+            return $origin['name'];
+        }
+        $flags = array_keys(array_filter([
+            'not_null' => $row['is_nullable'] === 'NO' && !$origin['isOptional'],
+            'primary_key' => $row['column_key'] === 'PRI',
+            'multiple_key' => $row['column_key'] === 'MUL',
+            'unique_key' => $row['column_key'] === 'UNI',
+            'blob' => $native === 'BLOB' || $native === 'JSON',
+        ]));
+        return ['native_type' => $native, 'pdo_type' => $kind, 'flags' => $flags, 'table' => $origin['alias'], 'name' => $origin['name'], 'len' => $shown, 'precision' => $precision];
+    }
+
+    /**
      * The keys of a table by name. One declared without DDL has the names that MySQL would give.
      *
      * @param array<string, mixed> $schema

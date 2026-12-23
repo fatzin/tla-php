@@ -42,5 +42,7 @@ function steps(): array
         'a table that is not there' => fn (\PDO $db) => $db->query('SELECT * FROM nothing')->fetchAll(),
         'mysql' => fn (\PDO $db) => $db->exec('INSERT IGNORE INTO items (name, stock) VALUES (\'a\', 1)'),
         'backquotes' => fn (\PDO $db) => $db->query('SELECT `id` FROM items')->fetchAll(),
+        'two of one name' => function (\PDO $db) { $sql = "SELECT a.id, a.on_sale, b.on_sale, b.id, b.* FROM items a JOIN items b ON b.name = 'b' WHERE a.name = 'a'"; return [$db->query($sql)->fetchAll(\PDO::FETCH_NUM), $db->query($sql)->fetch(\PDO::FETCH_NAMED), $db->query($sql)->fetch(\PDO::FETCH_ASSOC)]; },
+        'groups' => fn (\PDO $db) => [$db->query("SELECT on_sale, name FROM items WHERE name IN ('a', 'b') ORDER BY name")->fetchAll(\PDO::FETCH_GROUP | \PDO::FETCH_COLUMN), $db->query("SELECT on_sale, name FROM items WHERE name IN ('a', 'b') ORDER BY name")->fetchAll(\PDO::FETCH_KEY_PAIR)],
     ];
 }

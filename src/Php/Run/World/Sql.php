@@ -452,6 +452,8 @@ final class Sql
                 return $joins;
             }
             $table = $this->table();
+            // MySQL takes a JOIN without a condition too.
+            $type = $type === 'inner' && !self::$isPostgres && !$this->is('on') && !$this->is('using') ? 'cross' : $type;
             $joins[] = [$type, $table, $type === 'cross' ? null : $this->expectOn()];
         }
     }

@@ -143,6 +143,7 @@ final class World
                     throw $db->refuse($process, $failure);
                 }
                 $db->countsFound = $operation === 'sql' ? ($args[2] ?? false) : ($statement['countsFound'] ?? false);
+                $db->keepsSame = $operation === 'sql' && ($args[4] ?? false);
                 $db->isStrict = !($operation === 'sql' ? ($args[3] ?? false) : ($statement['isLax'] ?? false));
                 return match ($statement['kind']) {
                     'begin' => $db->begin($process),
@@ -208,6 +209,16 @@ final class World
                 }
                 $query = $args[0] === 'sql' ? Sql::parse($args[1], $args[2] ?? []) : $args[1];
                 return $query['kind'] === 'select' ? $db->listNames($query) : [];
+            case 'origins':
+                // The same, with what MySQL tells of each column.
+                if ($db instanceof PostgresDatabase || Catalog::isAbout($args[0]) || Show::isOne($args[0])) {
+                    return null;
+                }
+                $query = Sql::parse($args[0], $args[1] ?? []);
+                return match (true) {
+                    $query['kind'] !== 'select' => [],
+                    default => $db->listNames($query) === null ? null : array_map(static fn (array $column) => Catalog::describe($db, $column), $db->listOrigins($query)),
+                };
             case 'rows':
                 return array_values($db->getCommitted($args[0]));
             case 'step':

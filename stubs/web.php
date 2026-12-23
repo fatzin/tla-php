@@ -15,6 +15,8 @@ abstract class Page
     public static bool $isStarted = false;
     public static array $cookie = ['lifetime' => 0, 'path' => '/', 'domain' => '', 'secure' => false, 'partitioned' => false, 'httponly' => false, 'samesite' => ''];
     public static bool $isStrict = false;
+    /** Whether PHP itself reads and sends the cookie of the session. */
+    public static bool $hasCookie = true;
     /** What the session has, for a browser that is logged in and did not send anything yet. */
     public static ?array $known = null;
     public static ?Cookies $browser = null;
@@ -25,7 +27,7 @@ abstract class Page
 
     public static function clear(): void
     {
-        [self::$status, self::$headers, self::$name, self::$id, self::$isStarted, self::$isStrict, self::$handler, self::$token, self::$before, self::$limiter, self::$minutes, self::$sent] = [200, [], 'PHPSESSID', '', false, false, null, null, null, 'nocache', 180, []];
+        [self::$status, self::$headers, self::$name, self::$id, self::$isStarted, self::$isStrict, self::$hasCookie, self::$handler, self::$token, self::$before, self::$limiter, self::$minutes, self::$sent] = [200, [], 'PHPSESSID', '', false, false, true, null, null, null, 'nocache', 180, []];
         self::$cookie = ['lifetime' => 0, 'path' => '/', 'domain' => '', 'secure' => false, 'partitioned' => false, 'httponly' => false, 'samesite' => ''];
     }
     public static function header(string $header, bool $isReplaced, int $status): void
@@ -98,7 +100,7 @@ abstract class Page
             self::logIn();
         }
         // An identifier that did not come from the cookie is told to the browser, and never one that did, however long the cookie lives.
-        $isFromCookie = self::$id === '';
+        $isFromCookie = self::$id === '' && self::$hasCookie;
         self::$id = $isFromCookie ? (string) ($_COOKIE[self::$name] ?? '') : self::$id;
         $isNew = preg_match('/^[-,a-zA-Z0-9]{1,256}$/', self::$id) !== 1;
         self::$id = $isNew ? self::newId() : self::$id;
@@ -179,6 +181,9 @@ abstract class Page
     }
     private static function sendCookie(): void
     {
+        if (!self::$hasCookie) {
+            return;
+        }
         self::$headers = array_values(array_filter(self::$headers, fn (array $header) => !($header[0] === 'Set-Cookie' && str_starts_with($header[1], self::$name . '='))));
         self::cookie(self::$name, self::$id, ['expires' => self::$cookie['lifetime'] > 0 ? time() + (int) self::$cookie['lifetime'] : 0] + self::$cookie);
     }
@@ -262,6 +267,7 @@ abstract class Page
     {
         match ($name) {
             'name' => self::$name = (string) $value,
+            'use_cookies' => self::$hasCookie = (bool) $value,
             'use_strict_mode' => self::$isStrict = (bool) $value,
             'cache_limiter' => self::$limiter = (string) $value,
             'cache_expire' => self::$minutes = (int) $value,

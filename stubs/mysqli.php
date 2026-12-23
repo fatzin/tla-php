@@ -238,41 +238,29 @@ class mysqli_result implements IteratorAggregate
             yield $row;
         }
     }
-    public function fetch_assoc(): array|null|false { return $this->rows_[$this->at_++] ?? null; }
+    public function fetch_assoc(): array|null|false { $row = $this->next_(); return $row === null ? null : \TlaPhp\Php\StatementRows::byName($row); }
+    private function next_(): ?array { return $this->rows_[$this->at_++] ?? null; }
     public function fetch_row(): array|null|false { return $this->fetch_array(MYSQLI_NUM); }
     public function fetch_array(int $mode = MYSQLI_BOTH): array|null|false
     {
-        $row = $this->fetch_assoc();
-        return $row === null || $mode === MYSQLI_ASSOC ? $row : ($mode === MYSQLI_NUM ? array_values($row) : self::both_($row));
+        $row = $this->next_();
+        return $row === null ? null : ($mode === MYSQLI_ASSOC ? \TlaPhp\Php\StatementRows::byName($row) : ($mode === MYSQLI_NUM ? array_values($row) : self::both_($row)));
     }
     private static function both_(array $row): array
     {
         $both = [];
         foreach (array_keys($row) as $index => $name) {
             $both[$index] = $row[$name];
-            $both[$name] = $row[$name];
+            $both[explode("\0", (string) $name)[0]] = $row[$name];
         }
         return $both;
     }
     public function fetch_object(string $class = 'stdClass', array $constructor_args = []): object|null|false
     {
-        $row = $this->fetch_assoc();
-        if ($row === null) {
-            return null;
-        }
-        if ($class === 'stdClass') {
-            return (object) $row;
-        }
-        $object = \TlaPhp\construct($class, null);
-        foreach ($row as $name => $value) {
-            \TlaPhp\write_property($object, $name, $value);
-        }
-        if (method_exists($object, '__construct')) {
-            $object->__construct(...$constructor_args);
-        }
-        return $object;
+        $row = $this->next_();
+        return $row === null ? null : \TlaPhp\Php\StatementRows::make($row, $class, $constructor_args);
     }
-    public function fetch_column(int $column = 0): null|int|float|string|false { $row = $this->fetch_assoc(); return $row === null ? false : array_values($row)[$column]; }
+    public function fetch_column(int $column = 0): null|int|float|string|false { $row = $this->next_(); return $row === null ? false : array_values($row)[$column]; }
     public function fetch_all(int $mode = MYSQLI_NUM): array
     {
         $rows = [];

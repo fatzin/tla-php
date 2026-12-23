@@ -880,7 +880,7 @@ final class Explorer
             if (in_array($column, self::TIMES, true) && count($row) > 3 || $isWide && ($value === null || $value === '' || $value === false)) {
                 continue;
             }
-            $parts[] = "{$column} " . (is_string($value) ? "'" . (strlen($value) > 40 ? substr($value, 0, 37) . '...' : $value) . "'" : json_encode($value));
+            $parts[] = explode("\0", (string) $column)[0] . ' ' . (is_string($value) ? "'" . (strlen($value) > 40 ? substr($value, 0, 37) . '...' : $value) . "'" : json_encode($value));
         }
         return implode(', ', $parts) . ($isWide ? ' ...' : '');
     }

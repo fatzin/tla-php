@@ -118,4 +118,11 @@ return [
         say($app->command('bin/import.php', ['--file=products.csv', '--dry-run']));
         say($app->command('bin/import.php', ['--file=products.csv']));
         CASE,
+    // Every way to take rows from PDO.
+    'modes' => <<<'CASE'
+        say($app->get('/modes.php'));
+        CASE,
+    'meta' => <<<'CASE'
+        say($app->get('/meta.php'));
+        CASE,
 ];

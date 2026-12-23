@@ -836,18 +836,23 @@ final class PostgresDatabase extends Database
         if ($isInner) {
             return $row;
         }
+        // With both of two columns of one name, each is where the statement has it.
+        $names = $this->keepsSame ? array_keys($row) : [];
+        $at = 0;
         foreach ($columns as $column) {
             [$expression, $alias] = $column;
             if ($expression[0] !== '*') {
-                $name = $alias ?? $this->nameOf($expression, $column[2] ?? null);
+                $name = $names[$at++] ?? $alias ?? $this->nameOf($expression, $column[2] ?? null);
                 if (is_int($row[$name]) && $this->typeOf($expression, $env) === 'bool') {
                     $row[$name] = (bool) $row[$name];
                 }
                 continue;
             }
             foreach (isset($expression[1]) ? [$expression[1]] : array_keys($env['rows']) as $from) {
-                foreach ($this->schema[$env['of'][$from] ?? '']['columns'] ?? [] as $name => $known) {
-                    if (($known['isBool'] ?? false) && is_int($row[$name] ?? null)) {
+                $known = $this->schema[$env['of'][$from] ?? '']['columns'] ?? [];
+                foreach (array_keys($env['rows'][$from]) as $column) {
+                    $name = $names[$at++] ?? $column;
+                    if (($known[$column]['isBool'] ?? false) && is_int($row[$name] ?? null)) {
                         $row[$name] = (bool) $row[$name];
                     }
                 }

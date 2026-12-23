@@ -86,7 +86,7 @@ equality is allowed. Without the strict mode it is a note, and the value is that
 
 PDO follows the emulated prepares that it uses with MySQL by default. The values of `execute([...])` go as text, so `LIMIT ?` with them is
 an error (1064) and needs `bindValue($n, $limit, PDO::PARAM_INT)`. The wrong number of values, or a name the statement does not have, is
-HY093. Two `PDO` objects of one process are two sessions in MySQL. The model has one for each process, so it refuses
+HY093. All ways to fetch are there, such as `FETCH_CLASS`, `FETCH_GROUP` and `FETCH_KEY_PAIR`. Two `PDO` objects of one process are two sessions in MySQL. The model has one for each process, so it refuses
 to use the second while a transaction is open.
 
 ## As PostgreSQL
