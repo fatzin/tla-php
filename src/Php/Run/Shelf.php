@@ -44,7 +44,7 @@ final class Shelf
         if ($file === null || (!is_dir(dirname($file)) && !@mkdir(dirname($file), 0o700, true) && !is_dir(dirname($file)))) {
             return;
         }
-        foreach (glob(dirname($file) . '/{tables,kept}-*.json', GLOB_BRACE) ?: [] as $old) {
+        foreach (Glob::any(dirname($file) . '/tables-*.json', dirname($file) . '/kept-*.json') as $old) {
             if (@filemtime($old) < time() - self::DAYS * 86_400) {
                 @unlink($old);
             }

@@ -12,6 +12,7 @@ use TlaPhp\Api\Step;
 use TlaPhp\Api\Verdict;
 use TlaPhp\Error\TlaError;
 use TlaPhp\Php\Run\Budget;
+use TlaPhp\Php\Run\Glob;
 use TlaPhp\Php\Run\Objects\LooseFunctions;
 use TlaPhp\Php\Run\Objects\ObjectChecker;
 use TlaPhp\Php\Run\Objects\ObjectReport;
@@ -57,7 +58,7 @@ final class PhpCheck
     public static function findProject(string $directory): ?string
     {
         $path = realpath($directory);
-        return $path === false || (!is_file("{$path}/composer.json") && (glob("{$path}/{,*/}*.php", GLOB_BRACE) ?: []) === []) ? null : $path;
+        return $path === false || (!is_file("{$path}/composer.json") && Glob::any("{$path}/*.php", "{$path}/*/*.php") === []) ? null : $path;
     }
 
     /**

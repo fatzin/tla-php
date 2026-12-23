@@ -166,7 +166,7 @@ final class Program
         $root = realpath($project ?? $directory) ?: ($project ?? $directory);
         for ($at = $root; ; $at = dirname($at)) {
             // One without Composer is where its pages are, or its repository.
-            if (@is_file("{$at}/composer.json") || @file_exists("{$at}/.git") || preg_grep('~/(public|web|www|htdocs|html|public_html|webroot|httpdocs)/[^/]+$|/index\.php$~', glob("{$at}/{index.php,*/*.php}", GLOB_BRACE) ?: []) !== []) {
+            if (@is_file("{$at}/composer.json") || @file_exists("{$at}/.git") || preg_grep('~/(public|web|www|htdocs|html|public_html|webroot|httpdocs)/[^/]+$|/index\.php$~', Glob::any("{$at}/index.php", "{$at}/*/*.php")) !== []) {
                 $root = $at;
                 break;
             }

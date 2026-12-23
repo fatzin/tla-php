@@ -366,7 +366,7 @@ final class Files
             case 'filectime':
                 return $this->has($a[0]) || $this->hasDirectory($a[0]) ? 1_767_225_600 : false;
             case 'glob':
-                if ((($a[1] ?? 0) & GLOB_BRACE) !== 0 && preg_match('/^(.*?)\{([^{}]*)\}(.*)$/s', $a[0], $match) === 1) {
+                if (Glob::hasBraces($a[1] ?? 0) && preg_match('/^(.*?)\{([^{}]*)\}(.*)$/s', $a[0], $match) === 1) {
                     $all = [];
                     foreach (explode(',', $match[2]) as $one) {
                         array_push($all, ...$this->call('glob', [$match[1] . $one . $match[3], $a[1]]));

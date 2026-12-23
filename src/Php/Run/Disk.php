@@ -640,7 +640,7 @@ final class Disk
     /** Where a pattern looks on the host, with the start of that and how the program writes it. @return array{string, string, string} */
     private function toPattern(string $pattern, int $flags): array
     {
-        $hasBraces = ($flags & GLOB_BRACE) !== 0;
+        $hasBraces = Glob::hasBraces($flags);
         $fixed = substr($pattern, 0, strcspn($pattern, $hasBraces ? '*?[\\{' : '*?[\\'));
         $at = strrpos($fixed, '/');
         [$start, $rest] = $at === false ? ['', $pattern] : [substr($pattern, 0, $at + 1), substr($pattern, $at + 1)];

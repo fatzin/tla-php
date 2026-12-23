@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace TlaPhp\Php\Run\World;
 
+use TlaPhp\Php\Run\Glob;
+
 /**
  * What only the migrations of Doctrine say. The tables of such an application come from its mapping, which has no triggers
  * and may lack a unique index that somebody wrote by hand: a scenario without it finds races that the database refuses.
@@ -18,7 +20,7 @@ final class MigratedOnly
     {
         /** @var array<string, array{string, string, string}> $made what it is, its table and its file, by kind and name */
         $made = [];
-        $files = [...glob("{$root}/migrations/{*,*/*,*/*/*}.php", GLOB_BRACE) ?: [], ...glob("{$root}/src/Migrations/{*,*/*}.php", GLOB_BRACE) ?: []];
+        $files = Glob::any("{$root}/migrations/*.php", "{$root}/migrations/*/*.php", "{$root}/migrations/*/*/*.php", "{$root}/src/Migrations/*.php", "{$root}/src/Migrations/*/*.php");
         usort($files, static fn (string $one, string $other) => strcmp(basename($one), basename($other)));
         $name = '[`"\\\\]*(?:\w+[`"\\\\]*\.[`"\\\\]*)?(?<%s>\w+)[`"\\\\]*';
         [$what, $table] = [sprintf($name, 'name'), sprintf($name, 'table')];

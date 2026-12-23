@@ -12,6 +12,7 @@ use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\ParserFactory;
 use TlaPhp\Php\Run\English;
+use TlaPhp\Php\Run\Glob;
 
 /** The classes that a project itself declares, read but never run. */
 final class Sources
@@ -270,7 +271,7 @@ final class Sources
         $tables = [];
         $finder = new NodeFinder();
         $parser = (new ParserFactory())->createForHostVersion();
-        foreach (glob("{$this->root}/database/migrations/{*.php,*/*.php}", GLOB_BRACE) ?: [] as $file) {
+        foreach (Glob::any("{$this->root}/database/migrations/*.php", "{$this->root}/database/migrations/*/*.php") as $file) {
             try {
                 $nodes = $parser->parse((string) file_get_contents($file)) ?? [];
             } catch (Error) {
