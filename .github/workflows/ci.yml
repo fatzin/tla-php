@@ -2,15 +2,28 @@ name: CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [main]
+    paths-ignore: ['bug-hunt/**']
   pull_request:
+  workflow_dispatch:
+    inputs:
+      all:
+        description: Also compare with TLC, the databases and the frameworks, in a private repository too
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+# A newer push ends the run of the one before.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       matrix:
         php: ['8.3', '8.4', '8.5', '8.6']
@@ -22,7 +35,7 @@ jobs:
           extensions: bcmath
           coverage: none
       - run: composer install --no-interaction --no-progress
-      - run: composer test
+      - run: sh scripts/test-in-parts.sh
 
   # The action that others use, on two files of the tests.
   action:
@@ -36,8 +49,11 @@ jobs:
             tests/fixtures/php/FixedAccount.php
             tests/fixtures/php/Inventory.php
 
+  # The comparisons take long. The minutes of a private repository are counted, so there they run on request.
   corpus:
+    if: ${{ !github.event.repository.private || inputs.all }}
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -53,7 +69,9 @@ jobs:
       - run: php scripts/fuzz-prover.php --count=2000 --seed=1 --timeout=0.2
 
   tlc:
+    if: ${{ !github.event.repository.private || inputs.all }}
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -73,7 +91,9 @@ jobs:
       - run: php scripts/compare-with-tlc.php tla2tools.jar corpus/examples --mutations=300 --seed=1 --max-runtime=00:00:02 --timeout=60
 
   mysql:
+    if: ${{ !github.event.repository.private || inputs.all }}
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     services:
       mysql:
         image: mysql:8.4
@@ -110,7 +130,9 @@ jobs:
           LARAVEL_APP: /tmp/laravel
 
   symfony:
+    if: ${{ !github.event.repository.private || inputs.all }}
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     services:
       mysql:
         image: mysql:8.4
@@ -137,7 +159,9 @@ jobs:
       - run: vendor/bin/phpunit tests/Php/SymfonyAppTest.php
 
   laravel:
+    if: ${{ !github.event.repository.private || inputs.all }}
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     services:
       mysql:
         image: mysql:8.4
@@ -163,7 +187,9 @@ jobs:
       - run: vendor/bin/phpunit tests/Php/RoutesTest.php
 
   plain:
+    if: ${{ !github.event.repository.private || inputs.all }}
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     services:
       mysql:
         image: mysql:8.4
@@ -187,7 +213,9 @@ jobs:
       - run: vendor/bin/phpunit tests/Php/PlainAppTest.php
 
   frameworks:
+    if: ${{ !github.event.repository.private || inputs.all }}
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     services:
       mysql:
         image: mysql:8.4
@@ -208,6 +236,13 @@ jobs:
       - run: composer install --no-interaction --no-progress
       - run: php scripts/make-framework-apps.php
       - run: echo '127.0.0.1 db' | sudo tee -a /etc/hosts
-      - run: for name in slim codeigniter cakephp laminas mezzio yii2 yii3; do rm -rf /tmp/tla-php-app; php scripts/run-on-plain-app.php --app $name || exit 1; done
+      - run: for name in codeigniter cakephp laminas mezzio yii2 yii3; do rm -rf /tmp/tla-php-app; php scripts/run-on-plain-app.php --app $name || exit 1; done
       - run: vendor/bin/phpunit tests/Php/FrameworkAppsTest.php
       - run: vendor/bin/phpunit tests/Php/RoutesTest.php
+      # The skeleton of Slim installs a PHP-DI whose deprecations in PHP 8.4 become an answer 500.
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: bcmath, intl, mysqli, pdo_mysql
+          coverage: none
+      - run: rm -rf /tmp/tla-php-app && php scripts/run-on-plain-app.php --app slim

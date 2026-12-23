@@ -13,6 +13,8 @@ final class Ticks
 {
     /** What the last declare() said: 0 for no ticks. */
     private int $every = 0;
+    /** Whether what comes before ends with an assignment, which PHP 8.6 does not count, nor a class or function after it. */
+    private bool $isAssigned = false;
 
     /**
      * @param array<Stmt> $statements
@@ -32,6 +34,7 @@ final class Ticks
     private function list(array $statements, bool $isTop = false, bool $isTicked = false): array
     {
         $list = [];
+        $isLabelled = false; // whether there is only a label after a tick
         foreach (array_merge(...array_map(self::split(...), array_values($statements))) as $statement) {
             if ($statement instanceof Stmt\Namespace_) {
                 [$statement->stmts, $isTicked] = $this->list($statement->stmts, true, $isTicked);
@@ -40,11 +43,23 @@ final class Ticks
             }
             if ($statement instanceof Stmt\Nop || $statement instanceof Stmt\Label || $statement instanceof Stmt\HaltCompiler) {
                 $list[] = $statement;
+                $isLabelled = $isLabelled || ($isTicked && $statement instanceof Stmt\Label);
                 $isTicked = $isTicked && !$statement instanceof Stmt\Label;
                 continue;
             }
             $isTicked = $this->enter($statement, $isTop, $isTicked);
             $list[] = $statement;
+            if (PHP_VERSION_ID >= 80600 && $statement instanceof Stmt\Expression && ($statement->expr instanceof Expr\Assign || $statement->expr instanceof Expr\AssignRef)) {
+                // PHP 8.6 does not count an assignment.
+                $isTicked = false;
+                $this->isAssigned = true;
+                continue;
+            }
+            if ($isTop && ($this->isAssigned || $isLabelled) && ($statement instanceof Stmt\Function_ || $statement instanceof Stmt\ClassLike)) {
+                continue;
+            }
+            $isLabelled = false;
+            $this->isAssigned = $this->isAssigned && $statement instanceof Stmt\Block;
             if ($this->every > 0 && !$isTicked && !$statement instanceof Stmt\Block) {
                 $list[] = new Tick($this->every, ['startLine' => $statement->getEndLine(), 'endLine' => $statement->getEndLine()]);
                 $isTicked = true;
@@ -105,7 +120,9 @@ final class Ticks
                 return $isTicked;
             case $statement instanceof Stmt\Function_:
             case $statement instanceof Stmt\ClassLike:
+                $isAssigned = $this->isAssigned;
                 $this->expressions($statement);
+                $this->isAssigned = $isAssigned;
                 return $isTop && $isTicked;
             case $statement instanceof Stmt\Expression && $statement->expr instanceof Node\Scalar && !$statement->expr instanceof Node\Scalar\InterpolatedString:
                 return $isTicked; // it does nothing

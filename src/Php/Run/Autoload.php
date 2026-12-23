@@ -127,10 +127,20 @@ final class Autoload
         }
     }
 
+    /** Whether it is a function without a name, and not what `f(...)` makes. */
+    private static function isClosure(Lambda $loader): bool
+    {
+        return $loader->magic === null && $loader->function->node instanceof \PhpParser\Node\Expr;
+    }
+
     private function findLoader(mixed $callback, Lambda $loader): ?int
     {
         foreach ($this->loaders as $index => [$other, $its]) {
             $isObject = $callback instanceof Obj || $other instanceof Obj;
+            if (PHP_VERSION_ID >= 80600 && $isObject && !self::isClosure($loader) && !self::isClosure($its)) {
+                // PHP 8.6 compares what `f(...)` calls, but for a method that __call() stands for.
+                $isObject = $callback instanceof Obj !== $other instanceof Obj && ($loader->magic !== null || $its->magic !== null);
+            }
             if ($isObject ? $callback === $other : $loader->native === $its->native && $loader->object === $its->object && self::scopeOf($loader) === self::scopeOf($its)
                 && ($loader->function === $its->function || (($loader->native !== null || $loader->magic !== null) && $loader->function->name === $its->function->name))) {
                 return $index;

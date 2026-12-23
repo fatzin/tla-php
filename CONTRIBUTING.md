@@ -6,6 +6,7 @@ composer test
 ```
 
 Tests need no database, no network and no framework. They run on PHP 8.3 to 8.6.
+`sh scripts/test-in-parts.sh` runs the same ones faster, several files at a time.
 
 ## A wrong answer
 

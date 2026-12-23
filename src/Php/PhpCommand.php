@@ -53,9 +53,8 @@ final class PhpCommand
             fwrite($this->stderr, "{$problem}\n");
             return 1;
         }
-        if (ini_get('memory_limit') !== '-1') {
-            ini_set('memory_limit', $this->memory);
-        }
+        // Also when PHP has no limit: a search without one takes the memory of the whole machine.
+        ini_set('memory_limit', $this->memory);
         $progress = function (string $line): void {
             fwrite($this->stderr, "{$line}\n");
         };

@@ -251,9 +251,8 @@ final class CheckCommand
             $options['checkpointDirectory'] = $recovered->directory;
         }
         $options = new CheckOptions(...$options, recovered: $recovered);
-        if (ini_get('memory_limit') !== '-1') {
-            ini_set('memory_limit', $memory);
-        }
+        // Also when PHP has no limit: a search without one takes the memory of the whole machine.
+        ini_set('memory_limit', $memory);
         $output = function (string $text): void {
             fwrite($this->stdout, $text . "\n");
         };

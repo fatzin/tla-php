@@ -433,6 +433,20 @@ final class ObjectCheckerTest extends TestCase
         self::assertMatchesRegularExpression('/^Not finished: \d+ states filled the memory\. Bound them with #\[Constraint\] or smaller ranges, or raise --memory\. \$items grows with every call$/m', implode("\n", $output));
     }
 
+    /** PHP of some images has no limit. The time is there so that a mistake does not take the memory of the machine. */
+    public function testHasALimitWhenPhpHasNone(): void
+    {
+        $file = sys_get_temp_dir() . '/tla-php-' . bin2hex(random_bytes(6)) . '.php';
+        file_put_contents($file, '<?php final class Grows { private array $items = []; private ?\Closure $none = null; public function add(): void { $this->items[] = 1; } }');
+        try {
+            exec(implode(' ', array_map(escapeshellarg(...), [PHP_BINARY, '-d', 'memory_limit=-1', __DIR__ . '/../../bin/tla', 'php', $file, '--memory', '48M', '--max-seconds', '10'])) . ' 2>&1', $output, $code);
+        } finally {
+            unlink($file);
+        }
+        self::assertSame(2, $code, implode("\n", $output));
+        self::assertMatchesRegularExpression('/^Not finished: \d+ states filled the memory\./m', implode("\n", $output));
+    }
+
     public function testKnowsTheInterfacesOfPhp(): void
     {
         $handler = 'final class Handler implements \SessionHandlerInterface { public function open(string $path, string $name): bool { return true; } public function close(): bool { return true; } public function read(string $id): string|false { return ""; } public function write(string $id, string $data): bool { return true; } public function destroy(string $id): bool { return true; } public function gc(int $max_lifetime): int|false { return 0; } }';

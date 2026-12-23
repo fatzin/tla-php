@@ -374,15 +374,15 @@ class RecursiveArrayIterator extends ArrayIterator implements RecursiveIterator
     public function hasChildren(): bool
     {
         $current = ArrayIterator::current();
-        return is_array($current) || (is_object($current) && ($this->getFlags() & self::CHILD_ARRAYS_ONLY) === 0);
+        return is_array($current) || (is_object($current) && ($this->rawFlags_() & self::CHILD_ARRAYS_ONLY) === 0);
     }
     public function getChildren(): ?RecursiveArrayIterator
     {
         $current = ArrayIterator::current();
-        if (is_object($current) && ($this->getFlags() & self::CHILD_ARRAYS_ONLY) !== 0) {
+        if (is_object($current) && ($this->rawFlags_() & self::CHILD_ARRAYS_ONLY) !== 0) {
             return null;
         }
-        return $current === null ? null : ($current instanceof static ? $current : new static($current, $this->getFlags()));
+        return $current === null ? null : ($current instanceof static ? $current : new static($current, $this->rawFlags_() & 0xFFFF));
     }
 }
 
@@ -1641,8 +1641,13 @@ trait ArrayStorage
     }
     public function getArrayCopy(): array { return $this->all_(); }
     public function count(): int { return is_array($this->items) ? count($this->items) : count($this->keys_()); }
-    public function getFlags(): int { return $this->flags & 0xFFFF; }
-    public function setFlags(int $flags): void { $this->setFlags_(($this->flags & ~0xFFFF) | ($flags & 0xFFFF)); }
+    /** What PHP 8.6 says of the methods that only ArrayObject should have. */
+    private function age_(string $method): void
+    {
+        PHP_VERSION_ID >= 80600 && self::class === 'ArrayIterator' && \TlaPhp\deprecated("Method ArrayIterator::{$method}() is deprecated since 8.6");
+    }
+    public function getFlags(): int { $this->age_('getFlags'); return $this->flags & 0xFFFF; }
+    public function setFlags(int $flags): void { $this->age_('setFlags'); $this->setFlags_(($this->flags & ~0xFFFF) | ($flags & 0xFFFF)); }
     private function sort_(string $function, mixed ...$more): true
     {
         if (!function_exists($function)) {
@@ -1658,20 +1663,22 @@ trait ArrayStorage
         }
         return true;
     }
-    public function asort(int $flags = SORT_REGULAR): true { return $this->sort_('asort', $flags); }
-    public function ksort(int $flags = SORT_REGULAR): true { return $this->sort_('ksort', $flags); }
-    public function uasort($callback): true { return $this->sort_('uasort', $callback); }
-    public function uksort($callback): true { return $this->sort_('uksort', $callback); }
-    public function natsort(): true { return $this->sort_('natsort'); }
-    public function natcasesort(): true { return $this->sort_('natcasesort'); }
+    public function asort(int $flags = SORT_REGULAR): true { $this->age_('asort'); return $this->sort_('asort', $flags); }
+    public function ksort(int $flags = SORT_REGULAR): true { $this->age_('ksort'); return $this->sort_('ksort', $flags); }
+    public function uasort($callback): true { $this->age_('uasort'); return $this->sort_('uasort', $callback); }
+    public function uksort($callback): true { $this->age_('uksort'); return $this->sort_('uksort', $callback); }
+    public function natsort(): true { $this->age_('natsort'); return $this->sort_('natsort'); }
+    public function natcasesort(): true { $this->age_('natcasesort'); return $this->sort_('natcasesort'); }
     public function serialize(): string
     {
+        $this->age_('serialize');
         $flags = $this->flags & 0x100FFFF;
         $texts = \TlaPhp\serialized($this->items === null ? [$flags, \TlaPhp\table('read', $this)] : [$flags, $this->items, \TlaPhp\table('read', $this)]);
         return "x:{$texts[0]}" . ($this->items === null ? '' : "{$texts[1]};") . 'm:' . $texts[count($texts) - 1];
     }
     public function unserialize(string $data): void
     {
+        $this->age_('unserialize');
         if ($data === '') {
             return;
         }

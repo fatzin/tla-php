@@ -40,21 +40,29 @@ final class Deprecations
             }
         }
         $found = [...$first, ...$found]; // PHP says those while it reads the text, before it compiles
-        foreach (PHP_VERSION_ID < 80500 ? [] : $finder->find($statements, static fn (Node $node) => ($node instanceof Stmt\Case_ || $node instanceof Expr\ShellExec) && $isRead($node->getStartTokenPos())) as $node) {
-            if ($node instanceof Expr\ShellExec) {
-                $found[] = ['The backtick (`) operator is deprecated, use shell_exec() instead', $node->getStartLine()];
-                continue;
-            }
+        self::$tokens = $tokens;
+        self::searchFunctions($statements, '', $file, false, $found);
+        self::$tokens = [];
+        return $found;
+    }
+
+    /** @var array<Token> those of the file that is read */
+    private static array $tokens = [];
+
+    /** @param list<array{string, int}> $found */
+    private static function checkSyntax(Node $node, array &$found): void
+    {
+        if ($node instanceof Expr\ShellExec) {
+            $found[] = ['The backtick (`) operator is deprecated, use shell_exec() instead', $node->getStartLine()];
+        } elseif ($node instanceof Stmt\Case_) {
             $at = $node->cond === null ? $node->getStartTokenPos() : $node->cond->getEndTokenPos();
             do {
                 $at++;
-            } while (in_array($tokens[$at]->text ?? ':', [')'], true) || ($tokens[$at]->isIgnorable() ?? false));
-            if (($tokens[$at]->text ?? '') === ';') {
-                $found[] = ['Case statements followed by a semicolon (;) are deprecated, use a colon (:) instead', $tokens[$at]->line];
+            } while (in_array(self::$tokens[$at]->text ?? ':', [')'], true) || (self::$tokens[$at]->isIgnorable() ?? false));
+            if ((self::$tokens[$at]->text ?? '') === ';') {
+                $found[] = ['Case statements followed by a semicolon (;) are deprecated, use a colon (:) instead', self::$tokens[$at]->line];
             }
         }
-        self::searchFunctions($statements, '', $file, $found);
-        return $found;
     }
 
     /** Whether the left side of `&&` or `||` decides alone, as in `false && f()`: PHP does not compile the right side then. */
@@ -99,17 +107,19 @@ final class Deprecations
 
     /**
      * @param array<mixed> $nodes
+     * @param bool $isFinally whether a return in them leaves a finally block
      * @param list<array{string, int}> $found
      */
-    private static function searchFunctions(array $nodes, string $class, string $place, array &$found): void
+    private static function searchFunctions(array $nodes, string $class, string $place, bool $isFinally, array &$found): void
     {
         foreach ($nodes as $node) {
             if (is_array($node)) {
-                self::searchFunctions($node, $class, $place, $found);
+                self::searchFunctions($node, $class, $place, $isFinally, $found);
             }
             if (!$node instanceof Node) {
                 continue;
             }
+            PHP_VERSION_ID >= 80500 && self::checkSyntax($node, $found);
             $name = null;
             if ($node instanceof Stmt\Function_ || $node instanceof Stmt\ClassMethod || $node instanceof Expr\Closure || $node instanceof Expr\ArrowFunction) {
                 $name = $node instanceof Stmt\ClassMethod ? "{$class}::{$node->name}" : ($node instanceof Stmt\Function_ ? $node->namespacedName?->toString() ?? $node->name->toString() : (PHP_VERSION_ID < 80400 ? '{closure}' : "{closure:{$place}:{$node->getStartLine()}}"));
@@ -122,8 +132,11 @@ final class Deprecations
             foreach (self::isDecided($node) ? ['left'] : $node->getSubNodeNames() as $sub) {
                 $child = $node->{$sub};
                 if (is_array($child) || $child instanceof Node) {
-                    self::searchFunctions(is_array($child) ? $child : [$child], $inside, isset($name) ? $name . (str_ends_with($name, '}') ? '' : '()') : $place, $found);
+                    self::searchFunctions(is_array($child) ? $child : [$child], $inside, isset($name) ? $name . (str_ends_with($name, '}') ? '' : '()') : $place, $node instanceof Stmt\Finally_ || ($isFinally && $name === null && !$node instanceof Stmt\ClassLike), $found);
                 }
+            }
+            if (PHP_VERSION_ID >= 80600 && $isFinally && $node instanceof Stmt\Return_) {
+                $found[] = ['Returning from a finally block is deprecated', $node->getStartLine()];
             }
         }
     }
@@ -143,7 +156,7 @@ final class Deprecations
                 $required = $param->variadic ? $required : $name;
             } elseif ($required !== null && (!$isNull || $param->type === null || self::allowsNull($param->type))) {
                 // One with a type that only its null default makes nullable is as it was written before there were nullable types.
-                $own[] = ["{$function}(): Optional parameter \${$name} declared before required parameter \${$required} is implicitly treated as a required parameter", $param->getStartLine()];
+                $own[] = [(PHP_VERSION_ID < 80400 ? '' : "{$function}(): ") . "Optional parameter \${$name} declared before required parameter \${$required} is implicitly treated as a required parameter", $param->getStartLine()];
             }
             if (PHP_VERSION_ID >= 80400 && $isNull && $param->type !== null && !self::allowsNull($param->type)) {
                 $own[] = ["{$function}(): Implicitly marking parameter \${$name} as nullable is deprecated, the explicit nullable type must be used instead", $param->getStartLine()];
