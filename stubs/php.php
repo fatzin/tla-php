@@ -2307,7 +2307,7 @@ final class Rows
     private static function insert(string $table, array $values, array $around): int|string|null
     {
         [$table, $values, $defaults] = self::read($table, $values);
-        $known = \TlaPhp\op('columns', $table) ?? \TlaPhp\invalid("Rows::add() found no table {$table}. Give the class of an entity or model, or a table that a migration creates");
+        $known = \TlaPhp\op('columns', $table) ?? \TlaPhp\invalid("Rows::add() found no table {$table}. Give the class of an entity or model, or a table that a migration creates" . (\TlaPhp\is_whole() ? App::$unmade_ : ''));
         if (in_array($table, $around, true)) {
             \TlaPhp\invalid('Rows::add() cannot choose the rows of ' . implode(', ', [...$around, $table]) . ': each needs one of the other first. Give one of them a number that exists');
         }

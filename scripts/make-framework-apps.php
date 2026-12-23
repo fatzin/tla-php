@@ -77,6 +77,8 @@ foreach ($names as $name) {
         file_put_contents("{$app}/config/plugins.php", "<?php\n\nreturn ['Migrations' => ['onlyCli' => true]];\n");
     } elseif ($name === 'yii2') {
         @mkdir("{$app}/runtime");
+        // Its console asks for the modules of development in any other environment, and they are not installed.
+        file_put_contents("{$app}/yii", str_replace("define('YII_ENV', 'dev')", "define('YII_ENV', 'prod')", (string) file_get_contents("{$app}/yii")));
         file_put_contents("{$app}/vendor/yiisoft/extensions.php", "<?php\n\nreturn [];\n");
     } elseif ($name === 'yii3' && $hasPlugins) {
         $run('composer dump-autoload --no-dev --no-scripts --no-interaction', $app);

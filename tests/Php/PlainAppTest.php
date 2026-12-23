@@ -56,4 +56,18 @@ final class PlainAppTest extends TestCase
         self::assertStringContainsString('Invariant violated: OneCoupon::isUsedOnce()', $text);
         self::assertStringContainsString('includes/Coupons.php', $text);
     }
+
+    /** Without the reason, a table that is not there looks like a mistake of the scenario. */
+    public function testSaysWhyTheMigrationsDidNotRun(): void
+    {
+        $said = $this->runScenario((string) realpath(__DIR__ . '/../fixtures/apps/broken-console'), <<<'PHP'
+            #[Scenario] final class OneRow
+            {
+                public function setUp(): void { \TlaPhp\Php\Rows::add('products'); }
+                #[Process] public function client(App $app): void { $app->get('/index.php'); }
+            }
+            PHP);
+        self::assertStringContainsString('found no table products', $said);
+        self::assertStringContainsString('The migrations did not all run: There is no module gii', $said);
+    }
 }

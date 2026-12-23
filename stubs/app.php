@@ -104,6 +104,8 @@ final class App
             (self::$framework_ = App\Frameworks::find())->app($isFirst);
         }
     }
+    /** Why tables may be missing, for whoever does not find one. */
+    public static string $unmade_ = '';
     public static function prepare_(): void
     {
         self::$framework_ ??= App\Frameworks::find();
@@ -344,6 +346,10 @@ final class Plain implements Framework
 
     public function finish(): void {}
 
+    /** What the application itself made of an exception that ended its last command. */
+    private ?\Throwable $caught = null;
+    private static function shorten(string $text): string { return substr(trim(preg_replace('/\e\[[\d;]*m|\s+/', ' ', $text)), 0, 400); }
+
     /** A file of the project that is run on the command line. */
     public function command(string $name, array $arguments): \TlaPhp\Php\Output
     {
@@ -363,7 +369,7 @@ final class Plain implements Framework
         }
         $_SERVER = ['argv' => $words, 'argc' => count($words), 'SCRIPT_NAME' => $name, 'SCRIPT_FILENAME' => $name, 'PHP_SELF' => $name, 'REQUEST_TIME' => time(), 'REQUEST_TIME_FLOAT' => (float) time()] + $_ENV;
         $_GET = $_POST = $_COOKIE = $_REQUEST = $_FILES = [];
-        [$text, $thrown, $code] = \TlaPhp\run_page($file, $this->root, ['argv' => $words, 'argc' => count($words)]);
+        [$text, $thrown, $code, $this->caught] = \TlaPhp\run_page($file, $this->root, ['argv' => $words, 'argc' => count($words)]);
         \PDO::leave_();
         if ($thrown !== null) {
             throw $thrown;
@@ -389,18 +395,20 @@ final class Plain implements Framework
             $unknown = \TlaPhp\attempt(function () use ($console, $words, &$why): void {
                 try {
                     $output = $this->command($console, $words);
-                    $why = $output->code === 0 ? null : $output->text;
+                    // What a console writes to STDERR is not in its output: its exception says the same.
+                    $why = $output->code === 0 ? null : (trim($output->text) !== '' ? $output->text : ($this->caught?->getMessage() ?? "{$console} ended with {$output->code}"));
                 } catch (\Throwable $thrown) {
                     $why = $thrown->getMessage();
                 }
             });
             $why = $unknown ?? $why;
             if ($why !== null) {
-                \TlaPhp\note("The migrations of the application did not all run, so tables may be missing: " . substr(trim(preg_replace('/\e\[[\d;]*m|\s+/', ' ', $why)), 0, 400) . '. Model::schema() in setUp() can say them');
+                \TlaPhp\note("The migrations of the application did not all run, so tables may be missing: " . self::shorten($why) . '. Model::schema() in setUp() can say them');
             }
             // Its constants and what it loaded are of that command alone.
             \PDO::leave_();
             \TlaPhp\forget_statics();
+            \TlaPhp\Php\App::$unmade_ = $why === null ? '' : '. The migrations did not all run: ' . self::shorten($why);
             return;
         }
     }

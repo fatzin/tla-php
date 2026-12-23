@@ -1,0 +1,8 @@
+<?php
+
+// A console as that of Yii 2, which writes an exception to STDERR and not to its output.
+set_exception_handler(static function (Throwable $problem): void {
+    fwrite(STDERR, $problem->getMessage());
+    exit(1);
+});
+throw new RuntimeException('There is no module gii');
