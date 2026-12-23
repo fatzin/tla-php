@@ -184,7 +184,7 @@ final class World
             case 'columns':
                 return isset($db->schema[$args[0]]) ? ['id' => $db->schema[$args[0]]['id'], 'columns' => $db->schema[$args[0]]['columns'], 'names' => $db->getColumns($args[0]), 'unique' => $db->schema[$args[0]]['unique'], 'foreign' => $db->schema[$args[0]]['foreign']] : null;
             case 'catalog':
-                return !$db instanceof PostgresDatabase && Show::isOne($args[0]) ? Show::read($db, $args[0], $args[2]) : Catalog::read($db, ...$args);
+                return !$db instanceof PostgresDatabase && Show::isOne($args[0]) ? Show::read($db, $args[0], $args[2], $args[1]) : Catalog::read($db, ...$args);
             case 'tables':
                 return array_map(strval(...), array_keys($db->schema));
             case 'dialect':

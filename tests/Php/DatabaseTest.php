@@ -9,6 +9,7 @@ use PHPUnit\Framework\TestCase;
 use TlaPhp\Php\Run\World\Catalog;
 use TlaPhp\Php\Run\World\Database;
 use TlaPhp\Php\Run\World\DatabaseFailure;
+use TlaPhp\Php\Run\World\Show;
 use TlaPhp\Php\Run\World\Sql;
 
 /** The database of scenarios answers as a real MySQL did: see scripts/compare-with-mysql.php. */
@@ -49,6 +50,20 @@ final class DatabaseTest extends TestCase
             }
             self::assertSame(SimulatedSchedule::normalize($rows), SimulatedSchedule::normalize($schedule->getRows()), $log);
         }
+    }
+
+    /** CakePHP reads the options of a table with a statement that it prepared. */
+    public function testShowTakesParameters(): void
+    {
+        $database = new Database();
+        foreach (['orders', 'items'] as $table) {
+            $database->declare($table, ['id' => ['type' => 'int', 'nullable' => false, 'default' => null, 'unsigned' => false, 'scale' => 0]], 'id');
+        }
+        $names = static fn (string $sql, array $parameters) => array_column(Show::read($database, $sql, 'app', $parameters), 'Name');
+        self::assertSame(['orders'], $names('SHOW TABLE STATUS WHERE Name = ?', ['orders']));
+        self::assertSame(['items'], $names('SHOW TABLE STATUS WHERE Name = :name', ['name' => 'items']));
+        self::assertSame(['items'], $names('SHOW TABLE STATUS LIKE ?', ['it%']));
+        self::assertSame([], $names("SHOW TABLE STATUS WHERE Name = '?'", ['orders']));
     }
 
     /** CakePHP asks this of every table since 5.3. Checks are not modelled, so there are none. */

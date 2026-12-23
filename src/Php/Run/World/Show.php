@@ -15,9 +15,13 @@ final class Show
         return preg_match('/^\s*(?:show\s+(?:full\s+|extended\s+)*(?:tables|columns|fields|index|indexes|keys|create\s+table|table\s+status|databases|schemas|(?:session\s+|global\s+)?variables|warnings)\b|(?:describe|desc)\s+[`"\w])/i', $sql) === 1;
     }
 
-    /** @return list<array<string, mixed>> */
-    public static function read(Database $database, string $sql, string $name): array
+    /**
+     * @param array<int|string, mixed> $parameters
+     * @return list<array<string, mixed>>
+     */
+    public static function read(Database $database, string $sql, string $name, array $parameters = []): array
     {
+        $sql = self::bind($sql, $parameters);
         $ask = static fn (string $query): array => Catalog::read($database, $query, [], $name);
         $schema = self::quote($name);
         if (preg_match('/^\s*(?:describe|desc)\s+[`"]?([\w$-]+)[`"]?\s*;?\s*$/i', $sql, $match) === 1) {
@@ -76,6 +80,24 @@ final class Show
             preg_match('/^\s*show\s+(?:session\s+|global\s+)?variables\b/i', $sql) === 1 => ['Variable_name', 'Value'],
             default => $isFull ? ['Field', 'Type', 'Collation', 'Null', 'Key', 'Default', 'Extra', 'Privileges', 'Comment'] : ['Field', 'Type', 'Null', 'Key', 'Default', 'Extra'],
         };
+    }
+
+    /** @param array<int|string, mixed> $parameters by their place, or by their name with or without the colon */
+    private static function bind(string $sql, array $parameters): string
+    {
+        if ($parameters === []) {
+            return $sql;
+        }
+        $at = 0;
+        $places = array_values(array_filter($parameters, is_int(...), ARRAY_FILTER_USE_KEY));
+        return (string) preg_replace_callback('/\'(?:[^\'\\\\]|\\\\.|\'\')*\'|"[^"]*"|`[^`]*`|\?|(?<![:\w]):(\w+)/', static function (array $match) use (&$at, $places, $parameters): string {
+            $value = match (true) {
+                $match[0] === '?' => $places[$at++] ?? null,
+                isset($match[1]) => $parameters[$match[1]] ?? $parameters[$match[0]] ?? null,
+                default => null,
+            };
+            return $value === null ? $match[0] : self::quote((string) $value);
+        }, $sql);
     }
 
     private static function quote(string $text): string
