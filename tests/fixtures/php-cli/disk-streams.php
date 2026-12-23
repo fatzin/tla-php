@@ -123,5 +123,5 @@ fclose($server);
 var_dump(@stream_socket_client("tcp://{$name}", $code, $message, 1), $code, $message, @stream_socket_client('nope://x', $code, $message), $message);
 var_dump(gethostbyname('127.0.0.1'), gethostbyaddr('300.1.1.1'));
 
-// Names without a file, which PHP does not say
-$s = stream_socket_server("unix://\0qq-" . getmypid()); var_dump(stream_socket_get_name($s, false)); $c = stream_socket_client("unix://\0qq-" . getmypid()); var_dump(stream_socket_get_name($c, true), stream_socket_get_name($c, false)); $a = stream_socket_accept($s, 1, $p); var_dump($p, stream_socket_get_name($a, true), stream_socket_get_name($a, false));
+// Names without a file, which PHP does not say. That of a client without one is what was in its memory, so it differs.
+$s = stream_socket_server("unix://\0qq-" . getmypid()); var_dump(stream_socket_get_name($s, false)); $c = stream_socket_client("unix://\0qq-" . getmypid()); var_dump(stream_socket_get_name($c, true), stream_socket_get_name($c, false)); $a = stream_socket_accept($s, 1, $p); var_dump(is_string($p), stream_socket_get_name($a, true), stream_socket_get_name($a, false));
