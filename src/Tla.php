@@ -12,6 +12,7 @@ use TlaPhp\Check\CheckOptions;
 use TlaPhp\Check\Simulation;
 use TlaPhp\Check\SpecificationCheck;
 use TlaPhp\Php\PhpCheck;
+use TlaPhp\Php\SpecificationReport;
 use TlaPhp\Value\IntValue;
 use TlaPhp\Value\SetValue;
 
@@ -61,7 +62,7 @@ final class Tla
      */
     public static function checkSpecification(string $path, SpecificationOptions $options = new SpecificationOptions(), ?\Closure $onProgress = null): Report
     {
-        return Host::run($options->memory, $onProgress, static fn (?\Closure $onProgress) => (new SpecificationCheck(
+        return Host::run($options->memory, $onProgress, static fn (?\Closure $onProgress) => (new SpecificationReport(new SpecificationCheck(
             $path,
             $options->config,
             $options->deadlock,
@@ -69,7 +70,7 @@ final class Tla
             $options->simulate === null ? null : new Simulation($options->simulate, $options->depth),
             $options->seed ?? random_int(0, IntValue::MAX),
             new CheckOptions(maxDepth: $options->maxDepth, checksLiveness: $options->liveness, maxSetSize: $options->maxSetSize ?? SetValue::MAX_SIZE, invariants: $options->invariants),
-        ))->report($onProgress));
+        )))->run($onProgress));
     }
 
     /** A worker that cannot stop at once would run what the program does when it ends. The result is the same with one. */

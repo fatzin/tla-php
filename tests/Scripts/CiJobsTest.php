@@ -100,15 +100,17 @@ final class CiJobsTest extends TestCase
             $path = substr($file->getPathname(), strlen(self::ROOT . '/'));
             $text = (string) file_get_contents($file->getPathname());
             // bin/tla reaches the others through Application, which loads each only for its own command.
-            foreach (['Php', 'Proof', 'PHPUnit'] as $part) {
-                if (!str_starts_with($path, "src/{$part}/") && !in_array($path, ['src/Cli/Application.php', 'src/Cli/ProveCommand.php'], true)
-                    && preg_match("/TlaPhp\\\\{$part}\\\\/", $text) === 1) {
+            foreach (['Php', 'Api', 'Host', 'Tla', 'Proof', 'PHPUnit'] as $part) {
+                // The interface for programs is left out for the same jobs as the interpreter, so those two may load each other.
+                $isApi = preg_match('~^src/(Php/|Api/|Host\.php|Tla\.php)~', $path) === 1 && in_array($part, ['Php', 'Api', 'Host', 'Tla'], true);
+                if (!$isApi && !str_starts_with($path, "src/{$part}/") && !in_array($path, ['src/Cli/Application.php', 'src/Cli/ProveCommand.php'], true)
+                    && preg_match("/TlaPhp\\\\{$part}\\b/", $text) === 1) {
                     $wrong[] = "{$path} loads src/{$part}";
                 }
             }
         }
         foreach (['parse-corpus', 'check-corpus', 'fuzz-prover', 'compare-with-tlc', 'compare-values-with-tlc', 'lib/models', 'lib/coverage', 'lib/check-with-all-lines'] as $script) {
-            if (preg_match('/TlaPhp\\\\(Php|PHPUnit)\\\\/', (string) file_get_contents(self::ROOT . "/scripts/{$script}.php")) === 1) {
+            if (preg_match('/TlaPhp\\\\(Php|PHPUnit|Api|Host|Tla)\\b/', (string) file_get_contents(self::ROOT . "/scripts/{$script}.php")) === 1) {
                 $wrong[] = "scripts/{$script}.php loads src/Php";
             }
         }

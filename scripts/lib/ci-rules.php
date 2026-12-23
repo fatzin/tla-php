@@ -20,7 +20,7 @@ final class CiRules
     public const array JOBS = ['test', 'action', 'corpus', 'tlc', 'mysql', 'postgres', 'symfony', 'laravel', 'plain', 'frameworks'];
 
     /** The tests that read the documentation. They run for every change. */
-    public const array DOCS_TESTS = ['tests/DocsTest.php', 'tests/Cli/ManualCommandTest.php'];
+    public const array DOCS_TESTS = ['tests/DocsTest.php', 'tests/Cli/ManualCommandTest.php', 'tests/Api/ApiDocsTest.php', 'tests/Api/TlaTest.php'];
 
     /** The jobs that run PHP code, with `tla php` or with the models of the databases. */
     private const array PHP_JOBS = ['mysql', 'postgres', 'symfony', 'laravel', 'plain', 'frameworks'];
@@ -48,6 +48,10 @@ final class CiRules
             // `tla check` loads nothing of these, and neither do the parser and the prover. The test checks it.
             'src/Php/' => ['test', 'action', ...self::PHP_JOBS],
             'stubs/' => ['test', 'action', ...self::PHP_JOBS],
+            // The interface for programs: `tla php` is built on it, and `tla check` is not.
+            'src/Api/' => ['test', 'action', ...self::PHP_JOBS],
+            'src/Host.php' => ['test', 'action', ...self::PHP_JOBS],
+            'src/Tla.php' => ['test', 'action', ...self::PHP_JOBS],
             // Only `tla prove` and the fuzzer load the prover.
             'src/Proof/' => ['test', 'corpus'],
             'src/Cli/ProveCommand.php' => ['test', 'corpus'],

@@ -72,7 +72,7 @@ jobs:
       - run: composer install --no-interaction --no-progress
       - run: sh scripts/test-in-parts.sh
         if: needs.changes.outputs.test != 'false'
-      - run: vendor/bin/phpunit tests/DocsTest.php && vendor/bin/phpunit tests/Cli/ManualCommandTest.php
+      - run: vendor/bin/phpunit tests/DocsTest.php && vendor/bin/phpunit tests/Cli/ManualCommandTest.php && vendor/bin/phpunit tests/Api/ApiDocsTest.php && vendor/bin/phpunit tests/Api/TlaTest.php
         if: needs.changes.outputs.test == 'false'
 
   # The action that others use, on two files of the tests.
