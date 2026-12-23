@@ -120,6 +120,7 @@ $bugs = $root . 'bugs/';
         </div>
         <script type="module" src="assets/chart.js"></script>
         <p>There is one user here, and no database. TLA-PHP called the methods in every order until nothing new came up. When <code>removeLamp()</code> also takes the coupon back, 5 states are left and none breaks the rule.</p>
+        <p>A rule is not always needed. Without one, TLA-PHP still finds the order in which your code throws an error, such as a division by zero, or leaves a property outside its PHPDoc type, such as <code>int&lt;0, max&gt;</code>. For two requests at once, it finds an end that they could not have one after the other.</p>
     </section>
 
     <section class="<?= $section ?>">
