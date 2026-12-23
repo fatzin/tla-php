@@ -11,11 +11,14 @@ use TlaPhp\Error\TlaConfigError;
 use TlaPhp\Error\TlaEvaluationError;
 use TlaPhp\Eval\Model;
 use TlaPhp\Syntax\Parser;
+use TlaPhp\Tests\Support\ChecksSpecifications;
 use TlaPhp\Value\IntValue;
 use TlaPhp\Value\Values;
 
 final class ModelTest extends TestCase
 {
+    use ChecksSpecifications;
+
     private static function load(): Model
     {
         return Model::load(__DIR__ . '/../fixtures/eval/Main.tla');
@@ -99,5 +102,24 @@ final class ModelTest extends TestCase
         $this->expectException(TlaEvaluationError::class);
         $this->expectExceptionMessage('Unknown operator `Data`');
         $model->evaluate('Data');
+    }
+
+    /** The level of each was once taken from the other while that was not known yet, and a variable passed for a constant. */
+    public function testOperatorsThatCallEachOtherReadTheStateTheyAreIn(): void
+    {
+        [$result] = self::check(<<<'TLA'
+            ---- MODULE Mutual ----
+            EXTENDS Naturals
+            VARIABLE x
+            RECURSIVE A(_), B(_)
+            A(n) == IF n = 0 THEN x ELSE B(n - 1)
+            B(n) == A(n)
+            Init == x = 0
+            Next == x < 3 /\ x' = x + 1
+            First == A(2) >= 0
+            Second == B(2) = x
+            ====
+            TLA, "INIT Init\nNEXT Next\nINVARIANT First\nINVARIANT Second\nCHECK_DEADLOCK FALSE\n");
+        self::assertCounts([0, 4, 4, 4], $result);
     }
 }

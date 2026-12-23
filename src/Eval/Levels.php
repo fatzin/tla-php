@@ -44,6 +44,10 @@ final class Levels
 
     /** @var \WeakMap<Entry, int> level of each definition's body */
     private \WeakMap $definitions;
+    /** @var \WeakMap<Entry, int> definitions whose level is not final yet, with the position of the first one that they call */
+    private \WeakMap $open;
+    /** The first open definition reached from the one being looked at. */
+    private int $lowest = PHP_INT_MAX;
 
     /**
      * @param bool $strict take operators whose result is not a function of
@@ -54,6 +58,7 @@ final class Levels
     public function __construct(private readonly Evaluator $evaluator, private readonly bool $strict = false)
     {
         $this->definitions = new \WeakMap();
+        $this->open = new \WeakMap();
     }
 
     /**
@@ -164,9 +169,17 @@ final class Levels
     public function ofEntry(string $name, Entry $entry): int
     {
         if (isset($this->definitions[$entry])) {
+            if (isset($this->open[$entry])) {
+                // What is known so far of a definition that is being looked at.
+                $this->lowest = min($this->lowest, $this->open[$entry]);
+            }
             return $this->definitions[$entry];
         }
+        $position = count($this->open);
+        $saved = $this->lowest;
+        $this->lowest = $position;
         $this->definitions[$entry] = self::CONSTANT;
+        $this->open[$entry] = $position;
         $level = match (true) {
             $entry instanceof DefinedOperator => $this->ofDefinition($entry),
             $entry instanceof DefinedFunction => $this->ofChildren($entry->definition, $entry->scope, [$entry->definition->name => self::CONSTANT]),
@@ -177,7 +190,25 @@ final class Levels
                 : self::CONSTANT,
             default => self::CONSTANT,
         };
-        return $this->definitions[$entry] = $level;
+        $this->definitions[$entry] = $level;
+        if ($this->lowest < $position) {
+            // It calls one that is still open: they all have one level, known when the first is done.
+            $this->open[$entry] = $this->lowest;
+            $this->lowest = min($this->lowest, $saved);
+            return $level;
+        }
+        $this->lowest = $saved;
+        $isDone = [];
+        foreach ($this->open as $other => $at) {
+            if ($at >= $position) {
+                $isDone[] = $other;
+            }
+        }
+        foreach ($isDone as $other) {
+            $this->definitions[$other] = $level;
+            unset($this->open[$other]);
+        }
+        return $level;
     }
 
     private function ofDefinition(DefinedOperator $entry): int
