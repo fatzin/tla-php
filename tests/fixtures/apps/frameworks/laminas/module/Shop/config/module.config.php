@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Shop;
 
-use Laminas\Db\Adapter\AdapterInterface;
-use Laminas\Db\TableGateway\TableGateway;
 use Laminas\Router\Http\Literal;
 use Laminas\Router\Http\Method;
 use Laminas\Router\Http\Segment;
@@ -26,16 +24,8 @@ return [
         'report' => ['type' => Segment::class, 'options' => ['route' => '/:action', 'constraints' => ['action' => 'report|broken'], 'defaults' => ['controller' => OrdersController::class]]],
     ]],
     'controllers' => ['factories' => [
-        ProductsController::class => static fn ($container) => new ProductsController(new TableGateway('products', $container->get(AdapterInterface::class))),
-        TakeController::class => static fn ($container) => new TakeController($container->get(AdapterInterface::class)),
         UsersController::class => ReflectionBasedAbstractFactory::class,
         OrdersController::class => ReflectionBasedAbstractFactory::class,
-    ]],
-    'service_manager' => ['factories' => [
-        Session::class => static fn () => new Session(),
-        ReportCache::class => static fn () => new ReportCache('data/cache/shop'),
-        UsersTable::class => static fn ($container) => new UsersTable($container->get(AdapterInterface::class)),
-        OrdersTable::class => static fn ($container) => new OrdersTable($container->get(AdapterInterface::class), $container->get(ReportCache::class)),
     ]],
     'view_manager' => [
         'strategies' => ['ViewJsonStrategy'],

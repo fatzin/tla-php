@@ -9,7 +9,8 @@ return [
         'cache' => ['class' => \yii\caching\FileCache::class],
         'user' => ['identityClass' => \app\models\User::class, 'loginUrl' => ['user/login']],
         'db' => require __DIR__ . '/db.php',
-        'urlManager' => ['enablePrettyUrl' => true, 'enableStrictParsing' => true, 'showScriptName' => false, 'rules' => [
+        // Without its own cache in a file, whose steps every order of two requests would have.
+        'urlManager' => ['cache' => false, 'enablePrettyUrl' => true, 'enableStrictParsing' => true, 'showScriptName' => false, 'rules' => [
             'GET products' => 'product/index',
             'POST products' => 'product/create',
             'GET products/<id:\d+>' => 'product/view',

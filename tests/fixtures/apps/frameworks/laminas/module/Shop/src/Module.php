@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Shop;
 
+use Laminas\Db\Adapter\AdapterInterface;
+use Laminas\Db\TableGateway\TableGateway;
 use Laminas\Http\Response;
 use Laminas\Json\Exception\ExceptionInterface as JsonException;
 use Laminas\Mvc\MvcEvent;
@@ -14,6 +16,25 @@ class Module
     public function getConfig(): array
     {
         return include __DIR__ . '/../config/module.config.php';
+    }
+
+    /** Functions are here and not in the configuration, which Laminas keeps in a file. */
+    public function getControllerConfig(): array
+    {
+        return ['factories' => [
+            ProductsController::class => static fn ($container) => new ProductsController(new TableGateway('products', $container->get(AdapterInterface::class))),
+            TakeController::class => static fn ($container) => new TakeController($container->get(AdapterInterface::class)),
+        ]];
+    }
+
+    public function getServiceConfig(): array
+    {
+        return ['factories' => [
+            Session::class => static fn () => new Session(),
+            ReportCache::class => static fn () => new ReportCache('data/cache/shop'),
+            UsersTable::class => static fn ($container) => new UsersTable($container->get(AdapterInterface::class)),
+            OrdersTable::class => static fn ($container) => new OrdersTable($container->get(AdapterInterface::class), $container->get(ReportCache::class)),
+        ]];
     }
 
     public function onBootstrap(MvcEvent $event): void

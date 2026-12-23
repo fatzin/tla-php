@@ -55,8 +55,8 @@ applications were asked the same things on PHP with MySQL 8.4 and here. Status, 
 | Pages without a framework: sessions, `mysqli`, PDO, forms, files | 23 | 76 | all |
 
 The seven smaller frameworks have the same shop, each written as that framework wants it: rules of forms, an address that is there already, login with a session, messages that are shown once, CSRF tokens,
-orders with nested transactions, pages of orders with their lines, versions of rows, orders that are deleted but stay, a cache in a file, error pages and a command. `tests/Php/FrameworkAppsTest.php` also looks
-for races in them, two to four in each, which have to be found, and at the correct version of each, which has to end in "No error found". They were only compared with MySQL.
+orders with nested transactions, pages of orders with their lines, versions of rows, orders that are deleted but stay, a cache in a file, error pages and a command. `tests/Php/FrameworkAppsTest.php` also has four
+races in each of them, which have to be found, and the correct version of each, which has to end in "No error found". They were only compared with MySQL.
 
 `tests/Php/RoutesTest.php` starts from nothing in each of them: `tla routes` has to list the route with a known race, and `tla new` to write a scenario that finds it.
 

@@ -72,14 +72,9 @@ final class FrameworkAppsTest extends TestCase
             'edit' => ["request('PUT', '/orders/1', {$body})", "request('PATCH', '/orders/1/state', {$body})", 'count(array_filter(App::answers(), fn ($status) => $status === 200)) === 1'],
             'register' => ["submit('/register', {$user})", "submit('/register-safely', {$user})", "max(App::answers()) < 500 && count(Model::rows('users')) === 3"],
         ];
-        // Each application has all of the routes, and each race takes some seconds.
-        $some = [
-            'slim' => ['cancel'], 'codeigniter' => ['cancel', 'register'], 'cakephp' => ['cancel', 'edit', 'register'], 'laminas' => ['register'],
-            'mezzio' => ['edit', 'register'], 'yii2' => ['edit'], 'yii3' => ['cancel', 'edit'],
-        ];
-        foreach (getenv('TLA_PHP_ALL_RACES') === false ? $some : array_fill_keys(self::NAMES, array_keys($races)) as $app => $names) {
-            foreach ($names as $name) {
-                yield "{$app} {$name}" => [$app, ...$races[$name]];
+        foreach (self::NAMES as $app) {
+            foreach ($races as $name => $race) {
+                yield "{$app} {$name}" => [$app, ...$race];
             }
         }
     }
