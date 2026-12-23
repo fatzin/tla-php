@@ -147,7 +147,7 @@
         {
           "title": "A lock says that it still holds after it ended",
           "page": "pull-requests/symfony.md",
-          "patch": "symfony"
+          "patch": "symfony", "pull": {"url": "https://github.com/symfony/symfony/pull/70047", "state": "open"}
         }
       ]
     },
@@ -259,7 +259,7 @@
         {
           "title": "The browser keeps a page that has changed",
           "page": "pull-requests/slim-httpcache.md",
-          "patch": "slim-httpcache"
+          "patch": "slim-httpcache", "pull": {"url": "https://github.com/slimphp/Slim-HttpCache/pull/63", "state": "open"}
         },
         {
           "title": "A weak ETag never matches",
@@ -276,7 +276,7 @@
         {
           "title": "An old value is stored as fresh",
           "page": "pull-requests/yii-cache.md",
-          "patch": "yii-cache"
+          "patch": "yii-cache", "pull": {"url": "https://github.com/yiisoft/cache/pull/168", "state": "open"}
         }
       ]
     },

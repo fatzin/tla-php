@@ -1,6 +1,7 @@
 # The changes for the frameworks
 
-One change for each project, with a test that fails without it. **None has been sent yet.** Fourteen are to be sent:
+One change for each project, with a test that fails without it. **Three are sent**, on 23 December 2026: [Symfony](https://github.com/symfony/symfony/pull/70047),
+[Slim](https://github.com/slimphp/Slim-HttpCache/pull/63) and [yiisoft/cache](https://github.com/yiisoft/cache/pull/168). Eleven more are to be sent, and one is not:
 a maintainer of yiisoft/cache-file has [a change of the same kind](https://github.com/yiisoft/cache-file/pull/114) open.
 Each page has how the bug was found and the text to send, which explains the problem and the change. For Laravel it is only an explanation: they ask
 that whoever sends a change writes its description.
@@ -30,7 +31,7 @@ In the container that ran them, seven tests failed with and without the changes:
 `testImage` and one for FTP need extensions, and one of Laminas expects a directory that cannot
 be written. The code style and static analysis of the projects pass where they could be run; those of
 CodeIgniter, and the static analysis of CakePHP, Laminas and Symfony, are left to their CI.
-The numbers in the changelogs of Yii are guesses until the pull requests exist.
+The numbers in the changelogs of Yii are guesses until the pull requests exist, except for yiisoft/cache.
 
 ## The file lock of Laravel, checked before it was written
 

@@ -126,7 +126,7 @@ installs a [skill](skills/tla-php/SKILL.md) into the project. [llms.txt](llms.tx
 [bug-hunt/](bug-hunt/README.md) holds what was found in Laravel and Symfony with TLA-PHP: the models, the scenarios, the traces and the lines of the
 frameworks. The 21 findings listed there were then reproduced on the real frameworks, with scripts that anyone can run. Some were [known already](bug-hunt/README.md#known-upstream).
 A later round, which began with reading the code, looked at [CakePHP, CodeIgniter, Laminas, Slim and Yii](bug-hunt/more-frameworks/README.md).
-[Fourteen changes](bug-hunt/pull-requests/README.md), each with a test, are ready and were not sent yet.
+[Fourteen changes](bug-hunt/pull-requests/README.md), each with a test, are ready. Three were sent so far, to Symfony, Slim and Yii.
 
 ## Development
 
