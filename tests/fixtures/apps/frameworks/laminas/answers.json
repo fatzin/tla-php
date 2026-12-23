@@ -1,228 +1,216 @@
 {
     "list": {
         "answers": [
-            [
-                200,
-                "{\"products\":[{\"id\":2,\"name\":\"last cup\",\"price\":\"1010.00\",\"stock\":1},{\"id\":1,\"name\":\"tea\",\"price\":\"2.50\",\"stock\":3}]}",
-                {
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ]
-        ],
-        "rows": {
-            "products": [
-                {
-                    "id": "1",
-                    "name": "tea",
-                    "price": "2.50",
-                    "stock": "3"
-                },
-                {
-                    "id": "2",
-                    "name": "last cup",
-                    "price": "1010.00",
-                    "stock": "1"
-                }
-            ],
-            "sales": []
-        }
+            [200,"{\"products\":[{\"id\":2,\"name\":\"last cup\",\"price\":\"1010.00\",\"stock\":1},{\"id\":1,\"name\":\"tea\",\"price\":\"2.50\",\"stock\":3}]}",{"content-type":"application/json;charset=utf-8"}]
+        ]
     },
     "show": {
         "answers": [
-            [
-                200,
-                "{\"id\":2,\"name\":\"last cup\",\"price\":\"1010.00\",\"stock\":1}",
-                {
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ],
-            [
-                404,
-                "{\"error\":\"No such product\",\"message\":\"Page not found.\",\"reason\":\"error-controller-cannot-dispatch\",\"display_exceptions\":true,\"controller\":\"Shop\\\\ProductsController\",\"controller_class\":null}",
-                {
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ],
-            [
-                404,
-                "<!DOCTYPE html><html lang=\"en\">\n    <head>\n        <meta charset=\"utf-8\">\n        <title>Laminas MVC Skeleton</title>\n        <meta name=\"viewport\" content=\"width&#x3D;device-width,&#x20;initial-scale&#x3D;1.0\">\n<meta http-equiv=\"X-UA-Compatible\" content=\"IE&#x3D;edge\">\n        <!-- Styles -->\n        <link href=\"&#x2F;css&#x2F;bootstrap.min.css\" media=\"screen\" rel=\"stylesheet\" type=\"text&#x2F;css\">\n<link href=\"&#x2F;css&#x2F;style.css\" media=\"screen\" rel=\"stylesheet\" type=\"text&#x2F;css\">\n<link href=\"&#x2F;img&#x2F;favicon.ico\" rel=\"shortcut&#x20;icon\" type=\"image&#x2F;vnd.microsoft.icon\">\n        <!-- Scripts -->\n            </head>\n    <body>\n        <nav class=\"navbar navbar-expand-md navbar-dark mb-4\" role=\"navigation\">\n            <div class=\"container\">\n                <a class=\"navbar-brand\" href=\"/\">\n                    <img src=\"/img/laminas-logo.svg\" alt=\"Laminas\">\n                    <span class=\"navbar-text text-light\">MVC Skeleton</span>\n                </a>\n                <button\n                    class=\"navbar-toggler\"\n                    type=\"button\"\n                    data-bs-toggle=\"collapse\"\n                    data-bs-target=\"#navbarSupportedContent\"\n                    aria-controls=\"navbarSupportedContent\"\n                    aria-expanded=\"false\"\n                    aria-label=\"Toggle navigation\"\n                >\n                    <span class=\"navbar-toggler-icon\"></span>\n                </button>\n                <div class=\"collapse navbar-collapse\" id=\"navbarSupportedContent\">\n                    <ul class=\"navbar-nav ms-auto\">\n                        <li class=\"nav-item\">\n                            <a\n                                class=\"nav-link active\"\n                                aria-current=\"page\"\n                                href=\"/\"\n                            >Home\n                            </a>\n                        </li>\n                    </ul>\n                </div>\n            </div>\n        </nav>\n        <div class=\"container\">\n            <h1>A 404 error occurred</h1>\n<h2>Page not found.</h2>\n\n    <p>The requested URL could not be matched by routing.</p>\n\n\n    <h3>No Exception available</h3>\n                <hr>\n            <footer>\n                <p>\n                    &copy; 2026                    <a href=\"https://getlaminas.org/\">Laminas Project</a> a Series of LF Projects, LLC.\n                </p>\n            </footer>\n        </div>\n        <script  src=\"&#x2F;js&#x2F;bootstrap.min.js\"></script>    </body>\n</html>\n",
-                {
-                    "content-type": "text/html;charset=utf-8"
-                }
-            ]
-        ],
-        "rows": {
-            "products": [
-                {
-                    "id": "1",
-                    "name": "tea",
-                    "price": "2.50",
-                    "stock": "3"
-                },
-                {
-                    "id": "2",
-                    "name": "last cup",
-                    "price": "1010.00",
-                    "stock": "1"
-                }
-            ],
-            "sales": []
-        }
+            [200,"{\"id\":2,\"name\":\"last cup\",\"price\":\"1010.00\",\"stock\":1}",{"content-type":"application/json;charset=utf-8"}],
+            [404,"{\"error\":\"No such product\",\"message\":\"Page not found.\",\"reason\":\"error-controller-cannot-dispatch\",\"controller\":\"Shop\\\\ProductsController\",\"controller_class\":null}",{"content-type":"application/json;charset=utf-8"}],
+            [404,"<!DOCTYPE html><html lang=\"en\">\n    <head>\n        <meta charset=\"utf-8\">\n        <title>Laminas MVC Skeleton</title>\n        <meta name=\"viewport\" content=\"width&#x3D;device-width,&#x20;initial-scale&#x3D;1.0\">\n<meta http-equiv=\"X-UA-Compatible\" content=\"IE&#x3D;edge\">\n        <!-- Styles -->\n        <link href=\"&#x2F;css&#x2F;bootstrap.min.css\" media=\"screen\" rel=\"stylesheet\" type=\"text&#x2F;css\">\n<link href=\"&#x2F;css&#x2F;style.css\" media=\"screen\" rel=\"stylesheet\" type=\"text&#x2F;css\">\n<link href=\"&#x2F;img&#x2F;favicon.ico\" rel=\"shortcut&#x20;icon\" type=\"image&#x2F;vnd.microsoft.icon\">\n        <!-- Scripts -->\n            </head>\n    <body>\n        <nav class=\"navbar navbar-expand-md navbar-dark mb-4\" role=\"navigation\">\n            <div class=\"container\">\n                <a class=\"navbar-brand\" href=\"/\">\n                    <img src=\"/img/laminas-logo.svg\" alt=\"Laminas\">\n                    <span class=\"navbar-text text-light\">MVC Skeleton</span>\n                </a>\n                <button\n                    class=\"navbar-toggler\"\n                    type=\"button\"\n                    data-bs-toggle=\"collapse\"\n                    data-bs-target=\"#navbarSupportedContent\"\n                    aria-controls=\"navbarSupportedContent\"\n                    aria-expanded=\"false\"\n                    aria-label=\"Toggle navigation\"\n                >\n                    <span class=\"navbar-toggler-icon\"></span>\n                </button>\n                <div class=\"collapse navbar-collapse\" id=\"navbarSupportedContent\">\n                    <ul class=\"navbar-nav ms-auto\">\n                        <li class=\"nav-item\">\n                            <a\n                                class=\"nav-link active\"\n                                aria-current=\"page\"\n                                href=\"/\"\n                            >Home\n                            </a>\n                        </li>\n                    </ul>\n                </div>\n            </div>\n        </nav>\n        <div class=\"container\">\n            <h1>A 404 error occurred</h1>\n<h2>Page not found.</h2>\n\n    <p>The requested URL could not be matched by routing.</p>\n\n\n            <hr>\n            <footer>\n                <p>\n                    &copy; 2026                    <a href=\"https://getlaminas.org/\">Laminas Project</a> a Series of LF Projects, LLC.\n                </p>\n            </footer>\n        </div>\n        <script  src=\"&#x2F;js&#x2F;bootstrap.min.js\"></script>    </body>\n</html>\n",{"content-type":"text/html;charset=utf-8"}]
+        ]
     },
     "add": {
         "answers": [
-            [
-                201,
-                "{\"id\":3,\"name\":\"milk \\u0022whole\\u0022\",\"price\":\"1.20\",\"stock\":4}",
-                {
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ],
-            [
-                409,
-                "{\"error\":\"There is one already\"}",
-                {
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ],
-            [
-                422,
-                "{\"errors\":{\"name\":{\"isEmpty\":\"Value is required and can\\u0027t be empty\"}}}",
-                {
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ],
-            [
-                200,
-                "{\"products\":[{\"id\":2,\"name\":\"last cup\",\"price\":\"1010.00\",\"stock\":1},{\"id\":3,\"name\":\"milk \\u0022whole\\u0022\",\"price\":\"1.20\",\"stock\":4},{\"id\":1,\"name\":\"tea\",\"price\":\"2.50\",\"stock\":3}]}",
-                {
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ]
+            [201,"{\"id\":3,\"name\":\"milk \\u0022whole\\u0022\",\"price\":\"1.20\",\"stock\":4}",{"content-type":"application/json;charset=utf-8"}],
+            [409,"{\"error\":\"There is one already\"}",{"content-type":"application/json;charset=utf-8"}],
+            [422,"{\"errors\":{\"name\":{\"isEmpty\":\"Value is required and can\\u0027t be empty\"}}}",{"content-type":"application/json;charset=utf-8"}],
+            [200,"{\"products\":[{\"id\":2,\"name\":\"last cup\",\"price\":\"1010.00\",\"stock\":1},{\"id\":3,\"name\":\"milk \\u0022whole\\u0022\",\"price\":\"1.20\",\"stock\":4},{\"id\":1,\"name\":\"tea\",\"price\":\"2.50\",\"stock\":3}]}",{"content-type":"application/json;charset=utf-8"}]
         ],
-        "rows": {
-            "products": [
-                {
-                    "id": "1",
-                    "name": "tea",
-                    "price": "2.50",
-                    "stock": "3"
-                },
-                {
-                    "id": "2",
-                    "name": "last cup",
-                    "price": "1010.00",
-                    "stock": "1"
-                },
-                {
-                    "id": "3",
-                    "name": "milk \"whole\"",
-                    "price": "1.20",
-                    "stock": "4"
-                }
-            ],
-            "sales": []
-        }
+        "products": [
+            {"id":"1","name":"tea","price":"2.50","stock":"3"},
+            {"id":"2","name":"last cup","price":"1010.00","stock":"1"},
+            {"id":"3","name":"milk \"whole\"","price":"1.20","stock":"4"}
+        ]
     },
     "take": {
         "answers": [
-            [
-                200,
-                "{\"left\":0}",
-                {
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ],
-            [
-                409,
-                "{\"error\":\"Sold out\"}",
-                {
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ],
-            [
-                404,
-                "{\"error\":\"No such product\",\"message\":\"Page not found.\",\"reason\":\"error-controller-cannot-dispatch\",\"display_exceptions\":true,\"controller\":\"Shop\\\\TakeController\",\"controller_class\":null}",
-                {
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ]
+            [200,"{\"left\":0}",{"content-type":"application/json;charset=utf-8"}],
+            [409,"{\"error\":\"Sold out\"}",{"content-type":"application/json;charset=utf-8"}],
+            [404,"{\"error\":\"No such product\",\"message\":\"Page not found.\",\"reason\":\"error-controller-cannot-dispatch\",\"controller\":\"Shop\\\\TakeController\",\"controller_class\":null}",{"content-type":"application/json;charset=utf-8"}]
         ],
-        "rows": {
-            "products": [
-                {
-                    "id": "1",
-                    "name": "tea",
-                    "price": "2.50",
-                    "stock": "3"
-                },
-                {
-                    "id": "2",
-                    "name": "last cup",
-                    "price": "1010.00",
-                    "stock": "0"
-                }
-            ],
-            "sales": [
-                {
-                    "id": "1",
-                    "product_id": "2",
-                    "sold_at": "TIME"
-                }
-            ]
-        }
+        "products": [
+            {"id":"1","name":"tea","price":"2.50","stock":"3"},
+            {"id":"2","name":"last cup","price":"1010.00","stock":"0"}
+        ],
+        "sales": [
+            {"id":"1","product_id":"2","sold_at":"TIME"}
+        ]
     },
     "take_safely": {
         "answers": [
-            [
-                200,
-                "{\"left\":0}",
-                {
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ],
-            [
-                409,
-                "{\"error\":\"Sold out\"}",
-                {
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ],
-            [
-                200,
-                "{\"left\":2}",
-                {
-                    "content-type": "application/json;charset=utf-8"
-                }
-            ]
+            [200,"{\"left\":0}",{"content-type":"application/json;charset=utf-8"}],
+            [409,"{\"error\":\"Sold out\"}",{"content-type":"application/json;charset=utf-8"}],
+            [200,"{\"left\":2}",{"content-type":"application/json;charset=utf-8"}]
         ],
-        "rows": {
-            "products": [
-                {
-                    "id": "1",
-                    "name": "tea",
-                    "price": "2.50",
-                    "stock": "2"
-                },
-                {
-                    "id": "2",
-                    "name": "last cup",
-                    "price": "1010.00",
-                    "stock": "0"
-                }
-            ],
-            "sales": [
-                {
-                    "id": "1",
-                    "product_id": "2",
-                    "sold_at": null
-                },
-                {
-                    "id": "2",
-                    "product_id": "1",
-                    "sold_at": null
-                }
-            ]
-        }
+        "products": [
+            {"id":"1","name":"tea","price":"2.50","stock":"2"},
+            {"id":"2","name":"last cup","price":"1010.00","stock":"0"}
+        ],
+        "sales": [
+            {"id":"1","product_id":"2","sold_at":null},
+            {"id":"2","product_id":"1","sold_at":null}
+        ]
+    },
+    "start": {
+        "products": [
+            {"id":"1","name":"tea","price":"2.50","stock":"3"},
+            {"id":"2","name":"last cup","price":"1010.00","stock":"1"}
+        ],
+        "sales": [],
+        "users": [
+            {"id":"1","email":"ana@example.test","name":"Ana","password":"$2y$04$HASH","created_at":null},
+            {"id":"2","email":"ben@example.test","name":"Ben","password":"$2y$04$HASH","created_at":null}
+        ],
+        "orders": [
+            {"id":"1","user_id":"1","state":"open","total":"5.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"2","user_id":"2","state":"paid","total":"1010.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"3","user_id":"1","state":"open","total":"2.50","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null}
+        ],
+        "order_lines": [
+            {"id":"1","order_id":"1","product_id":"1","amount":"2","price":"2.50"},
+            {"id":"2","order_id":"2","product_id":"2","amount":"1","price":"1010.00"},
+            {"id":"3","order_id":"3","product_id":"1","amount":"1","price":"2.50"}
+        ]
+    },
+    "register": {
+        "answers": [
+            [201,"{\"user\":{\"id\":3,\"name\":\"Eve\",\"email\":\"eve@example.test\"}}",{"content-type":"application/json;charset=utf-8"}],
+            [422,"{\"errors\":{\"email\":{\"callbackValue\":\"There is one already\"}}}",{"content-type":"application/json;charset=utf-8"}],
+            [422,"{\"errors\":{\"name\":{\"isEmpty\":\"Value is required and can\\u0027t be empty\"},\"email\":{\"emailAddressInvalidFormat\":\"The input is not a valid email address. Use the basic format local-part@hostname\"},\"password\":{\"stringLengthTooShort\":\"The input is less than 8 characters long\"}}}",{"content-type":"application/json;charset=utf-8"}]
+        ],
+        "users": [
+            {"id":"1","email":"ana@example.test","name":"Ana","password":"$2y$04$HASH","created_at":null},
+            {"id":"2","email":"ben@example.test","name":"Ben","password":"$2y$04$HASH","created_at":null},
+            {"id":"3","email":"eve@example.test","name":"Eve","password":"$2y$04$HASH","created_at":"TIME"}
+        ]
+    },
+    "login": {
+        "answers": [
+            [302,"",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","location":"/login?back=/account","pragma":"no-cache","set-cookie":"PHPSESSID=ID; path=/; HttpOnly; SameSite=Lax"}],
+            [200,"<!DOCTYPE html><title>Log in | Shop</title>\n<p>Log in first</p>\n<form method=\"post\" action=\"/login\">\n<input type=\"hidden\" name=\"token\" value=\"TOKEN\">\n<input name=\"email\"><input type=\"password\" name=\"password\"><button>Log in</button>\n</form>\n",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","pragma":"no-cache"}],
+            [302,"",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","location":"/login","pragma":"no-cache"}],
+            [200,"<!DOCTYPE html><title>Log in | Shop</title>\n<p>Nobody has this address and password</p>\n<form method=\"post\" action=\"/login\">\n<input type=\"hidden\" name=\"token\" value=\"TOKEN\">\n<input name=\"email\"><input type=\"password\" name=\"password\"><button>Log in</button>\n</form>\n",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","pragma":"no-cache"}],
+            [302,"",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","location":"/account","pragma":"no-cache","set-cookie":"PHPSESSID=ID; path=/; HttpOnly; SameSite=Lax"}],
+            [200,"<!DOCTYPE html><title>Ana | Shop</title>\n<p>Welcome, Ana</p>\n<h1>Ana</h1>\n<form method=\"post\" action=\"/logout\"><input type=\"hidden\" name=\"token\" value=\"TOKEN\"><button>Log out</button></form>\n",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","pragma":"no-cache"}],
+            [200,"<!DOCTYPE html><title>Ana | Shop</title>\n<h1>Ana</h1>\n<form method=\"post\" action=\"/logout\"><input type=\"hidden\" name=\"token\" value=\"TOKEN\"><button>Log out</button></form>\n",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","pragma":"no-cache"}],
+            [303,"",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","location":"/login","pragma":"no-cache"}],
+            [302,"",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","location":"/login?back=/account","pragma":"no-cache"}]
+        ]
+    },
+    "login_forged": {
+        "answers": [
+            [403,"The form is too old",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","pragma":"no-cache"}],
+            [302,"",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","location":"/login?back=/account","pragma":"no-cache"}]
+        ]
+    },
+    "order": {
+        "answers": [
+            [201,"{\"id\":4,\"state\":\"open\",\"total\":\"1015.00\",\"version\":1,\"lines\":[{\"product\":1,\"name\":\"tea\",\"amount\":2},{\"product\":2,\"name\":\"last cup\",\"amount\":1}]}",{"content-type":"application/json;charset=utf-8","location":"/orders/4"}],
+            [409,"{\"error\":\"Product 2 is sold out\"}",{"content-type":"application/json;charset=utf-8"}],
+            [422,"{\"errors\":{\"user_id\":{\"notDigits\":\"The input must contain only digits\"},\"lines\":[{\"amount\":{\"notGreaterThan\":\"The input is not greater than \\u00270\\u0027\"}}]}}",{"content-type":"application/json;charset=utf-8"}],
+            [422,"{\"errors\":{\"user_id\":{\"isEmpty\":\"Value is required and can\\u0027t be empty\"},\"lines\":[{\"isEmpty\":\"Value is required and can\\u0027t be empty\"}]}}",{"content-type":"application/json;charset=utf-8"}],
+            [200,"{\"products\":[{\"id\":2,\"name\":\"last cup\",\"price\":\"1010.00\",\"stock\":0},{\"id\":1,\"name\":\"tea\",\"price\":\"2.50\",\"stock\":1}]}",{"content-type":"application/json;charset=utf-8"}]
+        ],
+        "products": [
+            {"id":"1","name":"tea","price":"2.50","stock":"1"},
+            {"id":"2","name":"last cup","price":"1010.00","stock":"0"}
+        ],
+        "orders": [
+            {"id":"1","user_id":"1","state":"open","total":"5.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"2","user_id":"2","state":"paid","total":"1010.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"3","user_id":"1","state":"open","total":"2.50","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"4","user_id":"1","state":"open","total":"1015.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null}
+        ],
+        "order_lines": [
+            {"id":"1","order_id":"1","product_id":"1","amount":"2","price":"2.50"},
+            {"id":"2","order_id":"2","product_id":"2","amount":"1","price":"1010.00"},
+            {"id":"3","order_id":"3","product_id":"1","amount":"1","price":"2.50"},
+            {"id":"4","order_id":"4","product_id":"1","amount":"2","price":"2.50"},
+            {"id":"5","order_id":"4","product_id":"2","amount":"1","price":"1010.00"}
+        ]
+    },
+    "orders": {
+        "answers": [
+            [200,"{\"orders\":[{\"id\":3,\"state\":\"open\",\"total\":\"2.50\",\"version\":1,\"customer\":\"Ana\",\"lines\":[{\"product\":1,\"name\":\"tea\",\"amount\":1}]},{\"id\":2,\"state\":\"paid\",\"total\":\"1010.00\",\"version\":1,\"customer\":\"Ben\",\"lines\":[{\"product\":2,\"name\":\"last cup\",\"amount\":1}]}],\"total\":3,\"pages\":2}",{"content-type":"application/json;charset=utf-8"}],
+            [200,"{\"orders\":[{\"id\":1,\"state\":\"open\",\"total\":\"5.00\",\"version\":1,\"customer\":\"Ana\",\"lines\":[{\"product\":1,\"name\":\"tea\",\"amount\":2}]}],\"total\":3,\"pages\":2}",{"content-type":"application/json;charset=utf-8"}],
+            [200,"{\"orders\":[],\"total\":3,\"pages\":2}",{"content-type":"application/json;charset=utf-8"}],
+            [200,"{\"orders\":[{\"id\":2,\"state\":\"paid\",\"total\":\"1010.00\",\"version\":1,\"customer\":\"Ben\",\"lines\":[{\"product\":2,\"name\":\"last cup\",\"amount\":1}]}],\"total\":1,\"pages\":1}",{"content-type":"application/json;charset=utf-8"}],
+            [200,"{\"orders\":[],\"total\":0,\"pages\":0}",{"content-type":"application/json;charset=utf-8"}]
+        ]
+    },
+    "edit": {
+        "answers": [
+            [200,"{\"version\":2}",{"content-type":"application/json;charset=utf-8"}],
+            [409,"{\"error\":\"Somebody changed it\"}",{"content-type":"application/json;charset=utf-8"}],
+            [200,"{\"version\":3}",{"content-type":"application/json;charset=utf-8"}],
+            [404,"{\"error\":\"No such order\",\"message\":\"Page not found.\",\"reason\":\"error-controller-cannot-dispatch\",\"controller\":\"Shop\\\\OrdersController\",\"controller_class\":null}",{"content-type":"application/json;charset=utf-8"}],
+            [200,"{\"id\":1,\"state\":\"sent\",\"total\":\"5.00\",\"version\":3,\"lines\":[{\"product\":1,\"name\":\"tea\",\"amount\":2}]}",{"content-type":"application/json;charset=utf-8"}]
+        ],
+        "orders": [
+            {"id":"1","user_id":"1","state":"sent","total":"5.00","version":"3","created_at":"TIME","updated_at":"TIME","deleted_at":null},
+            {"id":"2","user_id":"2","state":"paid","total":"1010.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"3","user_id":"1","state":"open","total":"2.50","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null}
+        ]
+    },
+    "cancel": {
+        "answers": [
+            [204,"",{"content-type":"text/html;charset=utf-8"}],
+            [404,"{\"error\":\"No such order\",\"message\":\"Page not found.\",\"reason\":\"error-controller-cannot-dispatch\",\"controller\":\"Shop\\\\OrdersController\",\"controller_class\":null}",{"content-type":"application/json;charset=utf-8"}],
+            [404,"{\"error\":\"No such order\",\"message\":\"Page not found.\",\"reason\":\"error-controller-cannot-dispatch\",\"controller\":\"Shop\\\\OrdersController\",\"controller_class\":null}",{"content-type":"application/json;charset=utf-8"}],
+            [200,"{\"orders\":[{\"id\":3,\"state\":\"open\",\"total\":\"2.50\",\"version\":1,\"customer\":\"Ana\",\"lines\":[{\"product\":1,\"name\":\"tea\",\"amount\":1}]},{\"id\":2,\"state\":\"paid\",\"total\":\"1010.00\",\"version\":1,\"customer\":\"Ben\",\"lines\":[{\"product\":2,\"name\":\"last cup\",\"amount\":1}]}],\"total\":2,\"pages\":1}",{"content-type":"application/json;charset=utf-8"}]
+        ],
+        "products": [
+            {"id":"1","name":"tea","price":"2.50","stock":"5"},
+            {"id":"2","name":"last cup","price":"1010.00","stock":"1"}
+        ],
+        "orders": [
+            {"id":"1","user_id":"1","state":"open","total":"5.00","version":"1","created_at":"TIME","updated_at":"TIME","deleted_at":"TIME"},
+            {"id":"2","user_id":"2","state":"paid","total":"1010.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"3","user_id":"1","state":"open","total":"2.50","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null}
+        ]
+    },
+    "report": {
+        "answers": [
+            [200,"{\"paid\":1010,\"in_stock\":4,\"kinds\":2}",{"content-type":"application/json;charset=utf-8"}],
+            [200,"{\"paid\":1010,\"in_stock\":4,\"kinds\":2}",{"content-type":"application/json;charset=utf-8"}],
+            [200,"{\"paid\":0,\"in_stock\":4,\"kinds\":2}",{"content-type":"application/json;charset=utf-8"}]
+        ],
+        "products": [
+            {"id":"1","name":"tea","price":"2.50","stock":"2"},
+            {"id":"2","name":"last cup","price":"1010.00","stock":"2"}
+        ],
+        "sales": [
+            {"id":"1","product_id":"1","sold_at":"TIME"}
+        ],
+        "orders": [
+            {"id":"1","user_id":"1","state":"open","total":"5.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"2","user_id":"2","state":"paid","total":"1010.00","version":"1","created_at":"TIME","updated_at":"TIME","deleted_at":"TIME"},
+            {"id":"3","user_id":"1","state":"open","total":"2.50","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null}
+        ]
+    },
+    "broken": {
+        "answers": [
+            [500,"<!DOCTYPE html><html lang=\"en\">\n    <head>\n        <meta charset=\"utf-8\">\n        <title>Laminas MVC Skeleton</title>\n        <meta name=\"viewport\" content=\"width&#x3D;device-width,&#x20;initial-scale&#x3D;1.0\">\n<meta http-equiv=\"X-UA-Compatible\" content=\"IE&#x3D;edge\">\n        <!-- Styles -->\n        <link href=\"&#x2F;css&#x2F;bootstrap.min.css\" media=\"screen\" rel=\"stylesheet\" type=\"text&#x2F;css\">\n<link href=\"&#x2F;css&#x2F;style.css\" media=\"screen\" rel=\"stylesheet\" type=\"text&#x2F;css\">\n<link href=\"&#x2F;img&#x2F;favicon.ico\" rel=\"shortcut&#x20;icon\" type=\"image&#x2F;vnd.microsoft.icon\">\n        <!-- Scripts -->\n            </head>\n    <body>\n        <nav class=\"navbar navbar-expand-md navbar-dark mb-4\" role=\"navigation\">\n            <div class=\"container\">\n                <a class=\"navbar-brand\" href=\"/\">\n                    <img src=\"/img/laminas-logo.svg\" alt=\"Laminas\">\n                    <span class=\"navbar-text text-light\">MVC Skeleton</span>\n                </a>\n                <button\n                    class=\"navbar-toggler\"\n                    type=\"button\"\n                    data-bs-toggle=\"collapse\"\n                    data-bs-target=\"#navbarSupportedContent\"\n                    aria-controls=\"navbarSupportedContent\"\n                    aria-expanded=\"false\"\n                    aria-label=\"Toggle navigation\"\n                >\n                    <span class=\"navbar-toggler-icon\"></span>\n                </button>\n                <div class=\"collapse navbar-collapse\" id=\"navbarSupportedContent\">\n                    <ul class=\"navbar-nav ms-auto\">\n                        <li class=\"nav-item\">\n                            <a\n                                class=\"nav-link active\"\n                                aria-current=\"page\"\n                                href=\"/\"\n                            >Home\n                            </a>\n                        </li>\n                    </ul>\n                </div>\n            </div>\n        </nav>\n        <div class=\"container\">\n            <h1>An error occurred</h1>\n<h2>An error occurred during execution; please try again later.</h2>\n\n            <hr>\n            <footer>\n                <p>\n                    &copy; 2026                    <a href=\"https://getlaminas.org/\">Laminas Project</a> a Series of LF Projects, LLC.\n                </p>\n            </footer>\n        </div>\n        <script  src=\"&#x2F;js&#x2F;bootstrap.min.js\"></script>    </body>\n</html>\n",{"content-type":"text/html;charset=utf-8"}],
+            [405,"<!DOCTYPE html><html lang=\"en\">\n    <head>\n        <meta charset=\"utf-8\">\n        <title>Laminas MVC Skeleton</title>\n        <meta name=\"viewport\" content=\"width&#x3D;device-width,&#x20;initial-scale&#x3D;1.0\">\n<meta http-equiv=\"X-UA-Compatible\" content=\"IE&#x3D;edge\">\n        <!-- Styles -->\n        <link href=\"&#x2F;css&#x2F;bootstrap.min.css\" media=\"screen\" rel=\"stylesheet\" type=\"text&#x2F;css\">\n<link href=\"&#x2F;css&#x2F;style.css\" media=\"screen\" rel=\"stylesheet\" type=\"text&#x2F;css\">\n<link href=\"&#x2F;img&#x2F;favicon.ico\" rel=\"shortcut&#x20;icon\" type=\"image&#x2F;vnd.microsoft.icon\">\n        <!-- Scripts -->\n            </head>\n    <body>\n        <nav class=\"navbar navbar-expand-md navbar-dark mb-4\" role=\"navigation\">\n            <div class=\"container\">\n                <a class=\"navbar-brand\" href=\"/\">\n                    <img src=\"/img/laminas-logo.svg\" alt=\"Laminas\">\n                    <span class=\"navbar-text text-light\">MVC Skeleton</span>\n                </a>\n                <button\n                    class=\"navbar-toggler\"\n                    type=\"button\"\n                    data-bs-toggle=\"collapse\"\n                    data-bs-target=\"#navbarSupportedContent\"\n                    aria-controls=\"navbarSupportedContent\"\n                    aria-expanded=\"false\"\n                    aria-label=\"Toggle navigation\"\n                >\n                    <span class=\"navbar-toggler-icon\"></span>\n                </button>\n                <div class=\"collapse navbar-collapse\" id=\"navbarSupportedContent\">\n                    <ul class=\"navbar-nav ms-auto\">\n                        <li class=\"nav-item\">\n                            <a\n                                class=\"nav-link active\"\n                                aria-current=\"page\"\n                                href=\"/\"\n                            >Home\n                            </a>\n                        </li>\n                    </ul>\n                </div>\n            </div>\n        </nav>\n        <div class=\"container\">\n            <h1>An error occurred</h1>\n<h2>An error occurred during execution; please try again later.</h2>\n\n            <hr>\n            <footer>\n                <p>\n                    &copy; 2026                    <a href=\"https://getlaminas.org/\">Laminas Project</a> a Series of LF Projects, LLC.\n                </p>\n            </footer>\n        </div>\n        <script  src=\"&#x2F;js&#x2F;bootstrap.min.js\"></script>    </body>\n</html>\n",{"content-type":"text/html;charset=utf-8"}]
+        ]
+    },
+    "expire": {
+        "answers": [
+            [0,"Order 1 of 5.00 expired\n",[]],
+            [0,"Order 1 of 5.00 expired\n",[]],
+            [1,"",[]],
+            [200,"{\"orders\":[{\"id\":3,\"state\":\"open\",\"total\":\"2.50\",\"version\":1,\"customer\":\"Ana\",\"lines\":[{\"product\":1,\"name\":\"tea\",\"amount\":1}]},{\"id\":2,\"state\":\"paid\",\"total\":\"1010.00\",\"version\":1,\"customer\":\"Ben\",\"lines\":[{\"product\":2,\"name\":\"last cup\",\"amount\":1}]}],\"total\":2,\"pages\":1}",{"content-type":"application/json;charset=utf-8"}]
+        ],
+        "products": [
+            {"id":"1","name":"tea","price":"2.50","stock":"5"},
+            {"id":"2","name":"last cup","price":"1010.00","stock":"1"}
+        ],
+        "orders": [
+            {"id":"1","user_id":"1","state":"open","total":"5.00","version":"1","created_at":"TIME","updated_at":"TIME","deleted_at":"TIME"},
+            {"id":"2","user_id":"2","state":"paid","total":"1010.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"3","user_id":"1","state":"open","total":"2.50","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null}
+        ]
     }
 }

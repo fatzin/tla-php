@@ -1,0 +1,7 @@
+<?= $this->doctype() ?>
+<?= $this->headTitle('Shop')->setSeparator(' | ') ?>
+
+<?php foreach ($this->messages as $message): ?>
+<p><?= $this->escapeHtml($message) ?></p>
+<?php endforeach ?>
+<?= $this->content ?>

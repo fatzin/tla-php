@@ -1,0 +1,5 @@
+<?php $this->headTitle('Log in') ?>
+<form method="post" action="<?= $this->url('login') ?>"<?= $this->back === null ? '' : ' data-back="' . $this->escapeHtmlAttr($this->back) . '"' ?>>
+<input type="hidden" name="token" value="<?= $token ?>">
+<input name="email"><input type="password" name="password"><button>Log in</button>
+</form>

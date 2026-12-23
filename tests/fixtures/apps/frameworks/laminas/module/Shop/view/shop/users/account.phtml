@@ -1,0 +1,3 @@
+<?php $this->headTitle($user->name) ?>
+<h1><?= $this->escapeHtml($user->name) ?></h1>
+<form method="post" action="<?= $this->url('logout/send') ?>"><input type="hidden" name="token" value="<?= $token ?>"><button>Log out</button></form>
