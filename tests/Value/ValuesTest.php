@@ -81,7 +81,7 @@ final class ValuesTest extends TestCase
         self::assertGreaterThan(1000, $errors);
     }
 
-    public function testMembershipOfSetsAndFunctionsIsAnErrorWhereAComparisonIs(): void
+    public function testMembershipIsAnErrorWhereAComparisonIs(): void
     {
         $answers = [0, 0, 0];
         for ($i = 0; $i < 10000; $i++) {
@@ -91,9 +91,7 @@ final class ValuesTest extends TestCase
                 $set = self::outcome(static fn () => Values::makeSet([self::value(1, $kinds), self::value(1, $kinds)]));
                 $set = $set instanceof EnumSetValue ? $set : Values::makeSet([]);
             }
-            do {
-                $value = self::value(1, 5);
-            } while (!$value instanceof SetValue && !$value instanceof FunctionLike);
+            $value = self::value(1, 5);
             $expected = self::outcome(static function () use ($set, $value): bool {
                 foreach ($set->getElements() as $element) {
                     if ($element->getKey() === $value->getKey()) {

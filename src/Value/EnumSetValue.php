@@ -12,6 +12,8 @@ final class EnumSetValue extends SetValue
     /** @var array<string, true>|null keys of the elements, built on the first membership test */
     private ?array $members = null;
     private ?Family $family = null;
+    /** Whether there is a typed model value among the elements, which only model values can be compared with. */
+    private bool $hasTyped = false;
     /** @var array<string, true>|null the shapes of the elements */
     private ?array $shapes = null;
 
@@ -54,6 +56,8 @@ final class EnumSetValue extends SetValue
                 $this->members[$element->getKey()] = true;
                 if ($element->getFamily() !== Family::Model) {
                     $this->family ??= $element->getFamily();
+                } elseif ($element instanceof ModelValue && $element->type !== null) {
+                    $this->hasTyped = true;
                 }
             }
         }
@@ -68,8 +72,8 @@ final class EnumSetValue extends SetValue
                     . Values::format($this),
                 );
             }
-        } elseif (($family === Family::Function || $family === Family::Set) && !$this->isComparable($value)) {
-            // Not found, but `<<1>> \in {<<"a">>}` is an error, as `1 = "a"` is.
+        } elseif (($family === Family::Function || $family === Family::Set || $this->hasTyped) && !$this->isComparable($value)) {
+            // Not found, but `<<1>> \in {<<"a">>}` is an error, as `1 = "a"` is. So is `1 \in {q_1}`, of a typed model value.
             foreach ($this->sortedElements as $element) {
                 Values::equals($value, $element);
             }
