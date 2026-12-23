@@ -70,4 +70,34 @@ final class PlainAppTest extends TestCase
         self::assertStringContainsString('found no table products', $said);
         self::assertStringContainsString('The migrations did not all run: There is no module gii', $said);
     }
+
+    /** The constants are not those of the parser that TLA-PHP itself is made with, which defines the same ones. */
+    public function testRunsWhatTheFileOfAClassIncludes(): void
+    {
+        $app = sys_get_temp_dir() . '/tla-includes-' . bin2hex(random_bytes(4));
+        mkdir("{$app}/src", 0o777, true);
+        $files = [
+            'composer.json' => '{"autoload": {"psr-4": {"Shop\\\\": "src/"}}}',
+            'src/Kinds.php' => "<?php\nnamespace Shop;\nrequire __DIR__ . '/tokens.php';\nfinal class Kinds { public static function all(): array { return [\\defined('T_VOID_CAST'), \\T_VOID_CAST, SHOP_KIND]; } }\n",
+            'src/tokens.php' => "<?php\nnamespace Shop;\nif (!\\defined('SHOP_KIND')) { \\define('SHOP_KIND', 7); \\defined('T_VOID_CAST') || \\define('T_VOID_CAST', -70); }\n",
+        ];
+        foreach ($files as $name => $text) {
+            file_put_contents("{$app}/{$name}", $text);
+        }
+        try {
+            $said = $this->runScenario($app, <<<'PHP'
+                #[Scenario] final class Reads
+                {
+                    public function boot(App $app): void {}
+                    #[Process(times: 2)] public function read(): void { Model::record('kinds', \Shop\Kinds::all()); }
+                    #[AtEnd] public function areThere(): bool { return Model::recorded('kinds') === array_fill(0, 2, [true, PHP_VERSION_ID < 80500 ? -70 : T_VOID_CAST, 7]); }
+                }
+                PHP);
+        } finally {
+            array_map(static fn (string $name) => unlink("{$app}/{$name}"), array_keys($files));
+            rmdir("{$app}/src");
+            rmdir($app);
+        }
+        self::assertStringStartsWith('No error found', $said);
+    }
 }

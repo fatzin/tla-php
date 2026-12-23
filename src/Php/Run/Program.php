@@ -396,6 +396,35 @@ final class Program
         ));
     }
 
+    /** @var array<string, list<Stmt\Expression>> by file */
+    private array $includes = [];
+
+    /**
+     * What the file of a class includes before it, such as one that defines constants. A file that does more than that is a script, and is run as one.
+     *
+     * @return list<Stmt\Expression>
+     */
+    public function getIncludes(ClassDef $class): array
+    {
+        if (!$this->isWhole || $class->isStub || $class->file === $this->mainFile) {
+            return [];
+        }
+        if (!isset($this->includes[$class->file])) {
+            $includes = [];
+            foreach ($this->load($class->file)['statements'] as $statement) {
+                foreach ($statement instanceof Stmt\Namespace_ ? $statement->stmts : [$statement] as $one) {
+                    if ($one instanceof Stmt\Expression && $one->expr instanceof Expr\Include_) {
+                        $includes[] = $one;
+                    } elseif ($one instanceof Stmt\Expression || $one instanceof Stmt\Echo_ || $one instanceof Stmt\Return_ || $one instanceof Stmt\InlineHTML) {
+                        return $this->includes[$class->file] = [];
+                    }
+                }
+            }
+            $this->includes[$class->file] = $includes;
+        }
+        return $this->includes[$class->file];
+    }
+
     /** @var array<string, int|null> where the code of a file ends for __halt_compiler() */
     private array $halts = [];
 

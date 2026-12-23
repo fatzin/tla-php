@@ -1259,7 +1259,7 @@ final class Interpreter
     public function findClass(string $name): ?ClassDef
     {
         $class = $this->program->find($name);
-        if ($class !== null && $this->isPage && !isset($this->included[$class->file]) && ($starters = $this->program->getStarters($class)) !== []) {
+        if ($class !== null && !$this->isCommandLine && !isset($this->included[$class->file]) && ($starters = [...$this->program->getIncludes($class), ...($this->isPage ? $this->program->getStarters($class) : [])]) !== []) {
             $this->included[$class->file] = true;
             $saved = $this->current;
             $this->current = new Scope(new FunctionDef('', $starters[0], [], null, $starters, $class->file, $class->isStrict, false), $saved);
