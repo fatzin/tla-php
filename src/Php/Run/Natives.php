@@ -225,7 +225,7 @@ final class Natives
             if ($value === null) {
                 return '${tlaphp-unknown' . (isset($found[4]) ? ':-' . $this->fillVariables($found[5], $isQuoted) : '') . '}';
             }
-            $isPlain = preg_match('~^[a-z][\w./ -]*$~iD', $value) === 1 && preg_match('/\b(?:true|false|null|yes|no|none|on|off)\b/i', $value) !== 1 && !defined($value) && !isset($this->interpreter->defined[$value]);
+            $isPlain = preg_match('~^[a-z][\w./ -]*$~iD', $value) === 1 && preg_match('/\b(?:true|false|null|yes|no|none|on|off)\b/i', $value) !== 1 && !HostNames::hasConstant($value) && !isset($this->interpreter->defined[$value]);
             if (!$isQuoted && ($isPlain || ($isSection && preg_match('~^[\w./ -]+$~D', $value) === 1))) {
                 return $value;
             }
@@ -245,7 +245,7 @@ final class Natives
             $text = (string) preg_replace_callback('/^[ \t]*\[.*$/m', fn (array $line) => $this->fillVariables($line[0], false, true), $text);
             $text = $this->fillVariables($text);
         }
-        $names = array_filter(array_keys($this->interpreter->defined), static fn (string $name) => preg_match('/^(?!(?:true|false|null|yes|no|none|on|off)$)[a-z_]\w*$/iD', $name) === 1 && !defined($name));
+        $names = array_filter(array_keys($this->interpreter->defined), static fn (string $name) => preg_match('/^(?!(?:true|false|null|yes|no|none|on|off)$)[a-z_]\w*$/iD', $name) === 1 && !HostNames::hasConstant($name));
         if ($names === [] || strpbrk($text, '=') === false) {
             return $text;
         }
@@ -1259,7 +1259,7 @@ final class Natives
                 if ($interpreter->isCommandLine && PHP_VERSION_ID < 80500 && strcasecmp(ltrim($args[0], '\\'), 'clone') === 0) {
                     return false;
                 }
-                return $this->has($args[0]) || (HostNames::hasFunction($args[0]) && !isset($this->disabled[strtolower(ltrim($args[0], '\\'))])) || $interpreter->program->findFunction($args[0]) !== null;
+                return $this->has($args[0]) || (HostNames::hasFunction($args[0]) && !isset($this->disabled[strtolower(ltrim($args[0], '\\'))])) || ($interpreter->program->findFunction($args[0]) !== null && !$interpreter->isYetToDeclare($args[0]));
             case 'is_callable':
                 if (array_key_exists(2, $args) || array_key_exists('callable_name', $args)) {
                     $args[array_key_exists(2, $args) ? 2 : 'callable_name'] = $this->nameCallable($args[0]);
@@ -1775,7 +1775,7 @@ final class Natives
                 if (str_contains($args[0], '::')) {
                     throw $interpreter->error('ValueError', 'define(): Argument #1 ($constant_name) cannot be a class constant');
                 }
-                if ($args[0] === '__COMPILER_HALT_OFFSET__' || $interpreter->findDefined($args[0]) !== null || defined($args[0])) {
+                if ($args[0] === '__COMPILER_HALT_OFFSET__' || $interpreter->findDefined($args[0]) !== null || HostNames::hasConstant($args[0])) {
                     $interpreter->warn('Constant ' . Interpreter::showConstant($args[0]) . ' already defined' . $interpreter->failsLater());
                     return false;
                 }

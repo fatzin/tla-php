@@ -62,6 +62,8 @@ final class Interpreter
     public string $output = '';
     /** @var array<string, true> files included, for include_once */
     private array $included = [];
+    /** @var array<string, true> functions that a file declares in a condition, whose declaration was reached */
+    private array $reached = [];
     /** @var array<string, true> what a report should mention */
     public array $notes = [];
     /** Whether a destructor runs as soon as nothing refers to its object. Otherwise only stubs have one, which runs when the statement that made the object ends. */
@@ -318,7 +320,7 @@ final class Interpreter
         $this->identity = 0;
         $this->missed = [];
         $this->watchedArguments = null;
-        $this->superglobals = $this->defined = $this->definedIn = $this->declared = $this->included = [];
+        $this->superglobals = $this->defined = $this->definedIn = $this->declared = $this->included = $this->reached = [];
         $this->autoload = null;
         $this->timezone = 'UTC';
         $this->isPage = $this->isRequest = false;
@@ -338,7 +340,7 @@ final class Interpreter
     }
 
     /** What belongs to the process that runs, and not to the program. */
-    private const array OF_PROCESS = ['current', 'globals', 'running', 'constantScope', 'errorHandlers', 'reporting', 'exceptionHandlers', 'shutdowns', 'buffers', 'output', 'age', 'mortals', 'orphans', 'unfinished', 'lastError', 'proxies', 'dying', 'fuel', 'statics', 'staticVariables', 'guards', 'cloning', 'unused', 'levels', 'depth', 'silence', 'isShort', 'isWeak', 'returnLine', 'identities', 'identity', 'missed', 'asked', 'watched', 'watchedArguments', 'madeReferences', 'typedReferences', 'returnsReference', 'wantsPlace', 'placeCall', 'place', 'home', 'bridge', 'superglobals', 'defined', 'definedIn', 'declared', 'autoload', 'included', 'timezone', 'isPage', 'directory', 'isRequest', 'includePath', 'settings'];
+    private const array OF_PROCESS = ['current', 'globals', 'running', 'constantScope', 'errorHandlers', 'reporting', 'exceptionHandlers', 'shutdowns', 'buffers', 'output', 'age', 'mortals', 'orphans', 'unfinished', 'lastError', 'proxies', 'dying', 'fuel', 'statics', 'staticVariables', 'guards', 'cloning', 'unused', 'levels', 'depth', 'silence', 'isShort', 'isWeak', 'returnLine', 'identities', 'identity', 'missed', 'asked', 'watched', 'watchedArguments', 'madeReferences', 'typedReferences', 'returnsReference', 'wantsPlace', 'placeCall', 'place', 'home', 'bridge', 'superglobals', 'defined', 'definedIn', 'declared', 'autoload', 'included', 'reached', 'timezone', 'isPage', 'directory', 'isRequest', 'includePath', 'settings'];
     /** Whether the process stopped in the middle of an operation, so that all its fibers have to stop. */
     public bool $isPaused = false;
 
@@ -665,7 +667,7 @@ final class Interpreter
         // For a request, as output_buffering does in the php.ini that PHP comes with.
         $this->buffers = $globals === null ? [['', null]] : [];
         $this->given = $globals ?? [];
-        $this->defined = $this->declared = $this->included = $this->settings = [];
+        $this->defined = $this->declared = $this->included = $this->reached = $this->settings = [];
         $this->autoload = null;
         $uncaught = $this->caught = null;
         $status = 0;
@@ -1476,6 +1478,28 @@ final class Interpreter
             $this->constants[$key] = $value;
         }
         return $this->constants[$key];
+    }
+
+    /**
+     * Whether the file that runs now has yet to declare a function, as in `if (!function_exists('f')) { function f() {} f(); }`.
+     * In an application, where functions are found when they are named, this is all that depends on when they are declared.
+     */
+    public function isYetToDeclare(string $name): bool
+    {
+        $function = $this->current?->function;
+        if ($this->isCommandLine || $function === null || $function->name !== '' || isset($this->reached[strtolower(ltrim($name, '\\'))])) {
+            return false;
+        }
+        $found = $this->program->findFunction($name);
+        if ($found === null || $found->file !== $function->file) {
+            return false;
+        }
+        foreach ($this->program->getIncluded($found->file)[0] as $statement) {
+            if (in_array($found->node, $statement instanceof Stmt\Namespace_ ? $statement->stmts : [$statement], true)) {
+                return false; // it is there before the first line runs
+            }
+        }
+        return true;
     }
 
     /** Whether there is no such function in PHP either. */
@@ -4587,7 +4611,7 @@ final class Interpreter
                     } finally {
                         $s->isInitial = false;
                     }
-                    if ($name === '__COMPILER_HALT_OFFSET__' || $this->findDefined($name) !== null || defined($name)) {
+                    if ($name === '__COMPILER_HALT_OFFSET__' || $this->findDefined($name) !== null || HostNames::hasConstant($name)) {
                         $this->warn('Constant ' . self::showConstant($name) . ' already defined' . $this->failsLater());
                     } else {
                         $this->defined[$name] = $value;
@@ -4611,6 +4635,7 @@ final class Interpreter
                 return self::NORMAL;
             case Stmt\Function_::class:
                 $this->linker === null || $this->declareFunctions([$n], $s->function->file);
+                $this->reached[strtolower($n->namespacedName?->toString() ?? $n->name->toString())] = true;
                 return self::NORMAL;
             case Stmt\Goto_::class:
                 $s->goto = $n->name->toString();

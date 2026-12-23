@@ -479,7 +479,7 @@ final class ReflectionText
     private function isOfPhp(Node\Name $name): bool
     {
         $isSure = $name instanceof Node\Name\FullyQualified || $name->getAttribute('namespacedName') === null;
-        return $isSure && defined($name->toString()) && !array_key_exists($name->toString(), $this->interpreter->defined) && !in_array($name->toString(), ['STDIN', 'STDOUT', 'STDERR'], true);
+        return $isSure && HostNames::hasConstant($name->toString()) && !array_key_exists($name->toString(), $this->interpreter->defined) && !in_array($name->toString(), ['STDIN', 'STDOUT', 'STDERR'], true);
     }
 
     /** Whether PHP knows a class constant by the time it compiles this: it is written above, in the same file. */

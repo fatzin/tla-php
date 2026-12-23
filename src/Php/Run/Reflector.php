@@ -995,7 +995,7 @@ final class Reflector
     private function findHostAttributes(array $target): ?array
     {
         if ($target[0] === 'global') {
-            return array_key_exists($target[1], $this->interpreter->defined) || PHP_VERSION_ID < 80500 || !defined($target[1]) ? null : (new \ReflectionConstant($target[1]))->getAttributes();
+            return array_key_exists($target[1], $this->interpreter->defined) || PHP_VERSION_ID < 80500 || !HostNames::hasConstant($target[1]) ? null : (new \ReflectionConstant($target[1]))->getAttributes();
         }
         if ($target[0] === 'class') {
             return self::isInternal($this->interpreter->need($target[1])) && (class_exists($target[1], false) || interface_exists($target[1], false)) ? (new \ReflectionClass($target[1]))->getAttributes() : null;

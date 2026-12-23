@@ -79,7 +79,7 @@ final class PlainAppTest extends TestCase
         $files = [
             'composer.json' => '{"autoload": {"psr-4": {"Shop\\\\": "src/"}}}',
             'src/Kinds.php' => "<?php\nnamespace Shop;\nrequire __DIR__ . '/tokens.php';\nfinal class Kinds { public static function all(): array { return [\\defined('T_VOID_CAST'), \\T_VOID_CAST, SHOP_KIND]; } }\n",
-            'src/tokens.php' => "<?php\nnamespace Shop;\nif (!\\defined('SHOP_KIND')) { \\define('SHOP_KIND', 7); \\defined('T_VOID_CAST') || \\define('T_VOID_CAST', -70); }\n",
+            'src/tokens.php' => "<?php\nnamespace Shop;\nif (!\\function_exists('Shop\\define_all')) { function define_all(): void { \\define('SHOP_KIND', 7); \\defined('T_VOID_CAST') || \\define('T_VOID_CAST', -70); } define_all(); }\n",
         ];
         foreach ($files as $name => $text) {
             file_put_contents("{$app}/{$name}", $text);
