@@ -218,7 +218,7 @@ What to know:
 
 - **Memory**: the limit is 4 GB during a check, or what `memory` says, and yours again at the end. `null` keeps yours. A search ends as `Incomplete` before it is full. A class with an
   [exact translation](classes.md) and a specification do not look at the limit, so there PHP may end the program with a fatal error.
-- **Time**: `maxSeconds` is for each scenario, and for a class whose code is run. It does nothing for a class with an exact translation. The `max_execution_time` of PHP, which is 0 on the command line, still ends a program.
+- **Time**: `maxSeconds` is for each scenario, and for each class. In a class with an [exact translation](classes.md) it ends the search for states, not the look at temporal properties that follows. The `max_execution_time` of PHP, which is 0 on the command line, still ends a program.
 - **Workers** are forks of your process. They run none of your code, also not your shutdown functions. Without the extensions pcntl and posix one process does all, with the same result.
 - **Files**: what was read of packages is kept in `~/.cache/tla-php`, or in `$XDG_CACHE_HOME`. Set the variable `TLA_PHP_NO_CACHE` in the environment to turn that off.
 - **Xdebug** makes it many times slower. The command line turns it off by itself, and here you do, with `XDEBUG_MODE=off`.

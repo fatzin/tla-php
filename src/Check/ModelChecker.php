@@ -159,6 +159,8 @@ final class ModelChecker
     private array $excluded = [];
     /** Whether every state was checked, or the search ended for another reason. */
     private bool $isComplete = true;
+    /** Whether the time ran out before every state was looked at. */
+    private bool $isCutShort = false;
     /** With -dfid: the successors of the state just merged, as [state, fingerprint]. */
     private ?array $successors = null;
 
@@ -284,6 +286,9 @@ final class ModelChecker
         $this->writeTraceSpecification();
         if ($exitCode === 0 && !$isMet) {
             $exitCode = 10;
+        }
+        if ($exitCode === 0 && $this->isCutShort) {
+            $exitCode = 2;
         }
         if ($this->errors !== []) {
             $count = count($this->errors);
@@ -470,6 +475,10 @@ final class ModelChecker
         $isHinted = false;
         $reported = $covered = $saved = microtime(true);
         while (!$this->queue->isEmpty() && !$this->evaluator->isStopRequested) {
+            if ($this->options->maxSeconds !== null && microtime(true) - $this->start > $this->options->maxSeconds) {
+                $this->isCutShort = $this->evaluator->isStopRequested = true;
+                break;
+            }
             $isTime = $explored - $checked >= 256 && ($checked = $explored) > 0;
             if ($isTime && $this->options->checkpointInterval !== null && microtime(true) - $saved >= $this->options->checkpointInterval) {
                 $this->saveCheckpoint();

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TlaPhp\Php;
 
+use TlaPhp\Check\CheckOptions;
 use TlaPhp\Check\CheckResult;
 use TlaPhp\Check\ModelChecker;
 use TlaPhp\Config\ConfigParser;
@@ -47,6 +48,7 @@ final class ClassChecker
         private readonly bool $findStuck = false,
         private readonly int $workers = 1,
         private readonly ?\Closure $onProgress = null,
+        private readonly ?int $maxSeconds = null,
     ) {
         $file = $translation->moduleName . '.tla';
         $this->output = new CheckerOutput($onProgress);
@@ -64,7 +66,7 @@ final class ClassChecker
         if ($growth !== null && $this->onProgress !== null) {
             ($this->onProgress)($growth);
         }
-        $result = (new ModelChecker($this->model, $this->output->add(...), $this->findStuck, $this->workers))->run();
+        $result = (new ModelChecker($this->model, $this->output->add(...), $this->findStuck, $this->workers, options: new CheckOptions(maxSeconds: $this->maxSeconds)))->run();
         $notChecked = [];
         foreach ($this->translation->checks as $check) {
             if ($check->isTemporal && !$this->output->checkedTemporal) {
@@ -77,6 +79,10 @@ final class ClassChecker
             return $this->report($result, 'error', 'The constructor throws with every argument it was given, so there is no object to check', [
                 $this->translation->class->file, $this->translation->constructor?->method->getLine() ?? $this->translation->class->line,
             ], null, $notChecked);
+        }
+        if ($result->exitCode === 2) {
+            return $this->report($result, 'incomplete', "Not finished: after {$this->maxSeconds} seconds {$result->distinct} states were found, and {$result->left} of them still had to be looked at. "
+                . 'No error was found in the others, which proves nothing about the rest; use fewer values or a #[Constraint], or raise --max-seconds', null, null, $notChecked);
         }
         if ($result->exitCode === 0) {
             return $this->report($result, 'ok', null, null, null, $notChecked, neverFinished: $this->findNeverFinished());

@@ -43,7 +43,7 @@ final class PhpCheck
         private readonly ?string $project = null,
         private readonly array $settings = [],
         private readonly ?int $maxStates = null,
-        ?int $maxSeconds = null,
+        private readonly ?int $maxSeconds = null,
         private readonly bool $findStuck = false,
         private readonly int $workers = 1,
         private readonly array $scenarioOptions = [],
@@ -141,7 +141,7 @@ final class PhpCheck
         if ($this->maxStates !== null) {
             throw new InvalidOptions("--max-states is for code that is run, and {$this->path} has an exact translation, whose states are all explored.");
         }
-        return (new ClassChecker($translation, $this->findStuck, $this->workers, $this->onProgress))->run();
+        return (new ClassChecker($translation, $this->findStuck, $this->workers, $this->onProgress, $this->maxSeconds))->run();
     }
 
     /**

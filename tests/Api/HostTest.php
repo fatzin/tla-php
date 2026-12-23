@@ -22,8 +22,8 @@ final class HostTest extends TestCase
      */
     private const array KEPT = [
         // Tables and objects that are made once.
-        'Eval\BundledOverrides::cache', 'Eval\StandardModules::cache', 'Php\Run\AssertText::compiled', 'Php\Run\Deprecations::ofPhp', 'Php\Run\Disk::functions', 'Php\Run\English::letters', 'Php\Run\HostNames::constants', 'Php\Run\HostNames::functions', 'Php\Run\HostObjects::functions',
-        'Php\Run\HostObjects::names', 'Php\Run\Natives::kinds', 'Php\Run\Settings::known', 'Php\Run\World\Collation::keys', 'Php\Run\World\Collation::weights', 'Value\BoolValue::false', 'Value\BoolValue::true', 'Value\IntValue::small',
+        'Eval\BundledOverrides::cache', 'Eval\Source\Loader::usesFiles', 'Eval\StandardModules::cache', 'Php\Run\AssertText::compiled', 'Php\Run\Deprecations::ofPhp', 'Php\Run\Disk::functions', 'Php\Run\English::letters', 'Php\Run\HostNames::constants', 'Php\Run\HostNames::functions', 'Php\Run\HostObjects::functions',
+        'Php\Run\HostObjects::names', 'Php\Run\Natives::kinds', 'Php\Run\Settings::known', 'Php\Run\World\Collation::keys', 'Php\Run\World\Collation::weights', 'Value\BoolValue::false', 'Value\BoolValue::true', 'Value\IntValue::small', 'Value\Shape::comparable', 'Value\Text::isKnownAscii',
         // Of `tla prove`.
         'Proof\Term::all', 'Proof\Term::count', 'Proof\Term::free', 'Proof\Term::integers',
         // Of a whole program that runs as on the command line, which no check does.

@@ -49,6 +49,8 @@ final readonly class CheckOptions
         public string $checkpointDirectory = 'states',
         /** The search to go on with. */
         public ?Checkpoint $recovered = null,
+        /** After how many seconds to end the search with exit code 2, between two states; null for never. */
+        public ?int $maxSeconds = null,
     ) {
     }
 }

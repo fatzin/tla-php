@@ -180,6 +180,12 @@ final class TlaTest extends TestCase
             self::assertSame([Verdict::Incomplete, 2, false], [$report->verdict, $report->exitCode, $report->isSuccess()]);
             self::assertStringStartsWith('Not finished: ', $report->results[0]->problems[0]->message);
         }
+        // A class with an exact translation, which is checked as a specification.
+        $class = self::FIXTURES . '/php/FixedAccount.php';
+        $report = Tla::checkPhp($class, new PhpOptions(maxSeconds: 0));
+        self::assertSame([Verdict::Incomplete, 2, false], [$report->verdict, $report->exitCode, $report->isSuccess()]);
+        self::assertStringStartsWith('Not finished: after 0 seconds ', $report->results[0]->problems[0]->message);
+        self::assertSame(Verdict::NoErrorFound, Tla::checkPhp($class, new PhpOptions(maxSeconds: 60))->verdict);
     }
 
     /** @return iterable<string, array{string, string, SpecificationOptions, Verdict, int}> the definitions of Spec.tla, its configuration, options, and what comes out */

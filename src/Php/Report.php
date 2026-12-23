@@ -12,7 +12,7 @@ use TlaPhp\Value\Value;
 final readonly class Report
 {
     /**
-     * @param string $status ok, violation, stuck or error
+     * @param string $status ok, violation, stuck, incomplete or error
      * @param string|null $problem one sentence on what went wrong
      * @param array{string, int}|null $place the file and line the problem is about
      * @param list<array{?Call, array<string, Value>}> $steps each call and the properties after it
