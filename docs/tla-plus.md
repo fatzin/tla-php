@@ -127,6 +127,9 @@ Known differences from TLC in values and modules:
 - TLC orders strings by when it first saw them; TLA-PHP orders them
   alphabetically. Sets of strings may print in another order, and a search that
   stops at a violation may have visited a few states more or fewer.
+- Some sets of integers print as `1..3` where TLC prints `{1, 2, 3}`, or the other way round.
+- `PrintT` may print more or fewer lines than in TLC where it is inside a set, a function or a definition, because each evaluates
+  these when it needs them. TLC also prints again when it writes a trace.
 - Records print their fields in alphabetical order, TLC in the order they were written.
 - `IOExec` and its variants are refused: a specification does not get to run
   programs. `TLCEvalDefinition`, `Trace`, `IOSerialize` and `IODeserialize` are missing.
@@ -246,13 +249,17 @@ Known differences from TLC in checking:
   not there.
 - An action is named after the disjunct of the next-state relation that it is; when
   that relation has only one, a trace says `Action`, and TLC its name.
+- Temporal properties are checked when all states are known. TLC also looks after three seconds and then now and then,
+  so of two errors it may report the other one; with `-lncheck final` it does as TLA-PHP.
 - Not yet: `-debugger`, `-aril`, `-suppressMessages`, `-messagesAsErrors` and
   `-generateSpecTE nomonolith`.
 
 `scripts/compare-with-tlc.php` runs the same models with TLC itself and compares
 the exit code, the counts and the error. With `--mutations=N` it also changes
-them at random in N ways, so that both tools must find the same mistakes:
+them at random in N ways, so that both tools must find the same mistakes.
+`scripts/compare-values-with-tlc.php` does so with random expressions, and compares their values:
 
 ```bash
 php scripts/compare-with-tlc.php tla2tools.jar corpus/examples --mutations=300 --seed=1
+php scripts/compare-values-with-tlc.php tla2tools.jar --count=900 --wild=100 --seed=1
 ```

@@ -12,6 +12,7 @@ use TlaPhp\Value\IntValue;
 use TlaPhp\Value\RecordValue;
 use TlaPhp\Value\SetValue;
 use TlaPhp\Value\StringValue;
+use TlaPhp\Value\Text;
 use TlaPhp\Value\TupleValue;
 use TlaPhp\Value\Value;
 use TlaPhp\Value\Values;
@@ -233,7 +234,7 @@ final class BundledOverrides
                     [$new, $old] = [StandardModules::toString($new, 'first', 'ReplaceAllSubSeqs'), StandardModules::toString($old, 'second', 'ReplaceAllSubSeqs')];
                     return new StringValue($old !== ''
                         ? str_replace($old, $new, $text->value)
-                        : ($text->value === '' ? $new : $new . implode($new, str_split($text->value))));
+                        : ($text->value === '' ? $new : $new . implode($new, Text::getUnits($text->value))));
                 }
                 $new = self::sequence($new, 'ReplaceAllSubSeqs');
                 $old = self::sequence($old, 'ReplaceAllSubSeqs', 'second');

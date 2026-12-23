@@ -17,6 +17,7 @@ use TlaPhp\Value\ModelValue;
 use TlaPhp\Value\SeqSetValue;
 use TlaPhp\Value\SetValue;
 use TlaPhp\Value\StringValue;
+use TlaPhp\Value\Text;
 use TlaPhp\Value\TupleValue;
 use TlaPhp\Value\Value;
 use TlaPhp\Value\Values;
@@ -160,13 +161,13 @@ final class StandardModules
             'Seq' => self::op('Seq', 1, fn (Evaluator $evaluator, array $args) => new SeqSetValue($evaluator->toSet($args[0]))),
             'Len' => self::op('Len', 1, function (Evaluator $_evaluator, array $args): Value {
                 if ($args[0] instanceof StringValue) {
-                    return IntValue::of(strlen($args[0]->value));
+                    return IntValue::of(Text::getLength($args[0]->value));
                 }
                 return IntValue::of(count(self::toSeq($args[0], 'first', 'Len')));
             }),
             '\o' => self::op('\o', 2, function (Evaluator $_evaluator, array $args): Value {
                 if ($args[0] instanceof StringValue && $args[1] instanceof StringValue) {
-                    return new StringValue($args[0]->value . $args[1]->value);
+                    return new StringValue(Text::append($args[0]->value, $args[1]->value));
                 }
                 return new TupleValue([...self::toSeq($args[0], 'first', '\o'), ...self::toSeq($args[1], 'second', '\o')]);
             }),
@@ -192,7 +193,7 @@ final class StandardModules
                 if ($begin > $end) {
                     return $isString ? new StringValue('') : new TupleValue([]);
                 }
-                $length = $isString ? strlen($args[0]->value) : count(self::toSeq($args[0], 'first', 'SubSeq'));
+                $length = $isString ? Text::getLength($args[0]->value) : count(self::toSeq($args[0], 'first', 'SubSeq'));
                 if ($begin < 1 || $begin > $length) {
                     throw new TlaEvaluationError('The second argument of SubSeq must be in the domain of its first argument:' . "\n" . Values::format($args[0]) . "\nbut instead it is\n{$begin}");
                 }
@@ -200,7 +201,7 @@ final class StandardModules
                     throw new TlaEvaluationError('The third argument of SubSeq must be in the domain of its first argument:' . "\n" . Values::format($args[0]) . "\nbut instead it is\n{$end}");
                 }
                 return $isString
-                    ? new StringValue(substr($args[0]->value, $begin - 1, $end - $begin + 1))
+                    ? new StringValue(Text::cut($args[0]->value, $begin - 1, $end - $begin + 1))
                     : new TupleValue(array_slice(self::toSeq($args[0], 'first', 'SubSeq'), $begin - 1, $end - $begin + 1));
             }),
             'SelectSeq' => self::op('SelectSeq', 2, function (Evaluator $evaluator, array $args): Value {

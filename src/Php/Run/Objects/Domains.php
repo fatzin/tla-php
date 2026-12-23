@@ -67,6 +67,10 @@ final class Domains
                 array_push($errors, ...($error instanceof TranslationFailure ? $error->errors : [$error]));
                 continue;
             }
+            $scope = $method->class ?? $this->functions;
+            if ($param->default !== null && $scope !== null && !in_array($default = $this->interpreter->evaluateConstant($param->default, $scope), $values, true) && !$default instanceof Obj && $param->var instanceof Expr\Variable && is_string($param->var->name)) {
+                $this->interpreter->notes[self::sayNeverLeftOut($param->var->name, $method->getLabel())] = true;
+            }
             if (count($lists) * count($values) > self::MAX_CALLS) {
                 throw $this->fail("{$method->getLabel()} has more than " . self::MAX_CALLS . ' combinations of arguments; make their ranges smaller', $param, $method);
             }
@@ -82,6 +86,12 @@ final class Domains
             throw new TranslationFailure($errors);
         }
         return [...$shorter, ...$lists];
+    }
+
+    /** What the report says of a default value that is not among the values to try. */
+    public static function sayNeverLeftOut(string $parameter, string $method): string
+    {
+        return "\${$parameter} of {$method} always gets one of its values, and its default is none of them: add it, if callers leave it out";
     }
 
     private function fail(string $reason, Node $node, FunctionDef $method): PhpSourceError

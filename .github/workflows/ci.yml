@@ -89,6 +89,7 @@ jobs:
       - run: php scripts/compare-with-tlc.php tla2tools.jar corpus/examples --max-runtime=00:00:05 --timeout=300
       # The same changes every time, so that a failure can be repeated.
       - run: php scripts/compare-with-tlc.php tla2tools.jar corpus/examples --mutations=300 --seed=1 --max-runtime=00:00:02 --timeout=60
+      - run: php scripts/compare-values-with-tlc.php tla2tools.jar --count=900 --wild=100 --seed=1
 
   mysql:
     if: ${{ !github.event.repository.private || inputs.all }}

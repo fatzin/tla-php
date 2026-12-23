@@ -99,6 +99,17 @@ final class ScenarioOrderTest extends TestCase
         self::assertSame(0, $report->exitCode, $report->toText());
     }
 
+    /** Two processes that look with Model::recorded() before they act: the race is only there when others can come in between. */
+    public function testSaysThatLookingAtTheModelIsNoStep(): void
+    {
+        $body = "STEP if (Model::recorded('sold') === []) { STEP Model::record('sold'); }";
+        $silent = $this->runCode(self::wrap(str_replace('STEP', '', $body)));
+        self::assertSame(0, $silent->exitCode, $silent->toText());
+        self::assertStringContainsString('Model::recorded() in a process is no step', $silent->toText());
+        self::assertSame(12, $this->runCode(self::wrap(str_replace('STEP', "Model::step('sells');", $body)))->exitCode);
+        self::assertStringNotContainsString('is no step', $this->runCode(self::wrap("Model::record('sold');"))->toText());
+    }
+
     public function testDoesNotClaimWhatItCouldNotCompare(): void
     {
         $many = str_repeat("\$db->query('SELECT * FROM stock WHERE id = 1'); ", 4);

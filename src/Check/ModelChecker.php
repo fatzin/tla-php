@@ -438,16 +438,14 @@ final class ModelChecker
     {
         foreach ($this->invariants as [$name, $expr, $scope, $locals]) {
             if (!$this->holds('invariant', $name, $expr, $scope, $locals, $state, null)) {
-                $this->counterExample = [[new RecordValue($state)], [null], null];
-                $this->violate(new Violation(12, ["Invariant {$name} is violated by the initial state:\n" . rtrim($this->describeState($state))], null));
+                $this->violate(new Violation(12, ["Invariant {$name} is violated by the initial state:\n" . $this->showInitialState($state)], null));
                 break;
             }
         }
         // TLC does not check these when it simulates: the initial predicate is then often any state.
         foreach ($this->simulation === null ? $this->impliedInits : [] as [$name, $expr, $scope, $locals]) {
             if (!$this->holds('property', $name, $expr, $scope, $locals, $state, null)) {
-                $this->counterExample = [[new RecordValue($state)], [null], null];
-                $this->violate(new Violation(13, ["Property {$name} is violated by the initial state:\n" . rtrim($this->describeState($state))], null));
+                $this->violate(new Violation(13, ["Property {$name} is violated by the initial state:\n" . $this->showInitialState($state)], null));
                 break;
             }
         }
@@ -1730,6 +1728,14 @@ final class ModelChecker
         }
         $this->messages->error(Messages::BEHAVIOR, 'The behavior up to this point is:');
         $this->printStates($trace, isError: true);
+    }
+
+    /** @param array<string, Value> $state the whole trace of an error */
+    private function showInitialState(array $state): string
+    {
+        $aliased = $this->alias === null ? $state : $this->applyAlias($this->alias, $state, $state, 1, null);
+        $this->counterExample = [[new RecordValue($aliased)], [null], null];
+        return rtrim($aliased === $state ? $this->describeState($state) : $this->formatState($aliased));
     }
 
     /**

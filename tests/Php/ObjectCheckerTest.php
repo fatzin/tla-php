@@ -79,6 +79,19 @@ final class ObjectCheckerTest extends TestCase
         self::assertStringContainsString('Example::add() is called without more arguments than it declares', $report->toText());
     }
 
+    public function testSaysWhenADefaultIsNeverTried(): void
+    {
+        $code = <<<'PHP'
+            private array $did = [];
+            public function set(#[Range(1, 3)] int $x = DEFAULT): void { $this->did = [$x]; }
+            #[Invariant] public function neverZero(): bool { return $this->did !== [0]; }
+            PHP;
+        $report = $this->check(str_replace('DEFAULT', '0', $code));
+        self::assertSame(0, $report->exitCode, $report->toText());
+        self::assertStringContainsString('$x of Example::set() always gets one of its values, and its default is none of them', $report->toText());
+        self::assertStringNotContainsString('its default is none', $this->check(str_replace('DEFAULT', '2', $code))->toText());
+    }
+
     public function testChecksTemporalPropertiesOnTheStatesItFound(): void
     {
         // Canceled only once it is paid, and active only after the gateway answered.

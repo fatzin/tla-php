@@ -143,7 +143,7 @@ final class Values
             return $left->value <=> $right->value;
         }
         if ($left instanceof StringValue && $right instanceof StringValue) {
-            return strcmp($left->value, $right->value) <=> 0;
+            return Text::compare($left->value, $right->value);
         }
         if ($left instanceof SetValue && $right instanceof SetValue) {
             $leftElements = $left->getElements();
@@ -355,7 +355,7 @@ final class Values
         return match (true) {
             $value instanceof IntValue => (string) $value->value,
             $value instanceof BoolValue => $value->value ? 'TRUE' : 'FALSE',
-            $value instanceof StringValue => '"' . strtr($value->value, ['"' => '\"', '\\' => '\\\\', "\t" => '\t', "\n" => '\n', "\f" => '\f', "\r" => '\r']) . '"',
+            $value instanceof StringValue => '"' . strtr(Text::show($value->value), ['"' => '\"', '\\' => '\\\\', "\t" => '\t', "\n" => '\n', "\f" => '\f', "\r" => '\r']) . '"',
             $value instanceof ModelValue => $value->name,
             $value instanceof TupleValue => '<<' . implode(', ', array_map(self::format(...), $value->elements)) . '>>',
             $value instanceof RecordValue => self::formatRecord($value),

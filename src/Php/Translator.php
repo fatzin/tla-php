@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace TlaPhp\Php;
 
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Scalar;
+use TlaPhp\Php\Run\Objects\Domains;
 use TlaPhp\Value\IntValue;
 
 /**
@@ -509,6 +511,9 @@ final class Translator
             $name = $this->names->addLocal($parameter->name);
             try {
                 $domains[] = $this->domain($parameter, $method);
+                if ($this->leavesDefaultOut($parameter, $method)) {
+                    $this->compiler->notes[] = Domains::sayNeverLeftOut($parameter->name, "{$method->class->shortName}::{$method->name}()");
+                }
             } catch (PhpSourceError $error) {
                 $missing ??= $error;
                 $domains[] = '{}';
@@ -517,6 +522,26 @@ final class Translator
             $locals[$parameter->name] = new Term($name, $parameter->type, [$name => true], [$name => false]);
         }
         return [$locals, $names, $domains];
+    }
+
+    /** Whether nobody calls it with the default value of a parameter, which a caller that leaves it out does. */
+    private function leavesDefaultOut(ParameterInfo $parameter, MethodInfo $method): bool
+    {
+        if ($parameter->default === null) {
+            return false;
+        }
+        try {
+            $write = fn (Expr $value): string => $value instanceof Scalar\String_ ? Tla::string($value->value) : trim($this->compiler->constantOf($value, $parameter->type, $method->class, 'The value')->text, '()');
+            $default = $write($parameter->default);
+            if ($parameter->values !== null) {
+                return !in_array($default, array_map($write, $parameter->values), true);
+            }
+            [$min, $max] = $parameter->range !== null ? array_map(static fn (Expr $bound) => (int) $write($bound), $parameter->range) : [$parameter->type->min, $parameter->type->max];
+        } catch (PhpSourceError) {
+            return false; // it is said where the value is needed
+        }
+        $number = filter_var($default, FILTER_VALIDATE_INT);
+        return is_int($number) && $min !== null && $max !== null && ($number < $min || $number > $max);
     }
 
     private function domain(ParameterInfo $parameter, MethodInfo $method): string

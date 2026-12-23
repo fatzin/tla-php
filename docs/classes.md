@@ -68,6 +68,8 @@ Attributes, in `TlaPhp\Php\Attribute`:
 | `#[Range(min, max)]`, `#[Values(...)]` | a parameter | The arguments to try |
 | `#[Ignore('why')]` | a method | Leave it out; the report lists it |
 
+Only those arguments are tried, so a default value that is not among them is not. The report says so. Add it to the values if callers leave the argument out.
+
 Parameters of type `bool`, an enum, or a PHPDoc `int<0, 5>` or `'a'|'b'` need no
 attribute. A PHPDoc range or literal type on a property is checked like an invariant.
 Temporal properties are only checked when the search ends without another error;

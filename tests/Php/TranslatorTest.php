@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TlaPhp\Tests\Php;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use TlaPhp\Php\Translation;
 use TlaPhp\Php\TranslationFailure;
@@ -111,6 +112,27 @@ final class TranslatorTest extends TestCase
         $this->expectException(TranslationFailure::class);
         $this->expectExceptionMessage('#[Range] needs two integers, the smaller first');
         self::translate("final class A { private int \$a = 0; public function up(#[Range(2, 1)] int \$by): void { \$this->a = \$by; } #[Invariant] public function ok(): bool { return true; } }");
+    }
+
+    #[DataProvider('getDefaults')]
+    public function testSaysWhenADefaultIsNeverTried(string $parameter, bool $isSaid): void
+    {
+        $code = "class A { private int \$n = 1; public function set({$parameter}): void { \$this->n = 2; } #[Invariant] public function ok(): bool { return \$this->n > 0; } }";
+        $said = array_filter(self::translate($code)->notes, static fn (string $note) => str_contains($note, 'its default is none of them'));
+        self::assertCount($isSaid ? 1 : 0, $said);
+    }
+
+    /** @return iterable<string, array{string, bool}> */
+    public static function getDefaults(): iterable
+    {
+        yield 'outside a range' => ['#[Range(1, 3)] int $x = 0', true];
+        yield 'below zero' => ['#[Range(-3, -1)] int $x = -4', true];
+        yield 'inside a range' => ['#[Range(-3, 3)] int $x = -3', false];
+        yield 'none of the values' => ['#[Values("a", "b")] string $x = "c"', true];
+        yield 'one of the values' => ['#[Values("a", "b")] string $x = "b"', false];
+        yield 'null, which is always tried' => ['#[Range(1, 3)] ?int $x = null', false];
+        yield 'a boolean' => ['bool $x = false', false];
+        yield 'no default' => ['#[Range(1, 3)] int $x', false];
     }
 
     public function testNotesAPhpDocTypeItCannotUse(): void

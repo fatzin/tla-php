@@ -271,6 +271,9 @@ visible to the others. These are the steps:
 - putting a job in the queue, and taking one from it;
 - `sleep()`, `Model::step()`, and the outcome of an external call.
 
+`Model::record()`, `Model::rows()` and `Model::recorded()` are no steps: they are for the scenario to tell and to look, and nobody comes right before them. Where a process
+decides something from `Model::rows()` or `Model::recorded()`, put a `Model::step()` before it. Better, let it read as the application does. The report says so when a process reads with one of them.
+
 One statement is atomic, also when it changes many rows. A model event, a relation or `updateOrCreate()` is as many steps as the statements it sends.
 
 ## Larger applications

@@ -46,6 +46,15 @@ final class TlcFeaturesTest extends TestCase
         self::assertStringContainsString('<<4, 0, 4>>', $output);
     }
 
+    /** TLC 1.8.0: `Error: Invariant Small is violated by the initial state:` and then only what ALIAS has. */
+    public function testAliasIsUsedForAnInitialState(): void
+    {
+        [$result, $output] = self::check("---- MODULE First ----\nEXTENDS Integers\nVARIABLES x, y\nInit == x = 0 /\\ y = 5\nNext == UNCHANGED <<x, y>>\nSmall == x < 0\nAlias == [only |-> x + 1]\n====", 'INIT Init NEXT Next INVARIANT Small ALIAS Alias');
+        self::assertSame(12, $result->exitCode);
+        self::assertStringContainsString("Invariant Small is violated by the initial state:\nonly = 1\n", $output);
+        self::assertStringNotContainsString('y = 5', $output);
+    }
+
     public function testAliasThatIsNoRecordOrFailsKeepsTheVariables(): void
     {
         [, $output] = self::check(self::COUNTER, 'INIT Init NEXT Next INVARIANT Small ALIAS Tuple');

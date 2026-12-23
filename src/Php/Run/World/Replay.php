@@ -58,6 +58,9 @@ final class Replay implements Bridge
         }
         if ($this->isAsked || $operation !== 'now') {
             $this->isAsked = true;
+            if ($operation === 'rows' || $operation === 'recorded') {
+                $interpreter->notes['Model::' . $operation . '() in a process is no step, so the others never come right before it: call Model::step() first if they can'] = true;
+            }
             return $this->find($operation, $arguments, $interpreter);
         }
         $now = $this->find($operation, $arguments, $interpreter);

@@ -86,6 +86,12 @@ final class EvaluatorTest extends TestCase
         yield 'operator argument' => ['SortSeq(<<3, 1, 2>>, <)', '<<1, 2, 3>>'];
         // Standard modules
         yield 'sequences' => ['Append(<<1>>, 2) \o Tail(<<0, 3>>)', '<<1, 2, 3>>'];
+        // TLC 1.8.0 printed these: its strings are made of UTF-16 units, and half a character prints as `?`.
+        yield 'length of a string that is not ASCII' => ['<<Len("é"), Len("日本"), Len("😀")>>', '<<1, 2, 2>>'];
+        yield 'part of a string that is not ASCII' => ['SubSeq("é日本", 2, 3)', '"日本"'];
+        yield 'half a character' => ['SubSeq("a😀b", 2, 2)', '"?"'];
+        yield 'two halves' => ['LET t == "a😀b" IN SubSeq(t, 1, 2) \\o SubSeq(t, 3, 4) = t', 'TRUE'];
+        yield 'two halves that do not fit' => ['LET t == "😀" IN SubSeq(t, 2, 2) \\o SubSeq(t, 1, 1) = t', 'FALSE'];
         yield 'subseq' => ['SubSeq(<<1, 2, 3, 4>>, 2, 3)', '<<2, 3>>'];
         yield 'strings are sequences' => ['Len("abc") + Len(<<>>)', '3'];
         yield 'seq membership' => ['<<1, 2>> \in Seq({1, 2})', 'TRUE'];
