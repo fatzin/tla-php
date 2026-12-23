@@ -91,8 +91,10 @@ final class ScenarioRunner
                 $result = $error;
             }
             unset($program, $class, $error);
-            gc_collect_cycles(); // its states refer to each other, and take more memory than anything else
-            gc_mem_caches();
+            if ($this->scenarios !== []) {
+                gc_collect_cycles(); // its states refer to each other, and take more memory than anything else
+                gc_mem_caches();
+            }
             yield $name => $result;
         }
     }

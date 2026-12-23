@@ -595,10 +595,24 @@ final class Program
         $known = $this->functions[$key] ?? null;
         // One that was not found may be in a file that was loaded since.
         if ($known === null || ($known[0] === null && $known[1] !== count($this->files))) {
-            $found = $this->searchFunction($key);
+            $found = $known === null ? $this->searchFunction($key) : $this->searchLater($key, $known[1]);
             $known = $this->functions[$key] = [$found, count($this->files)];
         }
         return $known[0];
+    }
+
+    /** One that was not found can only be in a file that was loaded since then. */
+    private function searchLater(string $key, int $count): ?FunctionDef
+    {
+        if (isset($this->declaredFunctions[$key])) {
+            return $this->declaredFunctions[$key];
+        }
+        foreach (array_slice($this->files, $count, null, true) as $file => $content) {
+            if (isset($content['functions'][$key]) && (!$this->declares || str_starts_with($file, self::getStubDirectory() . '/'))) {
+                return $content['functions'][$key];
+            }
+        }
+        return null;
     }
 
     private function searchFunction(string $key): ?FunctionDef
