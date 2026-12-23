@@ -51,9 +51,7 @@ final class FrameworkAppsTest extends TestCase
     public function testFindsTheRaceOfTwoRequests(string $app): void
     {
         $this->needApp($app);
-        $isSoldOnce = "count(Model::rows('sales')) === 1";
-        self::assertStringContainsString('Not true when everything has finished: Last::isTrue()', $this->race($app, "submit('/products/2/take', [])", $isSoldOnce));
-        self::assertStringContainsString('No error found in Last', $this->race($app, "submit('/products/2/take-safely', [])", $isSoldOnce));
+        $this->checkRace($app, "submit('/products/2/take', [])", "submit('/products/2/take-safely', [])", "count(Model::rows('sales')) === 1");
     }
 
     /**
@@ -85,15 +83,14 @@ final class FrameworkAppsTest extends TestCase
     public function testFindsAnotherRace(string $app, string $wrong, string $right, string $property): void
     {
         $this->needApp($app);
-        self::assertStringContainsString('Not true when everything has finished: Last::isTrue()', $this->race($app, $wrong, $property));
-        self::assertStringContainsString('No error found in Last', $this->race($app, $right, $property));
+        $this->checkRace($app, $wrong, $right, $property);
     }
 
-    private function race(string $app, string $request, string $property): string
+    private function checkRace(string $app, string $wrong, string $right, string $property): void
     {
         $directory = realpath(self::APPS . '/frameworks');
-        return $this->runScenario(self::APPS . "/built/{$app}", <<<PHP
-            #[Scenario] final class Last
+        $said = $this->runScenarios(self::APPS . "/built/{$app}", <<<PHP
+            trait Shop
             {
                 public function setUp(): void
                 {
@@ -102,10 +99,13 @@ final class FrameworkAppsTest extends TestCase
                         Model::insert(\$table, \$row);
                     }
                 }
-                #[Process(times: 2)] public function send(App \$app): void { \$app->{$request}; }
                 #[AtEnd] public function isTrue(): bool { return {$property}; }
             }
+            #[Scenario] final class Wrong { use Shop; #[Process(times: 2)] public function send(App \$app): void { \$app->{$wrong}; } }
+            #[Scenario] final class Right { use Shop; #[Process(times: 2)] public function send(App \$app): void { \$app->{$right}; } }
             PHP);
+        self::assertStringContainsString('Not true when everything has finished: Wrong::isTrue()', $said['Wrong']);
+        self::assertStringContainsString('No error found in Right', $said['Right']);
     }
 
     private function needApp(string $app): void
