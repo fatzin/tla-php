@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "description": "The website of TLA-PHP",
+  "scripts": {
+    "build": "php build.php && tailwindcss -i styles.css -o dist/assets/site.css --minify"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.1",
+    "tailwindcss": "^4.1"
+  }
+}

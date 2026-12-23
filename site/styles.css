@@ -1,0 +1,82 @@
+@import "tailwindcss" source(none);
+@source "./templates";
+@source "./assets/site.js";
+
+/* Two processes, two colors: `one` and `two` mean "buy #1" and "buy #2" everywhere, in the logo, the example and the traces. */
+@theme {
+    --color-ground: light-dark(#f8f9fb, #0f1218);
+    --color-raised: light-dark(#ffffff, #161a22);
+    --color-sunk: light-dark(#eff1f5, #1d222c);
+    --color-line: light-dark(#dde1e8, #2a303c);
+    --color-ink: light-dark(#141821, #eceff4);
+    --color-body: light-dark(#434b5a, #b3bac7);
+    --color-quiet: light-dark(#667085, #8a93a3);
+    --color-one: light-dark(#0a7295, #58c4e8);
+    --color-two: light-dark(#b04a06, #f5a05a);
+    --color-three: light-dark(#6b3fc0, #b69bf5);
+    --color-pink: light-dark(#a12a74, #ee95c9);
+    --color-bad: light-dark(#c01f36, #ff8089);
+    --color-good: light-dark(#12734a, #62cf9b);
+    --animate-arrive: arrive .18s ease-out;
+
+    @keyframes arrive {
+        from { opacity: 0; translate: 0 -4px; }
+    }
+}
+
+@layer base {
+    :root { color-scheme: light dark; scroll-padding-top: 84px; }
+    [data-theme="light"] { color-scheme: light; }
+    [data-theme="dark"] { color-scheme: dark; }
+    pre, .table { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+    body { @apply bg-ground text-base/7 text-body antialiased; }
+    h1, h2, h3, h4 { @apply font-semibold text-balance text-ink; }
+    p { @apply text-pretty; }
+    b, strong { @apply font-semibold text-ink; }
+    button:not(:disabled), summary { @apply cursor-pointer; }
+    :focus-visible { @apply rounded-sm outline-2 outline-offset-2 outline-one; }
+    svg { @apply size-4.5 shrink-0 fill-none stroke-current stroke-[1.7]; stroke-linecap: round; stroke-linejoin: round; }
+    :not(pre) > code { @apply rounded-md bg-sunk px-1.5 py-0.5 text-[.86em] wrap-anywhere text-ink; }
+}
+
+@layer components {
+    /* Code, as lib/Highlighter.php marks it */
+    .code {
+        @apply relative rounded-xl border border-line bg-raised;
+        pre { @apply overflow-x-auto rounded-xl px-4.5 py-4 text-[13.5px]/6 text-ink; }
+    }
+    pre {
+        .c, .prompt { @apply text-quiet; }
+        .prompt { @apply select-none; }
+        .command { @apply font-semibold; }
+        .k { @apply text-three; }
+        .s { @apply text-good; }
+        .n, .a { @apply text-pink; }
+        .p1 { @apply font-semibold text-one; }
+        .p2 { @apply font-semibold text-two; }
+        .p3 { @apply font-semibold text-three; }
+        .bad { @apply font-semibold text-bad; }
+        .good { @apply font-semibold text-good; }
+    }
+
+    /* The text of a page comes from Markdown, without classes */
+    .prose {
+        @apply wrap-anywhere;
+        a { @apply text-ink underline decoration-ink/35 underline-offset-3 hover:decoration-ink; }
+        h2 { @apply mt-14 mb-4 text-2xl tracking-tight; }
+        h3 { @apply mt-9 mb-3 text-lg; }
+        h4 { @apply mt-7 mb-2.5 text-base; }
+        :is(h2, h3, h4) a { @apply no-underline hover:after:text-quiet hover:after:content-['_#']; }
+        :is(p, ul, ol, .code, .table, blockquote) { @apply mb-5; }
+        ul { @apply list-disc; }
+        ol { @apply list-decimal; }
+        :is(ul, ol) { @apply pl-5.5; }
+        li { @apply mb-2 pl-0.5 marker:text-quiet; }
+        li > :is(p, ul, ol) { @apply mb-2; }
+        blockquote { @apply rounded-xl bg-sunk px-4.5 py-3.5 *:last:mb-0; }
+        .table { @apply block overflow-x-auto; }
+        table { @apply w-full text-[15px]/6 tabular-nums; }
+        :is(th, td) { @apply border-b border-line py-2.5 pr-5 text-left align-top; }
+        th { @apply font-semibold text-ink; }
+    }
+}

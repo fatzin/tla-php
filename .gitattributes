@@ -4,4 +4,5 @@
 /bug-hunt export-ignore
 /phpunit.xml export-ignore
 /scripts export-ignore
+/site export-ignore
 /tests export-ignore

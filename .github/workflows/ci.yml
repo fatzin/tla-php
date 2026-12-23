@@ -3,7 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
-    paths-ignore: ['bug-hunt/**']
+    paths-ignore: ['bug-hunt/**', 'site/**', '.github/workflows/pages.yml']
   pull_request:
   workflow_dispatch:
     inputs:

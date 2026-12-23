@@ -11,7 +11,7 @@ and interpreted, not executed, and everything outside of it is simulated.
 TLA-PHP is not on Packagist yet. Clone it next to your project:
 
 ```bash
-git clone <this repository> tla-php
+git clone https://github.com/fatzin/tla-php.git
 composer install --working-dir=tla-php
 ```
 
