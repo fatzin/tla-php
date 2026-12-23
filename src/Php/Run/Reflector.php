@@ -98,7 +98,8 @@ final class Reflector
             'property' => $this->known["{$args[0]}::\${$args[1]}"] ??= $this->describeProperty($args[0], $args[1]),
             'constant' => $this->describeConstant($args[0], $args[1]),
             'default' => $this->getDefault($args[0], $args[1]),
-            'attributes' => array_map(static fn (Node\Attribute $attribute) => $attribute->name->toString(), $this->listAttributes($args[0])),
+            'methods' => $this->makeMethods($args[0], $args[1]),
+            'attributes' => $args[0][0] === 'method' ? $this->known["attributes {$args[0][1]}::{$args[0][2]}"] ??= $this->nameAttributes($args[0]) : $this->nameAttributes($args[0]),
             'attribute_arguments' => $this->readArguments($args[0], $args[1]),
             'attribute' => $this->makeAttribute($args[0], $args[1]),
             'attribute_text' => $this->writeAttribute($args[0], $args[1]),
@@ -139,6 +140,41 @@ final class Reflector
             'constant_name' => $this->nameConstant($args[0], $args[1]),
             default => throw new \LogicException("Reflection does not ask for {$question}"),
         };
+    }
+
+    /**
+     * What getMethods() gives. A framework looks through all methods of a class each time it starts, which took a third
+     * of the time of a scenario when each of them was made by the constructor of its stand-in.
+     *
+     * @return list<Obj>
+     */
+    private function makeMethods(string $class, ?int $filter): array
+    {
+        $made = [];
+        $reflection = $this->interpreter->need('ReflectionMethod');
+        foreach ($this->answer('class', [$class])['methods'] as [, $name]) {
+            $about = $this->answer('function', [['method', $class, $name]]) ?? throw new \LogicException("{$class}::{$name}() is listed and not there");
+            if ($about['visibility'] === 'private' && $about['class'] !== $class) {
+                continue;
+            }
+            $modifiers = ['public' => 1, 'protected' => 2, 'private' => 4][$about['visibility']] | ($about['isStatic'] ? 16 : 0) | ($about['isAbstract'] ? 64 : 0) | ($about['isFinal'] ? 32 : 0);
+            if ($filter === null || ($modifiers & $filter) !== 0) {
+                $made[] = $method = $this->interpreter->allocate($reflection);
+                foreach (['name' => $about['name'], 'class' => $about['class'], 'target_' => ['method', $class, $name], 'about_' => $about] as $property => $value) {
+                    $method->props[$property] = $value;
+                }
+            }
+        }
+        return $made;
+    }
+
+    /**
+     * @param list<mixed> $target
+     * @return list<string>
+     */
+    private function nameAttributes(array $target): array
+    {
+        return array_map(static fn (Node\Attribute $attribute) => $attribute->name->toString(), $this->listAttributes($target));
     }
 
     /** @return array{?string, string} what is special about the property that an object has by a name, and the class it is of */

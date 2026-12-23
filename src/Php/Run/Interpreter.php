@@ -4649,7 +4649,13 @@ final class Interpreter
         return $lambda === null || !$f->node instanceof Expr ? "{$class?->name}::{$f->name}" : 'lambda' . $this->identify($lambda);
     }
 
-    private function identify(Lambda $lambda): int
+    /** @return \WeakMap<Lambda, int> */
+    public function getLambdaIds(): \WeakMap
+    {
+        return $this->lambdaIds;
+    }
+
+    public function identify(Lambda $lambda): int
     {
         return $this->lambdaIds[$lambda] ??= ++$this->lambdaCount;
     }

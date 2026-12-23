@@ -148,6 +148,19 @@ final class Natives
         }
     }
 
+    /**
+     * @param array<string, mixed> $process
+     * @return array<string, mixed>
+     */
+    public function copyProcess(array $process): array
+    {
+        if ($process['frozen'] !== [] || $process['thawed'] !== []) {
+            throw new World\NotCopied('data that is being made');
+        }
+        $process['files'] = $process['files']?->copy();
+        return $process;
+    }
+
     public function getTokens(): int
     {
         return $this->tokens;
@@ -552,6 +565,31 @@ final class Natives
         return $result;
     }
 
+    /**
+     * @param resource $stream
+     * @return resource one with the same text, at the same place
+     */
+    public function copyStream(mixed $stream): mixed
+    {
+        $about = stream_get_meta_data($stream);
+        if (($about['uri'] ?? '') !== 'php://memory' || !str_contains($about['mode'], '+')) {
+            throw new World\NotCopied('an open stream');
+        }
+        [$at, $isOver] = [(int) ftell($stream), feof($stream)];
+        $copy = fopen('php://memory', 'w+');
+        fwrite($copy, (string) stream_get_contents($stream, null, 0));
+        foreach ([$stream, $copy] as $one) {
+            fseek($one, $at);
+            if ($isOver) {
+                fread($one, 1);
+            }
+        }
+        if (isset($this->shown[get_resource_id($stream)])) {
+            $this->shown[get_resource_id($copy)] = true;
+        }
+        return $copy;
+    }
+
     /** @param array<int|string, mixed> $args */
     private function doWithStream(string $name, array $args): mixed
     {
@@ -643,6 +681,23 @@ final class Natives
     public function copyWeak(Obj $from, Obj $to): void
     {
         $this->weakMaps[$to] = clone $this->weakMaps[$from];
+    }
+
+    /** Gives the copy of a WeakMap or of a WeakReference copies of what the first one knows. */
+    public function copyWeakly(Obj $from, Obj $to, World\Copier $copier): void
+    {
+        $known = $this->weakMaps[$from] ?? throw new World\NotCopied('a WeakMap of another process');
+        if ($known instanceof \WeakReference) {
+            $target = $known->get();
+            $target = $target === null ? new Obj('stdClass') : $copier->copyObject($target);
+            $this->weakMaps[$to] = \WeakReference::create($target);
+            $this->weakReferences[$target] = \WeakReference::create($to);
+            return;
+        }
+        $this->weakMaps[$to] = new \WeakMap();
+        foreach ($known as $key => $entry) {
+            $this->weakMaps[$to][$copier->copyObject($key)] = $copier->copyArray($entry);
+        }
     }
 
     /** What a foreach over a WeakMap meets, by reference. */

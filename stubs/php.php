@@ -2694,9 +2694,9 @@ final class Runtime
         return $scenario;
     }
 
+    /** A process has started, and does what the scenario says. */
     public static function run(object $scenario, string $method): mixed
     {
-        self::start($scenario);
         try {
             $result = \TlaPhp\call($scenario, $method, Container::get()->arguments($scenario, $method));
         } catch (\Throwable $error) {
@@ -2712,7 +2712,6 @@ final class Runtime
     /** @param array{runner: string, body: mixed, attempts: int} $job */
     public static function work(object $scenario, array $job): void
     {
-        self::start($scenario);
         $job['runner']::work($job['body'], $job['attempts'], $job['entry']);
         self::end();
     }
