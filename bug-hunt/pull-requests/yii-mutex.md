@@ -26,4 +26,4 @@ unset($b);     // releases the lock of $a
 
 `release()`, which the destructor calls, only looks whether *some* object of this process has the lock. With `FileMutex` this throws `MutexReleaseException` from the destructor. With `MysqlMutex` on the same connection it really frees the lock, and another process can take it while `$a` works.
 
-An object now remembers whether it acquired the lock itself. `testReleaseFailure` set the static list by reflection to get there; it now acquires the lock first.
+An object now remembers whether it acquired the lock itself. Code that acquires with one object and releases with another one of the same name no longer releases it. The README always uses the same object for both. `testReleaseFailure` set the static list by reflection to get there; it now acquires the lock first.

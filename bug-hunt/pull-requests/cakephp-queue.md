@@ -15,3 +15,5 @@ Reading, with one question in mind: what if the worker is faster than the code t
 Two processes that push the same job at the same time also both read "not there", and both send it.
 
 `Cache::add()` now comes first and decides who sends. If sending fails, the id is deleted, so the job can be pushed again.
+
+What gets worse: a process that is killed between the two steps leaves the id behind, and the job stays blocked until the cache entry expires. Before, such a process left no id, and at worst the job was sent twice.

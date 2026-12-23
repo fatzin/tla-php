@@ -1,5 +1,5 @@
 diff --git a/src/Filesystem.php b/src/Filesystem.php
-index a6ec32e..69144cf 100644
+index a6ec32e..fddc896 100644
 --- a/src/Filesystem.php
 +++ b/src/Filesystem.php
 @@ -592,16 +592,13 @@ final class Filesystem extends AbstractMetadataCapableAdapter implements
@@ -23,30 +23,32 @@ index a6ec32e..69144cf 100644
              $success = true;
              return $data;
          } catch (BaseException $e) {
-@@ -886,15 +883,9 @@ final class Filesystem extends AbstractMetadataCapableAdapter implements
+@@ -886,15 +883,14 @@ final class Filesystem extends AbstractMetadataCapableAdapter implements
              return false;
          }
  
 -        // use filemtime + filesize as CAS token
 -        $file = $this->formatFilename($this->getFileSpec($normalizedKey));
--        try {
+         try {
 -            $check = $this->filesystem->lastModifiedTime($file) . $this->filesystem->filesize($file);
 -        } catch (MetadataException) {
 -            $check = "";
--        }
-+        $contents = $this->getFileContents($this->formatFilename($this->getFileSpec($normalizedKey)));
++            $contents = $this->getFileContents($this->formatFilename($this->getFileSpec($normalizedKey)));
++        } catch (BaseException) {
++            // Another process has removed the file in the meantime
++            return false;
+         }
  
 -        if ($token !== $check) {
 +        if ($token !== $this->createCasToken($contents)) {
              return false;
          }
  
-@@ -1082,9 +1073,17 @@ final class Filesystem extends AbstractMetadataCapableAdapter implements
-      * @param  bool $wouldblock  The optional argument is set to TRUE if the lock would block
-      * @throws Exception\RuntimeException
-      */
--    private function getCacheValue(string $file, bool $nonBlocking = false, ?bool &$wouldblock = null): mixed
-+    /**
+@@ -1075,16 +1071,21 @@ final class Filesystem extends AbstractMetadataCapableAdapter implements
+     }
+ 
+     /**
+-     * Read a complete file
 +     * The time of modification has a precision of one second, so it can not tell a value
 +     * from another one of the same size that was written right after it.
 +     */
@@ -55,6 +57,15 @@ index a6ec32e..69144cf 100644
 +        return md5($contents);
 +    }
 +
++    /**
++     * Read the value out of the contents of a cache file
+      *
+-     * @param  string  $file        File complete path
+-     * @param  bool $nonBlocking Don't block script if file is locked
+-     * @param  bool $wouldblock  The optional argument is set to TRUE if the lock would block
+      * @throws Exception\RuntimeException
+      */
+-    private function getCacheValue(string $file, bool $nonBlocking = false, ?bool &$wouldblock = null): mixed
 +    private function parseCacheValue(string $data): mixed
      {
 -        $data  = $this->getFileContents($file, $nonBlocking, $wouldblock);

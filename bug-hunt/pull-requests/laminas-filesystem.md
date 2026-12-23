@@ -20,6 +20,6 @@ $cache->setItem('key', 'two');                 // another process
 $cache->checkAndSetItem($token, 'key', 'six'); // true, "two" is lost
 ```
 
-The token is now a hash of the contents of the file. It comes from the same read as the value, so the two always belong together.
+The token is now a hash of the contents of the file. It comes from the same read as the value, so the two always belong together. If the file is removed before the check, the answer is still `false`.
 
 This does not make the check and the write one step: that needs a lock around both, and is another change.

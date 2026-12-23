@@ -22,4 +22,6 @@ value. With the change it ends in "No error found".
 
 With the dependency evaluated first, the same change makes the value outdated, and the next call computes it again. In the worst case a value is computed once more than needed.
 
+One case behaves differently: when the callable itself changes what the dependency watches, such as the file of a `FileDependency`, the value counts as outdated at the next call.
+
 [TLA-PHP](https://github.com/fatzin/tla-php), a model checker for PHP, shows it on this class in three steps: [the check](https://github.com/fatzin/tla-php/blob/main/bug-hunt/pull-requests/yii-cache.md).

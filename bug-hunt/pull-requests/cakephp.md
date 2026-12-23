@@ -16,6 +16,8 @@ Reading, with one question in mind: what if another process comes between closin
 - `acquire()` removes a file that is older than the TTL *it was called with*, even when it is locked. A lock taken with a TTL of 300 was given away after 10 seconds to a caller that asked with 5.
 - A `release()` with a wrong token returned `false` but let the lock go.
 
+The TTL is not meant to end a lock that is still held: the class says that it "does not support TTL-based automatic expiration", and that the lock lasts until it is released or the process ends. The cleanup is for files that a dead process left, and it still removes those.
+
 With 6 processes on one lock, 109,030 of 204,237 acquisitions happened while another process had it. Now it is 0 of 85,868.
 
 The file is now removed only by who has it locked, and `acquire()` tries again when the file that it locked is no longer the one at that path.
