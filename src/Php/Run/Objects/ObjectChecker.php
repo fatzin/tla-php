@@ -1156,7 +1156,7 @@ final class ObjectChecker
             $notes[] = 'States that only differ in which case is which were looked at once, because of #[Symmetric] on ' . self::join(array_map(static fn (ClassDef $enum) => $enum->shortName, array_values($this->symmetry->enums))) . $this->symmetry->describeObstacle();
         }
         if ($checked === []) {
-            $notes[] = "{$this->class->file}:{$this->class->node->getStartLine()}: {$this->class->shortName} has nothing to check; mark a boolean " . ($this->functions === null ? 'method' : 'function') . ' with #[Invariant]';
+            $notes[] = "{$this->class->file}:{$this->class->node->getStartLine()}: {$this->class->shortName} " . ($this->functions === null ? 'has nothing to check; mark a boolean method' : 'have nothing to check; mark a boolean function') . ' with #[Invariant]';
         }
         return new ObjectReport($this->class->name, $this->class->file, $status, $exitCode, $problem, $place, $violated, $steps, $failedCall, $loopsTo, $loopCall, $checked, $notChecked, $this->skipped, $notes, $this->constraints !== [], count($inside), $this->generated, $inside === [] ? 0 : max(array_intersect_key($this->depths, $inside)), $alsoViolated, $status === 'ok' ? array_values(array_map(static fn (FunctionDef $method) => $method->getLabel(), array_diff_key($this->actions, $this->finished))) : []);
     }

@@ -804,6 +804,9 @@ final class ObjectCheckerTest extends TestCase
         self::assertSame(21, $report->distinct);
         self::assertStringStartsWith('No error found in the functions of cart.php.', $report->toText());
 
+        $withoutRule = str_replace('#[Invariant] function', 'function', self::CART);
+        self::assertStringContainsString('the functions of cart.php have nothing to check; mark a boolean function with #[Invariant]', $this->checkFunctions($withoutRule)->toText());
+
         $report = $this->checkFunctions(str_replace('$stock < 1', '$stock < 0', self::CART));
         self::assertSame(12, $report->exitCode, $report->toText());
         self::assertSame('Invariant violated: App\isNotOversold()', $report->problem);
