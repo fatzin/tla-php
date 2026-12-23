@@ -8,7 +8,8 @@ namespace TlaPhp\Php\Start;
 final class Effect
 {
     /**
-     * @param string $kind read, lock, unlock, decide, compute, write, begin, commit, send, call, branch or transaction
+     * @param string $kind read, lock (with the text `outside` for one that is not in the database), claim (the write after it says by its number of rows whether it did it),
+     *   decide, compute, write, begin, commit, send, call, branch or transaction
      * @param list<list<Effect>> $paths of a branch: what each of its ways does; of a transaction: what is inside
      * @param list<bool> $ends of a branch: whether each way leaves the method
      */

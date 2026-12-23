@@ -13,12 +13,14 @@ use PhpParser\PrettyPrinter\Standard;
 /** Writes the first version of a scenario for one method of an application: it runs, and says where the rest goes. */
 final class Skeleton
 {
-    /** Columns that hold a number, by their names. */
     /** What there is a limited number of. */
-    private const string LEFT = '/^(stock|quantity|qty|seats|available|remaining|left|limit|capacity|estoque|quantidade|vagas|max_?\w+|\w+_(?:limit|capacity|left))$/i';
+    private const string LEFT = '/^(stock|on_hand|quantity|qty|seats|available|remaining|left|limit|capacity|estoque|quantidade|vagas|max_?\w+|\w+_(?:limit|capacity|left))$/i';
     /** How many of those are gone. */
     private const string GONE = '/^(taken|used|uses|sold|booked|reserved|redeemed|usos|usados|vendidos|\w+_(?:used|taken|count))$/i';
-    private const string NUMBER = '/(^|_)(stock|balance|total|amount|quantity|qty|price|points|credits?|used|uses|seats|limit|saldo|estoque|valor|quantidade|pontos|count)$/i';
+    /** Columns that hold a number, by their names. */
+    private const string NUMBER = '/(^|_)(stock|balance|total|amount|quantity|qty|price|points|credits?|used|uses|seats|limit|saldo|estoque|valor|quantidade|pontos|count|cents|centavos)$/i';
+    /** Until when something may be done: what is over cannot be booked, or cancelled. */
+    private const string UNTIL = '/^(starts?|begins?|ends?|expires?|due|valid_?until|available_?until|closes?)(_?(at|on|date|time|until))?$/i';
 
     /** @var array<string, string> full names, by the short name that the text uses */
     private array $uses = [];
@@ -37,6 +39,8 @@ final class Skeleton
     private ?string $returns = null;
     /** Whether it is a processor of API Platform. */
     private bool $isProcessor = false;
+    /** @var array<string, string> the amounts that the request sends, by field: there is as much in setUp() */
+    private array $amounts = [];
     /** Whether another process may have deleted what this one starts with. */
     private bool $removes = false;
 
@@ -133,9 +137,9 @@ final class Skeleton
      * @param string|null $schema a file with the tables, when the application does not say them itself
      * @return array{string, string, string} its name, its file, and one that sends the request once and notes what it answers
      */
-    public function writeRoute(array $route, array $tables, ?string $schema, bool $isLoggedIn, bool $hasServers = false, bool $isAdmin = false): array
+    public function writeRoute(array $route, array $tables, ?string $schema, bool $isLoggedIn, bool $hasServers = false, bool $isAdmin = false, bool $isEmpty = false): array
     {
-        [$this->uses, $this->rows, $this->kept, $this->services, $this->before, $this->plainRows, $this->tables] = [[], [], [], [], [], [], $tables];
+        [$this->uses, $this->rows, $this->kept, $this->services, $this->before, $this->plainRows, $this->amounts, $this->tables] = [[], [], [], [], [], [], [], $tables];
         [$class, $method] = [$route['class'], $route['function']];
         $words = array_filter(explode('/', (string) preg_replace('/^.*\?r=|\{[^}]*\}|\?.*$|\.php/', '', $route['path'])), static fn (string $word) => $word !== '');
         $verb = $route['method'] === 'ANY' ? 'POST' : $route['method'];
@@ -162,23 +166,53 @@ final class Skeleton
         }
         $given = [];
         foreach ($fields as $field => $rules) {
-            $given[] = "'{$field}' => {$this->fillField((string) $field, $rules)}";
+            $expected = $request->getExpected((string) $field);
+            // `data.reference` is in an array of its own.
+            $at = &$given;
+            foreach (explode('.', (string) $field) as $part) {
+                $at = is_array($at) ? $at : [];
+                $at = &$at[$part];
+            }
+            $at = is_array($at) ? $at : ($expected === null ? $this->fillField((string) preg_replace('/^.*\./', '', (string) $field), $rules) : var_export($expected, true));
+            unset($at);
         }
+        $given = self::printFields($given);
+        [$header, $signature] = $request->getSignature() ?? [null, null];
         $as = $isLoggedIn ? $this->writeUser($request) : null;
         $hints = $class === null ? [] : (new Hints($this->sources, $this->reader))->look($class, $method);
         $options = array_unique(array_filter(array_map(static fn (array $hint) => $hint[2] === null ? null : preg_replace('/^--(\w+) (\d+)$/', '$1: $2', $hint[2]), $hints)));
         $sent = strtolower($verb);
-        $call = "\$app" . ($as === null ? '' : "->as({$as})") . (in_array($sent, ['get', 'post', 'put', 'patch', 'delete'], true) ? "->{$sent}(" : "->request('{$verb}', ") . $path . ($given === [] ? '' : ', [' . implode(', ', $given) . ']') . ')';
+        $call = "\$app" . ($as === null ? '' : "->as({$as})") . ($signature === null ? '' : "->with(['{$header}' => {$signature}])") . (in_array($sent, ['get', 'post', 'put', 'patch', 'delete'], true) ? "->{$sent}(" : "->request('{$verb}', ") . $path . ($given === '' && $signature === null ? '' : ($signature === null ? ", {$given}" : ', $body')) . ')';
+        $signed = $signature === null ? '' : '        $body = ' . ($given === '' ? '[]' : $given) . ";\n";
         // The user is needed by name only, in Symfony.
         $user = $as === null ? null : $this->findUser();
         $this->rows = $this->sortRows(array_intersect_key($this->rows, $this->kept + ($user === null ? [] : [$user => true]) + array_slice($this->rows, 0, 8, true)));
+        if ($isEmpty) {
+            // What the request makes is perhaps there already, and may be there once.
+            $makes = function (string $record) use ($request): bool {
+                $short = preg_quote(self::shorten($record), '/');
+                return preg_match("/\\b{$short}::(query\\(\\)->)?(create|firstOrCreate|insert)|\\bnew [\\w\\\\]*(?<!\\w){$short}\\b|->{$short}(s|es)\\(\\)->(create|save)/i", $request->text) === 1;
+            };
+            $this->rows = array_filter($this->rows, fn (string $record) => isset($this->kept[$record]) || $record === $user || !$makes($record), ARRAY_FILTER_USE_KEY);
+        }
         $this->linkRows();
         if ($isAdmin && $user !== null) {
             $this->promote($user, $request->text . ($route['about']['security'] ?? '') . $this->readClassAttributes($class));
         }
         foreach (array_keys($this->rows) as $record) {
-            foreach (preg_grep(self::LEFT, $this->getColumns($record)) ?: [] as $column) {
+            $columns = $this->getColumns($record);
+            // creditLimit of an entity is what credit_limit is in a table.
+            $columns = array_combine($columns, array_map(static fn (string $column) => strtolower((string) preg_replace('/(?<=[a-z0-9])(?=[A-Z])/', '_', $column)), $columns));
+            foreach (preg_grep(self::LEFT, $columns) ?: [] as $column => $_) {
                 $this->rows[$record] += [$column => '1'];
+            }
+            // Of an amount that is 0, and of a day that is over, no order takes anything away.
+            foreach ($columns as $column => $plain) {
+                if (preg_match(self::NUMBER, $plain) === 1 && preg_match(self::GONE, $plain) !== 1) {
+                    $this->rows[$record] += [$column => $this->amounts[$column] ?? '10'];
+                } elseif (preg_match(self::UNTIL, $plain) === 1) {
+                    $this->rows[$record] += [$column => $this->sources->isEntity($record) ? "new \\DateTimeImmutable('2026-02-01')" : "'2026-02-01 00:00:00'"];
+                }
             }
         }
         $setUp = $schema === null ? [] : ['        ' . $this->use('TlaPhp\\Php\\Model') . "::schema('{$schema}');"];
@@ -190,7 +224,7 @@ final class Skeleton
             $known = array_diff(array_slice(array_keys($this->tables[$table]), 0, 14), ['id'], array_keys($values));
             $setUp[] = '        ' . (isset($this->kept[$table]) ? "\$this->{$this->variable($table)} = " : '') . "{$this->use('TlaPhp\\Php\\Rows')}::add('{$table}'" . self::printRow($values) . ');' . ($known === [] ? '' : ' // also: ' . implode(', ', $known));
         }
-        $build = function (bool $isProbe) use ($route, $name, $app, $call, $setUp, $options, $hints, $class, $method, $verb, $hasServers): string {
+        $build = function (bool $isProbe) use ($route, $name, $app, $signed, $call, $setUp, $options, $hints, $class, $method, $verb, $hasServers): string {
             $lines = ['#[Scenario' . ($options === [] || $isProbe ? '' : '(' . implode(', ', $options) . ')') . ']', "final class {$name}", '{'];
             foreach (array_keys($this->kept) as $record) {
                 $lines[] = "    private int|string \${$this->variable((string) $record)};";
@@ -203,7 +237,7 @@ final class Skeleton
             }
             if ($isProbe) {
                 $model = '\\TlaPhp\\Php\\Model';
-                array_push($lines, '    #[Process]', "    public function {$this->nameVerb($verb)}({$app} \$app): void", '    {', "        \$rows = static function (): array { \$all = []; foreach (\\TlaPhp\\op('tables') as \$table) { \$all[\$table] = json_encode({$model}::rows(\$table), JSON_INVALID_UTF8_SUBSTITUTE); } return \$all; };", "        \$before = \$rows();", "        \$answer = {$call};", "        \$after = \$rows();", "        {$model}::record('answer', [\$answer->status, substr(\$answer->body, 0, 4000), \$answer->header('location'), array_keys(array_filter(\$after, static fn (\$text, \$table) => \$text !== (\$before[\$table] ?? null), ARRAY_FILTER_USE_BOTH))]);", '    }', '', '    #[\\TlaPhp\\Php\\Attribute\\AtEnd]', '    public function tell(): bool', '    {', "        \\TlaPhp\\note('answer: ' . json_encode({$model}::recorded('answer'), JSON_INVALID_UTF8_SUBSTITUTE));", '        return true;', '    }', '}');
+                array_push($lines, '    #[Process]', "    public function {$this->nameVerb($verb)}({$app} \$app): void", '    {', "        \$rows = static function (): array { \$all = []; foreach (\\TlaPhp\\op('tables') as \$table) { \$all[\$table] = json_encode({$model}::rows(\$table), JSON_INVALID_UTF8_SUBSTITUTE); } return \$all; };", "        \$before = \$rows();", "{$signed}        \$answer = {$call};", "        \$after = \$rows();", "        {$model}::record('answer', [\$answer->status, substr(\$answer->body, 0, 4000), \$answer->header('location'), array_keys(array_filter(\$after, static fn (\$text, \$table) => \$text !== (\$before[\$table] ?? null), ARRAY_FILTER_USE_BOTH))]);", '    }', '', '    #[\\TlaPhp\\Php\\Attribute\\AtEnd]', '    public function tell(): bool', '    {', "        \\TlaPhp\\note('answer: ' . json_encode({$model}::recorded('answer'), JSON_INVALID_UTF8_SUBSTITUTE));", '        return true;', '    }', '}');
             } else {
                 $example = $this->writeExample();
                 array_push(
@@ -212,7 +246,7 @@ final class Skeleton
                     '    #[Process(times: 2)]',
                     "    public function {$this->nameVerb($verb)}({$app} \$app): void",
                     '    {',
-                    "        {$call};",
+                    "{$signed}        {$call};",
                     '    }',
                     '',
                     '    // Without a rule here, what is checked is that every order ends as if one request came after the other.',
@@ -233,6 +267,12 @@ final class Skeleton
             return "<?php\n\ndeclare(strict_types=1);\n\nnamespace Scenarios;\n\n{$imports}\n/**\n" . implode("\n", $about) . "\n */\n" . implode("\n", $lines) . "\n";
         };
         return [$name, $build(false), $build(true)];
+    }
+
+    /** @param array<string, mixed> $fields the code of each, or an array of more */
+    private static function printFields(array $fields): string
+    {
+        return $fields === [] ? '' : '[' . implode(', ', array_map(static fn (string $name, string|array $code) => "'{$name}' => " . (is_array($code) ? self::printFields($code) : $code), array_map(strval(...), array_keys($fields)), $fields)) . ']';
     }
 
     /** @param array<string, string> $values */
@@ -369,7 +409,9 @@ final class Skeleton
 
     private function fillField(string $name, string $rules): string
     {
-        foreach (preg_match('/^(\w+?)(?:_id|Id)$/', $name, $match) === 1 ? [...array_keys($this->rows), ...array_keys($this->plainRows)] : [] as $record) {
+        // `depot` is the number of the depot as well, unless its rules say that it is something else.
+        $isPlain = preg_match('/string|array|bool|date|email|\bin:/i', $rules) !== 1;
+        foreach (preg_match($isPlain ? '/^(\w+?)(?:_id|Id)?$/' : '/^(\w+?)(?:_id|Id)$/', $name, $match) === 1 ? [...array_keys($this->rows), ...array_keys($this->plainRows)] : [] as $record) {
             if (strcasecmp(str_replace('_', '', $match[1]), str_replace('_', '', isset($this->plainRows[$record]) ? $this->singular($record) : self::shorten($record))) === 0) {
                 $this->rows += isset($this->plainRows[$record]) ? [] : [$record => []];
                 $this->kept[$record] = true;
@@ -377,14 +419,14 @@ final class Skeleton
             }
         }
         // A text that a row of setUp() has, such as the code of a coupon.
-        foreach (preg_match('/^(code|codigo|coupon|cupom|token|slug|sku)$/i', $name) === 1 ? array_keys($this->plainRows) : [] as $table) {
+        foreach (preg_match('/^(code|codigo|coupon|cupom|token|slug|sku|reference)$/i', $name) === 1 ? array_keys($this->plainRows) : [] as $table) {
             $column = isset($this->tables[$table][$name]) ? $name : 'code';
             if (isset($this->tables[$table][$column])) {
                 $this->plainRows[$table][$column] = "'{$name}-1'";
                 return "'{$name}-1'";
             }
         }
-        foreach (preg_match('/^(code|codigo|coupon|cupom|token|slug|sku)$/i', $name) === 1 ? array_keys($this->rows) : [] as $record) {
+        foreach (preg_match('/^(code|codigo|coupon|cupom|token|slug|sku|reference)$/i', $name) === 1 ? array_keys($this->rows) : [] as $record) {
             $column = in_array($name, $this->getColumns($record), true) ? $name : 'code';
             if (in_array($column, $this->getColumns($record), true)) {
                 $this->rows[$record][$column] = "'{$name}-1'";
@@ -397,6 +439,8 @@ final class Skeleton
             preg_match('/bool/i', $rules) === 1 || preg_match('/^(is|has|accept)[_A-Z]/', $name) === 1 => 'true',
             preg_match('/email/i', "{$name} {$rules}") === 1 => "'ana@example.com'",
             preg_match('/pass(word)?|senha/i', $name) === 1 => "'secret-1234'",
+            // As much as there is of it in setUp().
+            preg_match('/(^|_)(amount|valor|cents|centavos|credits|points|pontos)$/i', $name) === 1 => $this->amounts[$name] = (string) max(10, preg_match('/\bmin:(\d+)/', $rules, $match) === 1 ? (int) $match[1] : 0),
             preg_match('/\bint\b|integer|numeric|exists:|float|decimal|Positive|Digits|is_natural/i', $rules) === 1 || preg_match(self::NUMBER, $name) === 1 || preg_match('/(_id|Id)$/', $name) === 1 => '1',
             preg_match('/date/i', $rules) === 1 || preg_match('/(_at|_on|[dD]ate|[dD]ay)$/', $name) === 1 => "'2026-01-01'",
             default => "'{$name}'",
@@ -448,6 +492,13 @@ final class Skeleton
                     }
                 }
                 $columns = isset($this->tables[$table]) ? array_keys($this->tables[$table]) : $this->getColumns($record);
+            }
+        }
+        // How many fit is a rule about the rows that refer to it.
+        $size = array_values(preg_grep('/^(capacity|limit|max_?\w+)$/i', array_map(strval(...), $columns)) ?: [])[0] ?? null;
+        foreach ($size === null ? [] : $this->tables as $other => $about) {
+            if (isset($about[$this->singular($table) . '_id']) || isset($about[preg_replace('/^.*_/', '', $this->singular($table)) . '_id'])) {
+                return "count({$this->use('TlaPhp\\Php\\Model')}::rows('{$other}')) <= {$this->use('TlaPhp\\Php\\Model')}::rows('{$table}')[0]['{$size}']";
             }
         }
         $row = "{$this->use('TlaPhp\\Php\\Model')}::rows('{$table}')[0]";
@@ -540,7 +591,7 @@ final class Skeleton
             $this->rows[$user]['roles'] = "['" . implode("', '", $roles) . "']";
         }
         foreach ($columns as $column) {
-            if (preg_match('/^(is_?admin|admin|is_?super_?admin)$/i', $column) === 1) {
+            if (preg_match('/^(is_?)?(super_?)?(admin|staff|manager|moderator|operator|employee)$/i', $column) === 1 || (preg_match('/^(is|can)_?[a-z]/i', $column) === 1 && preg_match('/\b' . $column . '\b/', $text) === 1)) {
                 $this->rows[$user][$column] = 'true';
             } elseif ($column === 'role') {
                 $this->rows[$user][$column] = "'admin'";
@@ -688,6 +739,11 @@ final class Skeleton
             if (in_array($name, ["{$short}Id", "{$short}_id", "id{$this->use($record)}"], true) || ($name === $short && $kind !== 'array')) {
                 return ($kind === 'string' ? '(string) ' : '') . $this->refer($record);
             }
+        }
+        // $orderId may be that of a SalesOrder, when nothing else is an order.
+        $near = preg_match('/^(\w+?)(Id|_id)$/', $name, $match) !== 1 ? [] : array_filter(array_keys($this->rows), static fn (string $record) => str_ends_with(self::shorten($record), ucfirst($match[1])));
+        if (count($near) === 1) {
+            return ($kind === 'string' ? '(string) ' : '') . $this->refer(array_values($near)[0]);
         }
         if ($name === 'id' && $this->rows !== []) {
             return ($kind === 'string' ? '(string) ' : '') . $this->refer((string) array_key_first($this->rows));

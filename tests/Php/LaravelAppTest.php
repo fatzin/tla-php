@@ -166,4 +166,46 @@ final class LaravelAppTest extends TestCase
         self::assertStringStartsWith('No error found in AfterAFailure', $text);
         self::assertStringContainsString('WARNING: the migration 2099_01_01_000000_fails did not run to its end, so a table, a column or a unique key may be missing: needs the old server', $text);
     }
+
+    /** What #[Bind] gives is what the application gets too, not only a service that the scenario asks for: a fix that was never used would look right. */
+    public function testGivesWhatTheScenarioBinds(): void
+    {
+        $scenario = <<<'PHP'
+            <?php
+            use App\Actions\PlaceOrder;
+            use App\Models\{Order, Product, User};
+            use TlaPhp\Php\{App, Model, Rows};
+            use TlaPhp\Php\Attribute\{AtEnd, Bind, Process, Scenario};
+
+            final class Forgetful extends PlaceOrder
+            {
+                public function __invoke(User $user, array $items): Order { return $user->orders()->create(['total' => 7]); }
+            }
+            final class Nobody {}
+            #[Scenario, Bind(PlaceOrder::class, Forgetful::class)] final class WithAnother
+            {
+                public function setUp(): void
+                {
+                    Rows::add(User::class);
+                    Rows::add(Product::class, ['slug' => 'pen', 'stock' => 5]);
+                }
+                #[Process] public function order(App $app): void { $app->as(1)->post('/api/orders', ['items' => ['pen' => 1]]); }
+                #[AtEnd] public function isTheOther(): bool { return Model::rows('orders')[0]['total'] == 7 && Model::rows('products')[0]['stock'] == 5; }
+            }
+            PHP;
+        $text = $this->run_($scenario);
+        self::assertStringStartsWith('No error found in WithAnother', $text);
+        self::assertStringContainsString('Forgetful is used instead of App\Actions\PlaceOrder, as #[Bind] says', $text);
+        // One that nobody asked for changed nothing, and that is said.
+        $text = $this->run_(str_replace(['Bind(PlaceOrder::class, Forgetful::class)', "['total'] == 7", "['stock'] == 5"], ['Bind(\App\Models\Line::class, Nobody::class)', "['total'] != 7", "['stock'] == 4"], $scenario));
+        self::assertStringStartsWith('No error found in WithAnother', $text);
+        self::assertStringContainsString('Nobody asked the application for App\Models\Line, so Nobody of #[Bind] was not used', $text);
+    }
+
+    private function run_(string $scenario): string
+    {
+        file_put_contents($this->file, $scenario);
+        $results = iterator_to_array((new ScenarioRunner($this->file, null, ['database' => 'mysql'], 5_000, null, self::APP))->run(), false);
+        return $results[0] instanceof \Throwable ? $results[0]->getMessage() : $results[0]->toText();
+    }
 }

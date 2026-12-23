@@ -9,6 +9,7 @@ use PHPUnit\Framework\TestCase;
 use TlaPhp\Cli\Application;
 use TlaPhp\Php\Start\EffectReader;
 use TlaPhp\Php\Start\Hints;
+use TlaPhp\Php\Start\Skeleton;
 use TlaPhp\Php\Start\Sources;
 
 /** `tla doctor` and `tla new`: what they say of a project, and that the scenarios they write run. */
@@ -159,6 +160,15 @@ final class StartCommandTest extends TestCase
         yield 'a relation' => ['$c = $given->customer; if ($c->credit < 1) { return; } $c->update(["credit" => $c->credit - 1]);', ['order']];
         yield 'rows in chunks' => ['Order::where("open", 1)->chunkById(100, function ($orders) { foreach ($orders as $o) { $o->update(["total" => $o->total + 1]); } });', ['order']];
         yield 'each row' => ['Order::where("open", 1)->each(fn ($o) => $o->update(["total" => $o->total + 1]));', ['order']];
+        yield 'an UPDATE that looks again' => ['$o = Order::find(1); if ($o->total > 5) { return; } if (Order::whereKey($o->id)->where("open", 1)->update(["open" => 0]) === 0) { return; } Order::whereKey(1)->increment("total");', ['crash']];
+        yield 'an UPDATE that looks again, in a variable' => ['$o = Order::find(1); if ($o->total > 5) { return; } $done = Order::whereKey($o->id)->where("open", 1)->update(["open" => 0]); if (!$done) { return; }', []];
+        yield 'an UPDATE by its key alone' => ['$o = Order::find(1); if ($o->total > 5) { return; } if (Order::where("id", 1)->update(["open" => 0]) === 0) { return; }', ['order']];
+        yield 'a sum from before such an UPDATE' => ['$o = Order::find(1); $o->total = $o->total + 1; if (Order::where("id", 1)->where("open", 1)->update(["total" => $o->total]) === 0) { return; }', ['order']];
+        yield 'a sum with a version' => ['$o = Order::find(1); $o->total = $o->total + 1; if (Order::where("id", 1)->where("version", $o->version)->update(["total" => $o->total]) === 0) { return; }', []];
+        yield 'a lock of the cache in the transaction' => ['DB::transaction(function () { \Illuminate\Support\Facades\Cache::lock("x")->block(5, function () { $o = Order::find(1); if ($o->total > 5) { return; } $o->save(); }); });', ['early']];
+        yield 'a lock of the cache around the transaction' => ['\Illuminate\Support\Facades\Cache::lock("x")->block(5, function () { DB::transaction(function () { $o = Order::find(1); if ($o->total > 5) { return; } $o->save(); }); });', []];
+        yield 'under the lock only whether it is there' => ['$o = Order::find(1); if ($o->total > 5) { return; } DB::transaction(function () use ($o) { $l = Order::lockForUpdate()->find(2); if ($l === null) { return; } $o->update(["total" => 1]); });', ['order']];
+        yield 'two keys' => ['$o = Order::where("open", 1)->first(); $p = $given; if ($o->id === $p->id) { return; } $o->update(["total" => 1]);', []];
         yield 'in a method of its own' => ['$this->check(Order::find(1)); $this->pay();', ['order']];
     }
 
@@ -173,6 +183,90 @@ final class StartCommandTest extends TestCase
         $this->addFile('app/Checkout.php', "<?php namespace App; use Illuminate\\Support\\Facades\\{DB, Http}; class Checkout { public function run(Order \$given) { {$body} } private function check(Order \$o) { if (\$o->total > 5) { throw new \\Exception(); } } private function pay() { Order::query()->update(['total' => 0]); } }");
         $sources = new Sources($this->directory);
         self::assertSame($kinds, array_keys((new Hints($sources, new EffectReader($sources)))->look('App\Checkout', 'run')));
+    }
+
+    /** Doctrine writes at the end of wrapInTransaction(), and a repository says whose rows it reads. */
+    public function testReadsServicesOfDoctrine(): void
+    {
+        $this->addFile('composer.json', '{"autoload": {"psr-4": {"App\\\\": "src/"}}, "require": {"symfony/framework-bundle": "^8.0", "doctrine/orm": "^3.0"}}');
+        $entity = 'use Doctrine\ORM\Mapping as ORM; #[ORM\Entity] class';
+        $this->addFile('src/SalesOrder.php', "<?php namespace App; {$entity} SalesOrder { #[ORM\\Id, ORM\\GeneratedValue, ORM\\Column] public ?int \$id = null; #[ORM\\Column] public string \$status = 'placed'; #[ORM\\OneToMany(targetEntity: Line::class, mappedBy: 'order')] public \Doctrine\Common\Collections\Collection \$lines; public function ship(): void { \$this->status = 'shipped'; } public function getStatus(): string { return \$this->status; } }");
+        $this->addFile('src/Line.php', "<?php namespace App; {$entity} Line { #[ORM\\Id, ORM\\GeneratedValue, ORM\\Column] public ?int \$id = null; #[ORM\\ManyToOne] public SalesOrder \$order; }");
+        $this->addFile('src/Level.php', "<?php namespace App; {$entity} Level { #[ORM\\Id, ORM\\GeneratedValue, ORM\\Column] public ?int \$id = null; #[ORM\\Column] public int \$count = 0; public function take(): void { \$this->count--; } }");
+        $this->addFile('src/Levels.php', '<?php namespace App; class Levels extends \Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository { public function __construct(\Doctrine\Persistence\ManagerRegistry $r) { parent::__construct($r, Level::class); }
+            public function lock(int $id): Level { return $this->find($id, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE) ?? throw new \DomainException(); } }');
+        $this->addFile('src/Orders.php', '<?php namespace App; class Orders extends \Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository { public function __construct(\Doctrine\Persistence\ManagerRegistry $r) { parent::__construct($r, SalesOrder::class); } }');
+        $this->addFile('src/Shipped.php', '<?php namespace App; final class Shipped { public function __construct(public int $orderId) {} }');
+        $this->addFile('src/Ship.php', '<?php namespace App; use Doctrine\ORM\EntityManagerInterface; class Ship { public function __construct(private EntityManagerInterface $em, private Levels $levels, private Orders $orders) {}
+            public function late(SalesOrder $order): void { if ($order->getStatus() !== "placed") { throw new \DomainException(); } $this->em->wrapInTransaction(function () use ($order) { $this->levels->lock(1)->take(); $order->ship(); }); }
+            public function reads(SalesOrder $order): void { if ($order->getStatus() !== "placed") { throw new \DomainException(); } $this->em->wrapInTransaction(function () use ($order) { return $order->getStatus(); }); }
+            public function after(Shipped $message): void { $order = $this->orders->find($message->orderId); foreach ($order->lines as $line) { $this->levels->lock($line->id); } } }');
+        $reader = new EffectReader($sources = new Sources($this->directory));
+        $hints = new Hints($sources, $reader);
+        self::assertSame([['order'], []], [array_keys($hints->look('App\Ship', 'late')), array_keys($hints->look('App\Ship', 'reads'))]);
+        [, $text] = self::tla('new', 'Ship::after', '--project', $this->directory, '--stdout');
+        self::assertStringContainsString('Rows::add(Level::class', $text);
+        self::assertStringContainsString('Rows::add(Line::class', $text);
+        self::assertStringContainsString('$this->salesOrder = Rows::add(SalesOrder::class)', $text);
+        self::assertStringContainsString('$ship->after(new Shipped($this->salesOrder));', $text);
+    }
+
+    /** Requests need the container that Symfony builds: what there is of it, and how to get a better one, is said before the first request. */
+    public function testSaysWhichContainerThereIs(): void
+    {
+        $this->addFile('composer.json', '{"autoload": {"psr-4": {"App\\\\": "src/"}}, "require": {"symfony/framework-bundle": "^8.0"}}');
+        $this->addFile('src/Shop.php', '<?php namespace App; class Shop {}');
+        $say = fn (): string => preg_match('/^ +Container +(.*)$/m', self::tla('doctor', $this->directory)[1], $match) === 1 ? $match[1] : '';
+        self::assertStringContainsString('not built, so routes cannot be checked yet, only classes. Build it with: APP_ENV=prod APP_DEBUG=0 php bin/console cache:warmup', $say());
+        $this->addFile('var/cache/dev/App_KernelDevDebugContainer.php', '<?php return new \ContainerA\App_KernelDevDebugContainer(');
+        self::assertStringContainsString('that of dev, with the tools for debugging', $say());
+        $this->addFile('var/cache/prod/App_KernelProdContainer.php', '<?php return new \ContainerB\App_KernelProdContainer(');
+        self::assertSame('that of prod', $say());
+        touch("{$this->directory}/src/Shop.php", time() + 10);
+        self::assertStringContainsString('older than', $say());
+    }
+
+    /** The rows and fields with which a request does its work: a signed webhook, amounts, days to come, and who may do it. */
+    public function testWritesRequestsThatDoTheirWork(): void
+    {
+        $this->addFile('composer.json', '{"autoload": {"psr-4": {"App\\\\": "app/"}}, "require": {"laravel/framework": "^13.0"}}');
+        $this->addFile('app/Purchase.php', '<?php namespace App; class Purchase extends \Illuminate\Database\Eloquent\Model { protected $fillable = ["reference", "amount_cents", "ends_at", "used"]; }');
+        $this->addFile('app/Visit.php', '<?php namespace App; class Visit extends \Illuminate\Database\Eloquent\Model { protected $fillable = ["purchase_id"]; }');
+        $this->addFile('app/User.php', '<?php namespace App; class User extends \Illuminate\Foundation\Auth\User { protected $fillable = ["name", "is_staff"]; }');
+        $this->addFile('app/Desk.php', <<<'PHP'
+            <?php
+            namespace App;
+            use Illuminate\Http\Request;
+            class Desk
+            {
+                public function hook(Request $request)
+                {
+                    $signature = hash_hmac('sha256', $request->getContent(), config('services.pay.secret'));
+                    abort_unless(hash_equals($signature, (string) $request->header('X-Pay-Signature')), 401);
+                    $purchase = Purchase::where('reference', $request->input('data.reference'))->firstOrFail();
+                    match ($request->input('type')) { 'purchase.paid' => $purchase->update(['used' => 1]), default => null };
+                }
+                public function visit(Request $request)
+                {
+                    $data = $request->validate(['amount_cents' => ['required', 'integer', 'min:250']]);
+                    abort_if(Visit::where('purchase_id', 1)->exists(), 409);
+                    Purchase::first();
+                    Visit::create(['purchase_id' => 1]);
+                }
+            }
+            PHP);
+        $sources = new Sources($this->directory);
+        $write = static fn (string $method, bool ...$needs): string => (new Skeleton($sources, new EffectReader($sources)))->writeRoute(['method' => 'POST', 'path' => "/{$method}", 'class' => 'App\Desk', 'function' => $method, 'about' => [], 'code' => '', 'name' => ''], [], null, ...$needs)[1];
+        $hook = $write('hook', isLoggedIn: false);
+        self::assertStringContainsString("\$body = ['data' => ['reference' => 'reference-1'], 'type' => 'purchase.paid'];", $hook);
+        self::assertStringContainsString("\$app->with(['X-Pay-Signature' => hash_hmac('sha256', json_encode(\$body), config('services.pay.secret'))])->post('/hook', \$body);", $hook);
+        self::assertStringContainsString("Rows::add(Purchase::class, ['reference' => 'reference-1', 'amount_cents' => 10, 'ends_at' => '2026-02-01 00:00:00']); // also: used", $hook);
+        $visit = $write('visit', isLoggedIn: true, isAdmin: true);
+        self::assertStringContainsString("['amount_cents' => 250]);", $visit);
+        self::assertStringContainsString("Rows::add(Purchase::class, ['amount_cents' => 250", $visit);
+        self::assertStringContainsString("'is_staff' => true", $visit);
+        self::assertStringContainsString('Rows::add(Visit::class)', $visit);
+        self::assertStringNotContainsString('Rows::add(Visit::class)', $write('visit', isLoggedIn: true, isEmpty: true), 'What the request makes is not there before it');
     }
 
     /** Without a framework there are only texts of SQL: they say what is read, what is written, and which tables there are. */

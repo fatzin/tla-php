@@ -303,15 +303,35 @@ final class Sources
     public function getRelated(string $record, string $property): ?array
     {
         $type = $this->getPropertyTypes($record)[$property] ?? null;
-        if ($type !== null) {
-            return $this->isRecord($type) ? [$type, true] : null;
+        if ($type !== null && $this->isRecord($type)) {
+            return [$type, true];
         }
-        $method = $this->isModel($record) ? $this->findMethod($record, $property)[0] ?? null : null;
+        foreach ($this->isEntity($record) ? $this->find($record)['node']->getProperties() : [] as $one) {
+            foreach ($one->props[0]->name->toString() === $property && self::hasAttribute($one, '~\\\\(OneToMany|ManyToMany)$~') ? $one->attrGroups : [] as $group) {
+                foreach ($group->attrs as $attribute) {
+                    foreach ($attribute->args as $index => $arg) {
+                        // The rows of an order, which refer to it.
+                        if (($arg->name?->toString() ?? ($index === 0 ? 'targetEntity' : '')) === 'targetEntity' && $arg->value instanceof Node\Expr\ClassConstFetch && $arg->value->class instanceof Node\Name && $this->isRecord($arg->value->class->toString())) {
+                            return [$arg->value->class->toString(), false];
+                        }
+                    }
+                }
+            }
+        }
+        $method = $type === null && $this->isModel($record) ? $this->findMethod($record, $property)[0] ?? null : null;
         $call = $method === null ? null : (new NodeFinder())->findFirst($method->stmts ?? [], static fn (Node $node) => $node instanceof Node\Expr\MethodCall && $node->name instanceof Node\Identifier
             && in_array($node->name->name, ['belongsTo', 'hasOne', 'hasMany', 'belongsToMany', 'morphOne', 'morphMany', 'hasOneThrough', 'hasManyThrough'], true));
         $first = $call instanceof Node\Expr\MethodCall ? ($call->args[0] ?? null) : null;
         $class = $first instanceof Node\Arg && $first->value instanceof Node\Expr\ClassConstFetch && $first->value->class instanceof Node\Name ? $first->value->class->toString() : null;
         return $class !== null && $this->isRecord($class) ? [$class, $call->name->name === 'belongsTo'] : null;
+    }
+
+    /** The entity that a repository of Doctrine is for, which it says to its parent. */
+    public function getEntityOf(string $repository): ?string
+    {
+        $constructor = $this->findMethod($repository, '__construct')[0] ?? null;
+        $given = $constructor === null || !$this->isA($repository, '~^Doctrine\\\\.*EntityRepository$~') ? null : (new NodeFinder())->findFirst($constructor->stmts ?? [], static fn (Node $node) => $node instanceof Node\Expr\ClassConstFetch && $node->class instanceof Node\Name);
+        return $given instanceof Node\Expr\ClassConstFetch && $this->isRecord($given->class->toString()) ? $given->class->toString() : null;
     }
 
     /** @return array<string, string> the class of each property, by its declared type */

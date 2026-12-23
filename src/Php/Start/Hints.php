@@ -72,12 +72,17 @@ final class Hints
         $hints = [];
         $file = $this->sources->find($class)['file'] ?? '';
         $at = static fn (Effect $one): string => $one->file === $file ? "line {$one->line}" : basename($one->file) . ":{$one->line}";
-        [$read, $lock, $loose, $isChecked, $isInside, $call] = [null, null, null, false, false, null];
+        [$read, $lock, $loose, $isChecked, $isInside, $call, $early] = [null, null, null, false, false, null, null];
         foreach (Effect::flatten($effects) as $effect) {
             switch ($effect->kind) {
                 case 'lock':
                     $lock = $effect;
                     $read = null;
+                    $early = $isInside && $effect->text === 'outside' ? $effect : $early;
+                    break;
+                case 'claim':
+                    // The UPDATE looks again itself. That says nothing of a sum that was made before, unless it asks for the version.
+                    $isChecked = $isChecked || $loose?->kind !== 'compute' || $effect->text === 'version';
                     break;
                 case 'read':
                     $read = $effect;
@@ -85,8 +90,8 @@ final class Hints
                 case 'decide':
                 case 'compute':
                     if ($lock !== null && $read !== null) {
-                        // It looks again under the lock.
-                        $isChecked = true;
+                        // It looks again under the lock. Whether there is a row at all, or a sum, is no second look at the state or number that it decided by.
+                        $isChecked = $isChecked || $loose === null || $loose->kind === 'compute' || $loose->text === 'presence' || ($effect->kind === 'decide' && $effect->text !== 'presence');
                     } elseif ($loose === null || self::STRENGTH[$effect->text] > self::STRENGTH[$loose->text]) {
                         $loose = $effect;
                     }
@@ -96,6 +101,7 @@ final class Hints
                     break;
                 case 'commit':
                     $isInside = false;
+                    $early = null;
                     break;
                 case 'send':
                     if ($isInside) {
@@ -106,6 +112,9 @@ final class Hints
                     $call ??= $effect;
                     break;
                 case 'write':
+                    if ($early !== null) {
+                        $hints['early'] ??= [5, "takes a lock ({$at($early)}) inside the transaction, so it is free again before the commit: the next one does not see what this one wrote ({$effect->text}, {$at($effect)})", null, $early->line];
+                    }
                     if ($loose !== null && !$isChecked) {
                         $what = $loose->kind === 'compute' ? 'computes a value from what it read' : 'decides by what it read';
                         $strength = self::STRENGTH[$loose->text];

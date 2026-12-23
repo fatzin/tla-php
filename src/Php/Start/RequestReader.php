@@ -46,6 +46,11 @@ final class RequestReader
                 }
             }
         }
+        foreach ($this->methods === [] ? [] : $this->methods[0]->params as $param) {
+            $type = Sources::nameOf($param->type);
+            $authorize = $type !== null && $this->sources->isA($type, '~\\\\FormRequest$~') ? $this->sources->findMethod($type, 'authorize')[0] ?? null : null;
+            $text .= $authorize === null ? '' : (new Standard())->prettyPrint([$authorize]) . "\n";
+        }
         $this->text = $text;
     }
 
@@ -109,7 +114,46 @@ final class RequestReader
                 }
             }
         }
-        return array_filter($fields, static fn (string $name) => preg_match('/^\w+$/', $name) === 1, ARRAY_FILTER_USE_KEY);
+        return array_filter($fields, static fn (string $name) => preg_match('/^\w+(\.[a-z_]\w*)*$/i', $name) === 1, ARRAY_FILTER_USE_KEY);
+    }
+
+    /** A text that the code compares a field with, such as that of the first arm of a `match`: with any other it does nothing. */
+    public function getExpected(string $field): ?string
+    {
+        $isField = static function (?Node $node) use ($field): bool {
+            while ($node instanceof Expr\Cast || $node instanceof Expr\BinaryOp\Coalesce) {
+                $node = $node instanceof Expr\Cast ? $node->expr : $node->left;
+            }
+            $key = $node instanceof Expr\ArrayDimFetch ? $node->dim : ($node instanceof Expr\MethodCall && $node->name instanceof Node\Identifier && preg_match(self::READS, $node->name->toString()) === 1 ? $node->args[0]->value ?? null : null);
+            return $key instanceof Node\Scalar\String_ && $key->value === $field;
+        };
+        foreach ($this->methods as $method) {
+            foreach ((new NodeFinder())->find($method->stmts ?? [], static fn (Node $node) => $node instanceof Expr\Match_ || $node instanceof Stmt\Switch_ || $node instanceof Expr\BinaryOp) as $node) {
+                $texts = match (true) {
+                    $node instanceof Expr\Match_ => $isField($node->cond) ? array_merge(...array_map(static fn (Node\MatchArm $arm) => $arm->conds ?? [], $node->arms)) : [],
+                    $node instanceof Stmt\Switch_ => $isField($node->cond) ? array_column($node->cases, 'cond') : [],
+                    preg_match('/^[!=]==?$/', $node->getOperatorSigil()) !== 1 => [],
+                    default => [$isField($node->left) ? $node->right : null, $isField($node->right) ? $node->left : null],
+                };
+                foreach ($texts as $text) {
+                    if ($text instanceof Node\Scalar\String_ && $text->value !== '') {
+                        return $text->value;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /** @return array{string, string|null}|null the header that holds a signature of the body, and the code that makes it, when a scenario can run that */
+    public function getSignature(): ?array
+    {
+        if (preg_match('/hash_hmac|hash_equals|openssl_verify|constructEvent/i', $this->text) !== 1
+            || preg_match('/(?:header|headers->get|getHeaderLine|getHeader)\(\s*[\'"]([\w-]*(?:signature|hmac|digest)[\w-]*)[\'"]/i', $this->text, $header) !== 1) {
+            return null;
+        }
+        $isKnown = preg_match('/hash_hmac\((\'\w+\'), [^,]*(?:getContent|getBody)\([^,]*, (config\(\'[\w.-]+\'\)|\$_ENV\[\'\w+\'\])\)/', $this->text, $match) === 1;
+        return [$header[1], $isKnown ? "hash_hmac({$match[1]}, json_encode(\$body), {$match[2]})" : null];
     }
 
     /** Whether the code takes the body as a whole, and gives it to a record. */

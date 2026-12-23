@@ -118,6 +118,13 @@ final class DiskTest extends TestCase
         $this->assertNothingChanged();
     }
 
+    /** The page with an error of Symfony shows the lines of the code. */
+    public function testColoursAFile(): void
+    {
+        $code = '<?php echo 1; // one';
+        self::assertSame(highlight_string($code, true) . '|1', $this->run_('file_put_contents("one.php", "<?php echo 1; // one"); echo highlight_file("one.php", true), "|", highlight_file("one.php", true) === show_source("one.php", true); if (@highlight_file("none.php", true) !== false) { echo "found"; }'));
+    }
+
     /** @return iterable<string, array{string}> */
     public static function provideWrites(): iterable
     {

@@ -187,6 +187,8 @@ delivered twice, and with another event of the same order for two that arrive in
 
 or, to try answers and record what was sent, a class of your own that implements `HttpClientInterface`.
 
+These are for a scenario of services. For requests, `$app->http(...)` in `boot()` says what another server answers.
+
 ## What is refused
 
 Service factories and `calls:` in `services.yaml`, expressions (`@=`), the serializer, forms, Twig templates that decide something, SDKs such as those of AWS or Firebase:

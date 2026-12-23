@@ -2859,13 +2859,18 @@ final class Runtime
     private static function startApplication(object $scenario, bool $isFirst, Container $container): void
     {
         $container->instance(Container::class, $container);
+        $given = [];
         foreach (\TlaPhp\attributes($scenario::class) as [$name, $arguments]) {
             if ($name === 'TlaPhp\\Php\\Attribute\\Bind') {
-                $container->bind($arguments[0] ?? $arguments['wanted'], $arguments[1] ?? $arguments['given'], true);
+                $given[$arguments[0] ?? $arguments['wanted']] = $arguments[1] ?? $arguments['given'];
             }
+        }
+        foreach ($given as $wanted => $one) {
+            $container->bind($wanted, $one, true);
         }
         $isWhole = \TlaPhp\is_whole();
         if ($isWhole) {
+            App::given_($given);
             App::begin_($isFirst);
         } elseif (\TlaPhp\is_used('symfony.php')) {
             \Symfony\Component\DependencyInjection\ModelledServices::start($container);

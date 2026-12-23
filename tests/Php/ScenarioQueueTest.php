@@ -87,6 +87,7 @@ final class ScenarioQueueTest extends TestCase
         $report = $this->runCode(self::yii('sleep(40);', "['class' => 'yii\\queue\\db\\Queue', 'attempts' => 3, 'ttr' => 10]", workers: 1));
         self::assertSame('ok', $report->status, $report->toText());
         self::assertStringContainsString('The job Slow can run for longer than its ttr of 10 s, and the queue then gives it to another worker too. This scenario has only one', $report->toText());
+        self::assertStringContainsString('One worker takes the jobs (#[Scenario(workers: 2)] has two).', $report->toText());
     }
 
     public function testSaysThatTheTimeoutOfAWorkerIsNotModelled(): void

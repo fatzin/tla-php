@@ -58,7 +58,9 @@ final class PostOrdersPayScenario
 ```
 
 `as()`: the id in Laravel, the user identifier in Symfony, `['user_id' => 1]` (the session) without a framework. Also `get put patch delete`, `submit($uri, $fields)` for a form, `with($headers)`,
-`command('orders:expire', ['--force' => true])`, `service(Checkout::class)`. "WARNING: ... answered 409 every time" means that nothing was checked. Everything else in this page, such as
+`command('orders:expire', ['--force' => true])`, `service(Checkout::class)`. A webhook: `$body = [...]`, `$app->with(['X-Signature' => hash_hmac('sha256', json_encode($body), config('...'))])->post($uri, $body)`.
+`#[Bind]` with a class reaches the services of Laravel and Symfony here, and the notes say `X is used instead of Y`; elsewhere it is refused. The clock starts at 2026-01-01. Symfony needs its container:
+`APP_ENV=prod APP_DEBUG=0 php bin/console cache:warmup`. "WARNING: ... answered 409 every time" means that nothing was checked. Everything else in this page, such as
 `#[AtEnd]`, `Model::rows()` and `--crashes`, works here too.
 
 ## A complete example: Laravel
@@ -319,7 +321,7 @@ A step is one SQL statement, commit, cache or Redis operation, lock, push to a q
 
 1. State the rule in a sentence. 2. `tla new`, and run it: does it reach the last write? 3. Put the values at the limit (one in stock), both processes at the same row.
 4. Write the property about what was sold, charged or sent, not only about the counter. 5. For a bug: follow the steps, fix the code and not the scenario, run it again.
-6. Without a bug: remove the lock for a moment and see the scenario fail. 7. `--crashes 1` with two commits or another system, `--redeliveries 1` with jobs and webhooks.
+6. Without a bug: remove the lock for a moment and see the scenario fail. 7. `--crashes 1` with two commits or another system, `--redeliveries 1` and `#[Scenario(workers: 2)]` with jobs and webhooks.
 
 Before you call a counterexample a bug, try to prove it wrong. The rule must be one that somebody promised (docs, comments, tests), not one you expect. Look for the
 reason of the code: what looks careless may keep one user from the data of another. Check that a real caller can make these calls, that your fakes do what the real

@@ -48,7 +48,7 @@ final class PostSlotsTakeScenario
     public function setUp(): void
     {
         $this->slot = Rows::add(Slot::class, ['capacity' => 1]); // also: taken
-        Rows::add(User::class, ['email' => 'ana@example.com']); // also: points, password
+        Rows::add(User::class, ['email' => 'ana@example.com', 'points' => 10]); // also: password
     }
 
     /** Two of these run at the same time. */
@@ -67,10 +67,10 @@ request once, and says what came back. **Read that line.** The scenario is only 
 | --- | --- |
 | 2xx, and it changed tables | Go on |
 | 2xx, and it changed no table | The rows or fields are not those of a request that does something |
-| 401, 403, or a redirect to the login | `$app->as(...)`, or a user with the right role |
+| 401, 403, or a redirect to the login | `$app->as(...)`, or a user with the right role. For a webhook: its signature |
 | 404 | A row is missing |
 | 400, 422 | Correct the fields |
-| 409 | The rows do not let it: nothing in stock, for example |
+| 409 | The rows do not let it: nothing in stock, for example, or a date that is over. It is 2026-01-01 when a scenario starts |
 | 500 | The reason is there. Often a row or a relation is missing |
 
 ## 3. Run it
@@ -106,7 +106,14 @@ Try the other half of the story as well: a second `#[Process]` method with the r
 
 An `Answer` has `status`, `body`, `json()` and `header('location')`. A process may send several requests, and each is a new process for PHP. `as()` gives a copy: it is another browser, with its own cookies.
 
-A webhook is a request with the header that its sender signs. Two of the same webhook, or a webhook and the page that the customer comes back to, are scenarios worth having.
+A webhook is a request with the header that its sender signs:
+
+```php
+$body = ['type' => 'payment.succeeded', 'data' => ['reference' => 'ref-1']];
+$app->with(['X-Signature' => hash_hmac('sha256', json_encode($body), config('services.pay.secret'))])->post('/webhooks/pay', $body);
+```
+
+Two of the same webhook, or a webhook and the page that the customer comes back to, are scenarios worth having.
 
 ## Where the tables come from
 
@@ -132,7 +139,8 @@ A webhook is a request with the header that its sender signs. Two of the same we
 
 - **It has more steps** than a call to one service: sessions, users and caches are read too. Two requests are usually done in seconds. When it takes too long, call [the service](scenarios.md) that has the race.
 - **The first run of a large application is slow**, up to a few minutes, because its container, routes and mapping are read. That is kept in `~/.cache/tla-php`, and the runs after it start in seconds. In Symfony,
-  warm the cache first: `APP_ENV=prod php bin/console cache:warmup`.
+  warm the cache first: `APP_ENV=prod APP_DEBUG=0 php bin/console cache:warmup`. `tla doctor` says which container there is. That of `dev` works too, with more steps.
+- **`#[Bind]`** reaches the services of Laravel and Symfony, and is refused elsewhere: [what it can do for requests](scenarios.md#for-requests).
 - **Laravel, Symfony with API Platform, CodeIgniter, CakePHP, Laminas, Mezzio, Slim, Yii 2, Yii 3 and plain PHP** were compared with the real application on PHP and MySQL: [how far to trust it](accuracy.md).
 - **Rate limiters** let requests through as they do in production. How often somebody came is not compared between orders.
 - **Files** that the application writes are seen by all processes, and so is a cache that is a `.php` file for `include`. What only the framework writes for itself belongs to each process: logs,

@@ -79,7 +79,7 @@ final class RoutesTest extends TestCase
         $file = $this->reserve();
         $said = $this->tla(['new', 'PUT /api/products/{product}', '--project', $this->need('laravel-shop'), '--output', $file], 0);
         self::assertMatchesRegularExpression('/^Sent once, with somebody logged in, it answers 200\b/m', $said);
-        self::assertStringContainsString("Rows::add(User::class, ['is_admin' => true])", (string) file_get_contents($file));
+        self::assertStringContainsString("Rows::add(User::class, ['is_admin' => true, 'points' => 10]); // also: name, email, password, is_blocked", (string) file_get_contents($file));
     }
 
     /** Two requests that are both refused never get in each other's way, which says nothing about the application. */

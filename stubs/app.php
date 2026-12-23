@@ -128,7 +128,24 @@ final class App
             self::$framework_ = null;
         }
         self::$isUsed_ = true;
-        return self::$framework_ ??= App\Frameworks::find();
+        self::$framework_ ??= App\Frameworks::find();
+        // To send a request that goes on without it would look as if all was well.
+        if (self::$given_ !== [] && ($why = self::$framework_->refuses()) !== null) {
+            \TlaPhp\unsupported($why);
+        }
+        return self::$framework_;
+    }
+
+    /** @var array<string, mixed> what #[Bind] of the scenario gives, by what it stands for */
+    private static array $given_ = [];
+    /** Takes what the scenario gives, for the container of the application, and says what there is. */
+    public static function given_(?array $given = null): array
+    {
+        if ($given !== null) {
+            // A class that is not installed is the given one already, wherever it is named.
+            self::$given_ = array_filter($given, fn (mixed $one, string $wanted) => !is_string($one) || !class_exists($wanted) || (new \ReflectionClass($wanted))->getName() !== ltrim($one, '\\'), ARRAY_FILTER_USE_BOTH);
+        }
+        return self::$given_;
     }
 }
 
@@ -167,6 +184,8 @@ interface Framework
     public function send(string $method, string $uri, array|string|null $body, array $headers, string|int|array|object|null $user, Cookies $cookies): \TlaPhp\Php\Answer;
     /** What the application does after its answer was sent. */
     public function finish(): void;
+    /** Why something that the scenario gives with #[Bind] does not reach the requests, or null when all of it does. */
+    public function refuses(): ?string;
     public function service(string $id): object;
     public function command(string $name, array $arguments): \TlaPhp\Php\Output;
     /** Tells the model the tables that the application has. */
@@ -215,6 +234,12 @@ final class Plain implements Framework
             }
         }
         $this->public = is_dir("{$this->root}/public") ? "{$this->root}/public" : $this->root;
+    }
+
+    public function refuses(): ?string
+    {
+        $given = array_key_first(\TlaPhp\Php\App::given_());
+        return $given === null ? null : "#[Bind] gives a class instead of {$given}, and the application builds its services itself when it answers a request: call the service in the #[Process] method instead, or say with \$app->http() what another server answers";
     }
 
     public function routes(): array
@@ -785,6 +810,7 @@ final class Symfony implements Framework
         $this->container = new $class(['container.build_hash' => 'tla', 'container.build_id' => 'tla', 'container.build_time' => 0, 'container.runtime_mode' => 'web=1'], $directory);
         $this->kernel = new $kernel($environment, $isDebug);
         $container = $this->container;
+        $this->useGiven($directory);
         $container->set('kernel', $this->kernel);
         \Closure::bind(function () use ($container): void {
             $this->initializeBundles();
@@ -811,6 +837,25 @@ final class Symfony implements Framework
                 // Before DBAL 4 it had another name.
                 property_exists($this, 'driver') ? $this->driver = $driver : $this->_driver = $driver;
             }, $connection, \Doctrine\DBAL\Connection::class)();
+        }
+    }
+
+    private ?string $refused = null;
+    public function refuses(): ?string { return $this->refused; }
+
+    /** What the scenario gives with #[Bind]: the container is compiled, so a class stands for another one where the container makes that. */
+    private function useGiven(string $directory): void
+    {
+        foreach (\TlaPhp\Php\App::given_() as $wanted => $given) {
+            if (preg_match('/^%env\((.+)\)%$/', $wanted, $match) === 1) {
+                \Closure::bind(function () use ($match, $given): void { $this->envCache[$match[1]] = $given; }, $this->container, \Symfony\Component\DependencyInjection\Container::class)();
+                continue;
+            }
+            $this->refused ??= match (true) {
+                !class_exists($wanted) && !interface_exists($wanted) => "#[Bind('{$wanted}', ...)] cannot reach a request: the container of the application is built already, and has the value in it. Bind the class that uses it",
+                !is_string($given) || !class_exists($given) => "#[Bind({$wanted}::class, ...)] needs the name of a class to reach a request, since the container of the application makes the object",
+                default => \TlaPhp\stand_in($directory, $wanted, $given),
+            };
         }
     }
 
@@ -984,7 +1029,7 @@ final class Symfony implements Framework
     /** The user is known before the request comes to the firewall, as after a login or with a valid token. */
     private function logIn(object $request, string|object $user, Cookies $cookies): void
     {
-        $config = $this->hidden('security.firewall.map')?->getFirewallConfig($request);
+        $config = $this->findFirewalls()?->getFirewallConfig($request);
         if ($config === null || !$config->isSecurityEnabled()) {
             \TlaPhp\invalid("No firewall of config/packages/security.yaml looks at {$request->getPathInfo()}, so nobody can be logged in there");
         }
@@ -1009,6 +1054,14 @@ final class Symfony implements Framework
             return;
         }
         ($this->hidden('security.untracked_token_storage') ?? $this->hidden('security.token_storage'))->setToken($token);
+    }
+
+    /** The map of the firewalls. When only the listener of the firewall uses it, it is in there, and no service of its own. */
+    private function findFirewalls(): ?object
+    {
+        $map = $this->hidden('security.firewall.map');
+        $listener = $map === null ? $this->hidden('debug.security.firewall') ?? $this->hidden('security.firewall') : null;
+        return $listener === null ? $map : \Closure::bind(fn () => $this->map, $listener, \Symfony\Component\Security\Http\Firewall::class)();
     }
 
     public function declareTables(): void
@@ -1092,10 +1145,16 @@ final class Laravel implements Framework
         $this->isConsole = $isConsole;
         $app = $this->app = require \TlaPhp\root() . '/bootstrap/app.php';
         \Closure::bind(function () use ($isConsole): void { $this->isRunningInConsole = $isConsole; }, $app, \Illuminate\Foundation\Application::class)();
+        $this->givers = [];
         $app->afterBootstrapping(\Illuminate\Foundation\Bootstrap\LoadConfiguration::class, self::useModel(...));
+        // Providers read the configuration, and bind their own over what is there.
+        $app->afterBootstrapping(\Illuminate\Foundation\Bootstrap\LoadConfiguration::class, $this->useGiven(...));
+        $app->afterBootstrapping(\Illuminate\Foundation\Bootstrap\RegisterProviders::class, $this->useGiven(...));
         $this->kernel = $app->make($isConsole ? \Illuminate\Contracts\Console\Kernel::class : \Illuminate\Contracts\Http\Kernel::class);
         $app->instance('request', \Illuminate\Http\Request::create($app->bound('config') ? $app['config']->get('app.url', 'http://localhost') : 'http://localhost'));
         $this->kernel->bootstrap();
+        // A provider may have bound its own in boot().
+        $this->useGiven($app);
         if (interface_exists(\Illuminate\Contracts\Events\Dispatcher::class)) {
             $app['events']->listen(\Illuminate\Mail\Events\MessageSent::class, self::noteMail(...));
         }
@@ -1112,6 +1171,49 @@ final class Laravel implements Framework
                     \TlaPhp\note('The database of the application is SQLite, which lets one process write at a time and is not modelled: it runs on ' . ($isPostgres ? 'PostgreSQL' : 'MySQL') . ' here, as #[Scenario(database: ...)] says');
                 }
                 $app['config']->set("database.connections.{$name}", ['driver' => $isPostgres ? 'pgsql' : 'mysql', 'host' => 'db', 'database' => 'app', 'username' => 'app', 'password' => '', 'prefix' => $connection['prefix'] ?? ''] + ($isPostgres ? ['charset' => 'utf8', 'search_path' => 'public'] : ['charset' => 'utf8mb4', 'collation' => 'utf8mb4_unicode_ci']));
+            }
+        }
+    }
+
+    public function refuses(): ?string
+    {
+        foreach (array_keys(\TlaPhp\Php\App::given_()) as $wanted) {
+            if ($wanted[0] === '$' || $wanted[0] === '%') {
+                return "#[Bind('{$wanted}', ...)] cannot reach a request: the container of the application builds its services itself. Bind the class that has this parameter" . ($wanted[0] === '$' ? ", or a value of the configuration with #[Bind('config.services.pay.key', ...)]" : '');
+            }
+        }
+        return null;
+    }
+
+    /** @var array<string, \Closure> what makes the services that the scenario gives */
+    private array $givers = [];
+
+    /** Puts what the scenario gives with #[Bind] into the container of the application, over what its providers say. */
+    private function useGiven(object $app): void
+    {
+        foreach (\TlaPhp\Php\App::given_() as $wanted => $given) {
+            if ($wanted[0] === '$' || $wanted[0] === '%') {
+                continue;
+            }
+            if (str_starts_with($wanted, 'config.')) {
+                $app['config']->set(substr($wanted, 7), $given);
+                continue;
+            }
+            $wanted = ltrim($wanted, '\\');
+            $isClass = is_string($given) && (class_exists($given) || interface_exists($given));
+            if ($isClass && ltrim($given, '\\') === $wanted) {
+                continue;
+            }
+            if (!isset($this->givers[$wanted]) || ($app->getBindings()[$wanted]['concrete'] ?? null) !== $this->givers[$wanted]) {
+                $this->givers[$wanted] = $given instanceof \Closure ? $given : ($isClass ? function ($app, $parameters) use ($wanted, $given) {
+                    \TlaPhp\note(ltrim($given, '\\') . " is used instead of {$wanted}, as #[Bind] says");
+                    return $app->make($given, $parameters);
+                } : fn () => $given);
+                \Closure::bind(function () use ($wanted): void { unset($this->deferredServices[$wanted]); }, $app, \Illuminate\Foundation\Application::class)();
+                $app->bind($wanted, $this->givers[$wanted], true);
+            }
+            foreach (array_keys($app->contextual) as $who) {
+                unset($app->contextual[$who][$wanted]);
             }
         }
     }

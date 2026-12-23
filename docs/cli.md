@@ -24,13 +24,17 @@ The methods come from reading the code. For each one it says why:
 
 | It says | It saw |
 | --- | --- |
-| decides by what it read and then writes without a lock | An `if` on a row, and a write after it |
+| decides by what it read and then writes without a lock | An `if` on a row, and a write after it. An `UPDATE` with a condition, whose number of rows is looked at, is as good as a lock |
+| decides by what it read before it takes the lock | An `if` on a row that was read earlier, and nothing under the lock asks the same again |
+| takes a lock inside the transaction | `Cache::lock()` or `createLock()` in a transaction: it is free again before the commit |
 | locks, and still uses the object that it was given | A model that the caller read before the lock, and that is not read again |
 | writes what it computed from what it read | `$x->total += ...` and a save |
 | dispatch() is inside a transaction | A job that a worker may take before the commit |
 | calls another system before the write | An HTTP client or an SDK, and then a write that a crash may prevent |
 | writes N times outside of one transaction | Two commits, with a crash in between |
 | is a job that writes: a queue may deliver it twice | A handler or a job |
+
+For Symfony, the line `Container` says whether requests can be checked, which need the container that Symfony builds, and how to build it.
 
 Exit codes: 0, also when there are hints, 255 when no scenario can run in the project, 1 for a wrong command line.
 

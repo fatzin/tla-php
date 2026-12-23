@@ -1834,6 +1834,37 @@ final class Interpreter
         }
     }
 
+    /** @var array<string, array{string, string}> what the scenario gives instead of a class that the container of the application makes: the directory of the container, and the class, by name */
+    public array $givenClasses = [];
+
+    /** Makes what the scenario gives instead of a service: its constructor gets what the container has for a parameter of the same name. */
+    private function makeStandIn(Expr\New_ $e, ClassDef $class, Scope $s): Obj
+    {
+        $args = $this->args($e->args, $class->getMethod('__construct'), $s);
+        $given = $this->program->find($this->givenClasses[$class->name][1]) ?? throw $this->unsupported("The class {$this->givenClasses[$class->name][1]} was not found");
+        $s->line = $e->getStartLine();
+        $this->notes["{$given->name} is used instead of {$class->name}, as #[Bind] says"] = true;
+        $constructor = $given->getMethod('__construct');
+        if ($constructor === null || $constructor->class === $class->getMethod('__construct')?->class) {
+            return $this->instantiate($given, $constructor === null ? [] : $args, $s);
+        }
+        $named = [];
+        foreach ($class->getMethod('__construct')?->params ?? [] as $index => $param) {
+            if (array_key_exists($index, $args)) {
+                $named[$param->var->name] = $args[$index];
+            }
+        }
+        $wanted = [];
+        foreach ($constructor->params as $param) {
+            if (array_key_exists($param->var->name, $named)) {
+                $wanted[$param->var->name] = $named[$param->var->name];
+            } elseif ($param->default === null && !$param->variadic) {
+                throw $this->unsupported("#[Bind] gives {$given->shortName} instead of {$class->name}, and nothing says what \${$param->var->name} of its constructor is: the container has only what {$class->shortName} asks for. Leave the constructor out, or let it ask for the same");
+            }
+        }
+        return $this->instantiate($given, $wanted, $s);
+    }
+
     /** @param array<int|string, mixed> $args */
     public function instantiate(ClassDef $class, array|\Closure $args, ?Scope $s = null): Obj
     {
@@ -5990,6 +6021,9 @@ final class Interpreter
                     $class ??= $this->linker?->declare($name, $e->class, $s->function->file) ?? $this->program->addAnonymous($e->class, $s->function->file);
                 } else {
                     $class = $this->resolve($e->class, $s);
+                }
+                if (isset($this->givenClasses[$class->name]) && str_starts_with($s->function->file, $this->givenClasses[$class->name][0])) {
+                    return $this->makeStandIn($e, $class, $s);
                 }
                 $constructor = $class->getMethod('__construct');
                 if ($this->isCommandLine && $e->args !== [] && !$class->isAbstract()) {

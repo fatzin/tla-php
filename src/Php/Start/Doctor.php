@@ -7,6 +7,7 @@ namespace TlaPhp\Php\Start;
 use TlaPhp\Cli\CommandName;
 use TlaPhp\Error\TlaError;
 use TlaPhp\Php\Run\Program;
+use TlaPhp\Php\Run\SymfonyContainer;
 use TlaPhp\Php\Run\World\Dialect;
 use TlaPhp\Php\ScenarioRunner;
 
@@ -55,6 +56,7 @@ final class Doctor
             'classes' => count($this->sources->classes),
             'directories' => $this->sources->directories,
             'broken' => $this->sources->broken,
+            'container' => ($framework[0] ?? null) === 'Symfony' ? SymfonyContainer::describe($this->root) : null,
             'status' => $status,
             'tables' => $tables,
             'problem' => $problem,
@@ -171,6 +173,9 @@ final class Doctor
             $tables === 0 => 'none found in migrations or entities: a scenario declares them with Model::table()',
             default => "{$tables}: " . implode(', ', array_slice($found['tables'], 0, 6)) . ($tables > 6 ? ', ...' : ''),
         });
+        if ($found['container'] !== null) {
+            $lines[] = $row('Container', $found['container']);
+        }
         $lines[] = $row('Scenarios', $found['scenarios'] === [] ? 'none yet' : count($found['scenarios']) . ': ' . implode(', ', array_slice($found['scenarios'], 0, 4)) . (count($found['scenarios']) > 4 ? ', ...' : ''));
         if ($found['problem'] !== null) {
             array_push($lines, '', 'No scenario can run in this project yet:', "  {$found['problem']}");

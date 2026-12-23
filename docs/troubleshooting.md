@@ -7,6 +7,8 @@
 | Message | What to do |
 | --- | --- |
 | `X is an interface: say what to use for it with #[Bind(X::class, ...)]` | Write a fake in the file of the scenario, and bind it. In Symfony, an interface with one class in `src/` is found without it |
+| `#[Bind(X::class, ...)] does not reach a request`, `cannot reach a request` | [What `#[Bind]` can do for requests](scenarios.md#for-requests): bind the class of the application that uses it, or call the service instead of the route |
+| `The container of the application is not there` | Symfony builds it: `APP_ENV=prod APP_DEBUG=0 php bin/console cache:warmup` |
 | `X cannot be built here. ...` | The constructor needs something that is not modelled, often an SDK. Bind a fake that extends X and has an empty constructor |
 | `Nothing says what $name of X is` | A parameter without a class: `#[Bind('$name', 'value')]` |
 | `Nothing says what NAME is: put it in .env, or add ...` | `#[Bind('%env(NAME)%', 'value')]`. TLA-PHP reads `.env`, and not `.env.local` |

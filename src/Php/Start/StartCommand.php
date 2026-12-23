@@ -239,21 +239,29 @@ final class StartCommand
         }
         [$route] = $reader->weigh([$found[0]], $sources, $effects);
         // What it answers says what is missing: somebody who is logged in, or what another server answers.
-        $needs = ['isLoggedIn' => false, 'hasServers' => false, 'isAdmin' => false];
+        $needs = ['isLoggedIn' => false, 'hasServers' => false, 'isAdmin' => false, 'isEmpty' => false];
+        $signature = $route['class'] === null ? null : (new RequestReader($sources, $effects, $route['class'], $route['function']))->getSignature();
         $write = static fn (array $needs): array => (new Skeleton($sources, $effects))->writeRoute($route, $tables, $schema, ...$needs);
         [$name, $text, $probe] = $write($needs);
         for ($tries = 0; ; $tries++) {
             $answer = self::ask($root, $probe);
             $more = match (true) {
-                $tries === 3 => null,
-                is_array($answer) && !$needs['isLoggedIn'] && self::wantsLogin($answer) => 'isLoggedIn',
+                $tries === 4 => null,
+                is_array($answer) && !$needs['isLoggedIn'] && self::wantsLogin($answer) && $signature === null => 'isLoggedIn',
                 is_array($answer) && !$needs['isAdmin'] && $answer[0] === 403 => 'isAdmin',
+                is_array($answer) && !$needs['isEmpty'] && in_array($answer[0], [409, 422], true) => 'isEmpty',
                 is_string($answer) && !$needs['hasServers'] && str_contains($answer, ' to another server. Say what it answers') => 'hasServers',
                 default => null,
             };
             $other = $more === null ? null : $write([$more => true] + $needs);
             if ($more === null || $other[1] === $text) {
                 break;
+            }
+            if ($more === 'isEmpty') {
+                $empty = self::ask($root, $other[2]);
+                if (!is_array($empty) || $empty[0] >= 400) {
+                    break;
+                }
             }
             $needs[$more] = true;
             [$name, $text, $probe] = $other;
@@ -280,14 +288,16 @@ final class StartCommand
             if ($hasServers) {
                 $lines[] = 'It asks another server: boot() of the scenario has what that one answers, which is made up. Correct it.';
             }
-            $lines[] = $changed === [] ? 'It changed no table.' : 'It changed ' . implode(', ', $changed) . '.';
+            $sends = $route['class'] !== null && in_array('send', array_column(Effect::flatten($effects->read($route['class'], $route['function'])), 'kind'), true);
+            $lines[] = $changed === [] ? ($sends && $status < 300 ? 'It changed no table itself. It sends a job, which a worker does in the scenario too.' : 'It changed no table.') : 'It changed ' . implode(', ', $changed) . '.';
             array_push($lines, '', ...match (true) {
+                ($status === 401 || $status === 403) && $signature !== null => ["  1. It wants the header {$signature[0]}, with a signature of the body. Make that as the application does, from the text of the body:", "     \$body = [...]; \$app->with(['{$signature[0]}' => hash_hmac(..., json_encode(\$body), ...)])->post(..., \$body);"],
                 $status === 401 || $status === 403 || self::wantsLogin($answer) => ["  1. It wants somebody who is logged in, or who may do it: \$app->as(...) in the scenario, or a login request first."],
                 $status === 404 => ['  1. Something that the request names is not there: give it a row in setUp(), or another number in the path.'],
                 $status === 400 || $status === 422 => ['  1. The body or the rows in setUp() are not right yet: change them until the request does what it is for.'],
                 $status >= 500 => ['  1. That is an error of the application, or of the rows in setUp(): see it with the run below.'],
                 $status >= 409 => ['  1. The rows in setUp() do not let it do its work: change them until it does.'],
-                $changed === [] => ['  1. Two of a request that changes nothing cannot get in each other\'s way: change the rows in setUp() and the fields until it does what it is for.'],
+                $changed === [] && !$sends => ['  1. Two of a request that changes nothing cannot get in each other\'s way: change the rows in setUp() and the fields until it does what it is for.'],
                 default => ['  1. If that is not what the request is for, change the rows in setUp() and the fields until it is.'],
             }, ...["  2. Run it: {$tla} php {$shown}{$project}", '     Two requests run in every order, and what they leave must be what one after the other would.', '  3. Say more in a rule of your own: the comment at the end of the file has one.']);
         }

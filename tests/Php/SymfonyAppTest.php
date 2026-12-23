@@ -156,4 +156,89 @@ final class SymfonyAppTest extends TestCase
         self::assertStringStartsWith('Not true when everything has finished: OneSeat::onlyOneGotIt()', $text);
         self::assertStringContainsString('Database: PostgreSQL', $text);
     }
+
+    /** The container is compiled, and makes its services itself: what #[Bind] gives stands in where it does, or the scenario is refused. */
+    public function testGivesWhatTheScenarioBinds(): void
+    {
+        $scenario = <<<'PHP'
+            <?php
+            use App\Entity\{Slot, User};
+            use App\State\BookingProcessor;
+            use ApiPlatform\Metadata\Operation;
+            use ApiPlatform\State\ProcessorInterface;
+            use Doctrine\ORM\EntityManagerInterface;
+            use TlaPhp\Php\{App, Model, Rows};
+            use TlaPhp\Php\Attribute\{AtEnd, Bind, Process, Scenario};
+
+            final class Generous implements ProcessorInterface
+            {
+                public function __construct(private ProcessorInterface $persist, private EntityManagerInterface $em) {}
+                public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): mixed
+                {
+                    $this->em->find(Slot::class, 1)->taken += 5;
+                    $data->owner = $this->em->find(User::class, 1);
+                    return $this->persist->process($data, $operation, $uriVariables, $context);
+                }
+            }
+            #[Scenario, Bind(BookingProcessor::class, Generous::class)] final class WithAnother
+            {
+                public function setUp(): void
+                {
+                    Rows::add(User::class, ['email' => 'ana']);
+                    Rows::add(Slot::class, ['capacity' => 9, 'taken' => 0]);
+                }
+                #[Process] public function book(App $app): void
+                {
+                    $app->as('ana')->request('POST', '/bookings', '{"slotId":1}', ['Content-Type' => 'application/json', 'Accept' => 'application/json']);
+                }
+                #[AtEnd] public function isTheOther(): bool { return Model::rows('Slot')[0]['taken'] === 5; }
+            }
+            PHP;
+        $text = $this->run_($scenario);
+        self::assertStringStartsWith('No error found in WithAnother', $text);
+        self::assertStringContainsString('Generous is used instead of App\State\BookingProcessor, as #[Bind] says', $text);
+        foreach ([
+            'private EntityManagerInterface $em' => 'private EntityManagerInterface $manager',
+            'Bind(BookingProcessor::class, Generous::class)' => 'Bind(\App\Entity\Slot::class, Generous::class)',
+        ] as $from => $to) {
+            $text = $this->run_(str_replace([$from, $from === 'private EntityManagerInterface $em' ? '$this->em->' : $from], [$to, $from === 'private EntityManagerInterface $em' ? '$this->manager->' : $to], $scenario));
+            self::assertStringContainsString('#[Bind', $text);
+            self::assertStringNotContainsString('No error found', $text);
+        }
+    }
+
+    /** In an application where nothing but the firewall uses its map, the container has no service for it. */
+    public function testLogsInWithoutTheServiceOfTheFirewalls(): void
+    {
+        [$file] = glob(self::APP . '/var/cache/prod/Container*/App_KernelProdContainer.php') ?: [];
+        [$text, $time] = [(string) file_get_contents($file), filemtime($file)];
+        $hidden = str_replace(["security.firewall.map'", 'getSecurity_Firewall_MapService'], ["inlined'", 'getInlinedService'], $text);
+        self::assertNotSame($text, $hidden);
+        file_put_contents($file, $hidden);
+        try {
+            $said = $this->run_(<<<'PHP'
+                <?php
+                use App\Entity\{Slot, User};
+                use TlaPhp\Php\{App, Rows};
+                use TlaPhp\Php\Attribute\{AtEnd, Process, Scenario};
+                #[Scenario] final class LogsIn
+                {
+                    public function setUp(): void { Rows::add(User::class, ['email' => 'ana']); Rows::add(Slot::class, ['capacity' => 1]); }
+                    #[Process] public function take(App $app): void { $app->as('ana')->post('/slots/1/take'); }
+                    #[AtEnd] public function gotIt(): bool { return array_values(App::answers()) === [201]; }
+                }
+                PHP);
+        } finally {
+            file_put_contents($file, $text);
+            touch($file, (int) $time);
+        }
+        self::assertStringStartsWith('No error found in LogsIn', $said);
+    }
+
+    private function run_(string $scenario): string
+    {
+        file_put_contents($this->file, $scenario);
+        $results = iterator_to_array((new ScenarioRunner($this->file, null, ['database' => 'mysql'], 5_000, null, self::APP))->run(), false);
+        return $results[0] instanceof \Throwable ? $results[0]->getMessage() : $results[0]->toText();
+    }
 }

@@ -101,4 +101,19 @@ final class PlainAppTest extends TestCase
         }
         self::assertStringStartsWith('No error found', $said);
     }
+
+    /** Without a framework nothing makes the services of a request, so nothing could give another one. */
+    public function testRefusesToBindForAPage(): void
+    {
+        $said = $this->runScenario(self::APP, <<<'PHP'
+            final class Other {}
+            #[Scenario, \TlaPhp\Php\Attribute\Bind(\Coupons::class, Other::class)] final class WithAnother
+            {
+                public function setUp(): void { Model::schema('schema.sql'); }
+                #[Process] public function redeem(App $app): void { $app->get('/index.php'); }
+            }
+            PHP);
+        self::assertStringContainsString('#[Bind]', $said);
+        self::assertStringNotContainsString('No error found', $said);
+    }
 }

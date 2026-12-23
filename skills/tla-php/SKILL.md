@@ -20,11 +20,12 @@ No: a pure function, a page that only reads, validation, layout. Write a normal 
 ## The way to work
 
 1. **Look around**, once for each project: `tla doctor`. It says whether the project can be checked, and which methods to look at. Its hints are guesses: read the code
-   before you believe one, and look for others.
+   before you believe one, and look for others, above all where money, stock or a limit changes: a method that is not in the list may have a bug too.
 2. **Say the rule in one sentence** before you write anything: "a coupon is used at most `max_uses` times". It has to be a promise that somebody made: find it in the docs, a
    comment, a test or the names of the columns. What you expect of code in general is not a rule of this code. If you cannot tell, ask the user.
 3. **Write the first scenario**. When the packages are installed (`vendor/`), start from the request, through the whole application: `tla routes`, then `tla new 'POST /orders/{id}/pay'`. It fills in
    rows, fields and the login, sends the request once, and says what it answered. Correct the rows and fields until it answers 2xx and changes the tables it should, and go to step 6.
+   The clock starts at 2026-01-01, so what is still to come needs a later date. With an amount of 0 nothing can be lost.
    For a method alone, which has fewer steps: `tla new 'App\Service\Checkout::pay'`. It fills in the services, the rows and the fakes. Its `holds()` returns false on purpose.
 4. **Run it once like that**: `tla php scenarios/CheckoutPayScenario.php`. Read the steps. Does the method get to its last write? If it stops early, the rows or the user are missing.
 5. **Set the situation**: values at the limit (one in stock, a balance for one purchase), both processes at the same row.
@@ -32,7 +33,7 @@ No: a pure function, a page that only reads, validation, layout. Write a normal 
    finds what is wrong for one request alone, and run it again. A `WARNING` in the notes says that the queue would end otherwise: `--serial` shows how.
 7. **If it finds something**, follow the steps in the code, and go through "Before you call it a bug" below. Then fix the code, never the scenario, and run it again.
 8. **If it finds nothing**, prove that the scenario could: remove the lock or the condition for a moment and see it fail. Put it back.
-9. **Try what else happens**: `--crashes 1` when there are two commits or another system, `--redeliveries 1` for jobs and webhooks, `--isolation repeatable-read` for MySQL.
+9. **Try what else happens**: `--crashes 1` when there are two commits or another system, `--redeliveries 1` and `#[Scenario(workers: 2)]` for jobs and webhooks: the queue has one worker otherwise, `--isolation repeatable-read` for MySQL.
 
 ## Before you call it a bug
 
@@ -78,6 +79,9 @@ final class PayScenario
 ```
 
 - No rule is needed: two at once must end as if one came after the other. Add `#[AtEnd]` for "charged once", which also finds what one request does wrong.
+- `#[Bind(Wallet::class, LockedWallet::class)]` tries a fix here too, in Laravel and Symfony (there without a constructor, or with the same names of its parameters). The notes say `LockedWallet is used instead of ...`:
+  without that line the result is not about the fix. For other servers use `http()`.
+- A webhook: `$body = [...]`, and `$app->with(['X-Signature' => hash_hmac('sha256', json_encode($body), config('...'))])->post('/webhook', $body)`, as the application checks it.
 - `$app->as()` takes the id in Laravel, the user identifier (often the e-mail) in Symfony, and the session (`['user_id' => 1]`) without a framework. `submit()` sends a form, `command()` runs a command, `with()` adds headers.
 - `WARNING: ... answered 409 every time` means that nothing was checked. The line below it has the reason.
 - `tla docs routes` has the rest.
@@ -161,6 +165,7 @@ report says the same.
 ## When it stops with a message
 
 - `X cannot be built here`, `X is an interface`: `#[Bind(X::class, Fake::class)]`.
+- `The container of the application is not there` (Symfony): `APP_ENV=prod APP_DEBUG=0 php bin/console cache:warmup`. Ask first when you may not run the application. A class can be checked without it.
 - An SDK, a socket, storage, mail with templates, a handler with work of its own: replace them before the first run (`tla docs scenarios`, "What to replace").
 - `... is not modelled`: bind a fake for the class of the application that calls it. Do not rewrite the code of the application only to please the tool.
 - `Call to a member function ... on null`: give the relation in `Rows::add()`.

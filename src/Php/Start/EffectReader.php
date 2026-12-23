@@ -208,6 +208,9 @@ final class EffectReader
                 }
             }
             $this->statements($s->stmts);
+        } elseif ($s instanceof Stmt\Return_ && $s->expr !== null) {
+            $this->expression($s->expr);
+            $this->claim($s->expr);
         } elseif ($s instanceof Stmt\While_ || $s instanceof Stmt\Do_) {
             $this->condition($s->cond);
             $this->statements($s->stmts);
@@ -227,9 +230,53 @@ final class EffectReader
     private function condition(Expr $e): void
     {
         $this->expression($e);
-        if ($this->isRead($e)) {
+        if (!$this->claim($e) && !$this->comparesKeys($e) && $this->isRead($e)) {
             $this->add('decide', $e, $this->weigh($e));
         }
+    }
+
+    /** Whether it asks if two rows are the same one, which no other process changes. */
+    private function comparesKeys(Expr $e): bool
+    {
+        $isKey = fn (Expr $one): bool => $one instanceof Expr\Variable
+            ? ($type = $this->typeOf($one)) !== null && $this->sources->isRecord($type)
+            : ($one instanceof Expr\PropertyFetch || $one instanceof Expr\MethodCall) && $one->name instanceof Node\Identifier && in_array($one->name->toLowerString(), ['id', 'getid', 'getkey'], true);
+        return $e instanceof Expr\BinaryOp && preg_match('/^[!=]==?$/', $e->getOperatorSigil()) === 1 && $isKey($e->left) && $isKey($e->right);
+    }
+
+    /** Notes that an UPDATE with a condition has said by its number of rows whether it did it, when that is what an expression looks at. */
+    private function claim(Expr $e): bool
+    {
+        while ($e instanceof Expr\BooleanNot || $e instanceof Expr\Cast || $e instanceof Expr\BinaryOp) {
+            $e = $e instanceof Expr\BinaryOp ? ($e->left instanceof Node\Scalar || $e->left instanceof Expr\ConstFetch ? $e->right : $e->left) : $e->expr;
+        }
+        $last = $this->effects[array_key_last($this->effects) ?? 0] ?? null;
+        $name = $e instanceof Expr\MethodCall && $e->name instanceof Node\Identifier ? $e->name->toLowerString() : '';
+        if ($last?->kind !== 'write' || !in_array($name, ['update', 'delete', 'increment', 'decrement', 'execute', 'executestatement'], true)) {
+            return false;
+        }
+        $conditions = [];
+        for ($at = $e; $at instanceof Expr\MethodCall || $at instanceof Expr\StaticCall; $at = $at instanceof Expr\MethodCall ? $at->var : null) {
+            if ($at->name instanceof Node\Identifier && preg_match('/^(and)?where(?!key)/i', $at->name->toString()) === 1 && !$at->isFirstClassCallable()) {
+                $conditions[] = (new \PhpParser\PrettyPrinter\Standard())->prettyPrint($at->getArgs()) . ($at->name->toLowerString() === 'where' ? '' : $at->name->toString());
+            }
+        }
+        $sql = $e instanceof Expr\MethodCall && !$e->isFirstClassCallable() ? $this->findSql($e->getArgs()) : null;
+        array_push($conditions, ...($sql === null ? [] : (array) preg_split('/\bAND\b/i', (string) preg_replace('/^.*?\bWHERE\b/is', '', $sql))));
+        // Which row it is about is no condition.
+        $conditions = array_filter($conditions, static fn (string $text) => preg_match('/^\W*(\w+\.)?id\b/i', $text) !== 1);
+        if ($conditions === []) {
+            return false;
+        }
+        array_splice($this->effects, -1, 0, [new Effect('claim', $this->file, $e->getStartLine(), preg_grep('/version|updated_?at/i', $conditions) === [] ? '' : 'version')]);
+        return true;
+    }
+
+    /** Whether a function tells the entity manager of something to save, or calls a method of a record that is no question. */
+    private function changesRecords(Expr $function): bool
+    {
+        return (new NodeFinder())->findFirst([$function], fn (Node $node) => $node instanceof Expr\MethodCall && $node->name instanceof Node\Identifier
+            && (in_array($node->name->toLowerString(), ['persist', 'remove'], true) || (preg_match('/^(get|is|has|can|count|to)/', $node->name->toString()) !== 1 && ($type = $this->typeOf($node->var)) !== null && $this->sources->isEntity($type)))) !== null;
     }
 
     /** What a condition asks: 'number' for a comparison of sizes, 'presence' for whether there is something at all, or else 'state'. */
@@ -320,20 +367,21 @@ final class EffectReader
         if ($e instanceof Expr\Assign && $e->var instanceof Expr\Variable && is_string($e->var->name)) {
             $name = $e->var->name;
             unset($this->read[$name], $this->texts[$name]);
+            $isClaim = $this->claim($e->expr);
             $isText = $e->expr instanceof Node\Scalar\String_ || $e->expr instanceof Node\Scalar\InterpolatedString;
             if ($isText) {
                 $this->texts[$name] = $e->expr;
             }
             // `$query = $pdo->prepare('SELECT ...')`: what it fetches later was read.
             $isQuery = $e->expr instanceof Expr\MethodCall && !$e->expr->isFirstClassCallable() && preg_match('/^\W*(SELECT|WITH)\s/i', (string) $this->findSql($e->expr->getArgs())) === 1;
-            if ($isQuery || $this->isRead($e->expr)) {
+            if (!$isClaim && ($isQuery || $this->isRead($e->expr))) {
                 $this->read[$name] = true;
             }
             $type = match (true) {
                 $e->expr instanceof Expr\New_ && $e->expr->class instanceof Node\Name => $e->expr->class->toString(),
                 $e->expr instanceof Expr\StaticCall && $e->expr->class instanceof Node\Name && $this->sources->isModel($e->expr->class->toString()) => $e->expr->class->toString(),
                 $e->expr instanceof Expr\PropertyFetch || $e->expr instanceof Expr\NullsafePropertyFetch => $this->getRelated($e->expr),
-                default => $this->findRecordIn($e->expr),
+                default => $this->findRecordIn($e->expr) ?? $this->findReturned($e->expr),
             };
             if ($type !== null) {
                 $this->types[$name] = $type;
@@ -351,6 +399,22 @@ final class EffectReader
     {
         $found = (new NodeFinder())->findFirst([$e], fn (Node $node) => $node instanceof Expr\ClassConstFetch && $node->class instanceof Node\Name && $this->sources->isRecord($node->class->toString()));
         return $found instanceof Expr\ClassConstFetch && $found->class instanceof Node\Name ? $found->class->toString() : null;
+    }
+
+    /** The record that a repository or a method of the project gives, as `$orders->find($id) ?? throw ...` does. */
+    private function findReturned(Expr $e): ?string
+    {
+        $e = $e instanceof Expr\BinaryOp\Coalesce ? $e->left : $e;
+        $type = $e instanceof Expr\MethodCall && $e->name instanceof Node\Identifier ? $this->typeOf($e->var) : null;
+        if ($type === null) {
+            return null;
+        }
+        if (preg_match('/^find(OneBy\w*)?$/i', $e->name->name) === 1 && ($entity = $this->sources->getEntityOf($type)) !== null) {
+            return $entity;
+        }
+        $target = $this->resolve($e);
+        $returned = $target === null ? null : Sources::nameOf($this->sources->findMethod(...$target)[0]->returnType);
+        return $returned !== null && $this->sources->isRecord($returned) ? $returned : null;
     }
 
     /** Whether it is a sum or a difference with something that was read. */
@@ -373,11 +437,20 @@ final class EffectReader
         if ($static !== null && $this->sources->isRecord($static)) {
             $this->useRecord($static);
         }
+        $repository = $e instanceof Expr\MethodCall ? $this->typeOf($e->var) : null;
+        if ($repository !== null && ($entity = $this->sources->getEntityOf($repository)) !== null) {
+            $this->useRecord($entity);
+        }
         $name = $e->name instanceof Node\Identifier ? $e->name->toLowerString() : '';
         $args = $e->isFirstClassCallable() ? [] : $e->getArgs();
         if (in_array($name, ['transaction', 'transactional', 'wrapintransaction'], true) && $args !== []) {
             $function = $args[0]->value;
-            $this->add('transaction', $e, '', [$this->apart([$function])[0]]);
+            [$inside] = $this->apart([$function]);
+            if ($name !== 'transaction' && $this->changesRecords($function) && !in_array('write', array_column(Effect::flatten($inside), 'kind'), true)) {
+                // Doctrine flushes before it commits.
+                $inside[] = new Effect('write', $this->file, $e->getStartLine(), self::show($e));
+            }
+            $this->add('transaction', $e, '', [$inside]);
             return;
         }
         $isLockUse = false;
@@ -462,7 +535,7 @@ final class EffectReader
             return;
         }
         if (in_array($name, ['lockforupdate', 'sharedlock', 'createlock', 'acquire', 'forupdate', 'setlockmode'], true) || ($name === 'lock' && $static !== null) || ($name === 'epilog' && ($args[0]->value ?? null) instanceof Node\Scalar\String_ && stripos($args[0]->value->value, 'FOR UPDATE') !== false) || ($name === 'add' && $static !== null && str_ends_with($static, 'Cache'))) {
-            $this->add('lock', $e);
+            $this->add('lock', $e, $name === 'acquire' || ($name === 'lock' && $static !== null && preg_match('/(^|\\\\)(Cache|Redis)$/', $static) === 1) ? 'outside' : '');
             return;
         }
         $target = $this->resolve($e);

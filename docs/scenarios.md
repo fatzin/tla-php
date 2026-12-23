@@ -233,6 +233,18 @@ Bind a class that extends the one with the bug, and has the corrected method. Th
 
 When it passes, make the change in the application and take the `#[Bind]` away: what you want to have checked is the code that runs.
 
+### For requests
+
+[Requests](routes.md) go through the application's own container, and `#[Bind]` reaches it as far as the container lets it:
+
+- **Laravel**: an interface, a class, or a value of the configuration: `#[Bind('config.services.pay.key', 'test')]`.
+- **Symfony**: a class for a service of your application. The container is compiled, and gives the fake what it has for the original. So leave the constructor out, or use the names of its parameters.
+  `#[Bind('%env(NAME)%', 'value')]` works too.
+- **Other applications**: call the service in the `#[Process]` method instead.
+
+What cannot be done stops with a message. The notes of the report say `LockedWallet is used instead of App\Wallet, as #[Bind] says`: without that line, the result is not about the fix.
+What another server answers is easier to say with `$app->http(...)` in `boot()`.
+
 In a fake, these say what may happen:
 
 | Call | Meaning |

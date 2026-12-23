@@ -67,6 +67,9 @@ final class Explorer
     private bool $isDatabaseGiven = false;
     /** @var array<string, true> */
     private array $notes = [];
+    /** @var array<string, string> the classes that #[Bind] gives, by what they stand for */
+    private array $given = [];
+    private bool $takesJobs = false;
     private int $generated = 0;
     private int $endings = 0;
     /** @var list<array<string, mixed>> where the processes can begin */
@@ -102,8 +105,12 @@ final class Explorer
                 if ($attribute->name->toString() === \TlaPhp\Php\Attribute\Bind::class && count($attribute->args) === 2) {
                     $args = $this->interpreter->natives->readAttributes([new \PhpParser\Node\AttributeGroup([$attribute])], $scenario)[0][1];
                     [$wanted, $given] = [$args['wanted'] ?? $args[0], $args['given'] ?? $args[1]];
-                    if (is_string($wanted) && is_string($given) && preg_match('/^\\\\?\w+(\\\\\w+)+$/', $wanted) === 1 && preg_match('/^\\\\?\w+(\\\\\w+)*$/', $given) === 1 && $program->replace($wanted, $given)) {
-                        $this->notes["{$given} stands for {$wanted}, as #[Bind] says"] = true;
+                    if (is_string($wanted) && is_string($given) && preg_match('/^\\\\?\w+(\\\\\w+)+$/', $wanted) === 1 && preg_match('/^\\\\?\w+(\\\\\w+)*$/', $given) === 1) {
+                        if ($program->replace($wanted, $given)) {
+                            $this->notes["{$given} stands for {$wanted}, as #[Bind] says"] = true;
+                        } else {
+                            $this->given[ltrim($wanted, '\\')] = ltrim($given, '\\');
+                        }
                     }
                 }
             }
@@ -664,6 +671,7 @@ final class Explorer
     /** @param array<string, mixed> $job */
     private function noteLease(array $job, int $now): void
     {
+        $this->takesJobs = true;
         foreach (Lease::warn($job, $now, $this->settings['workers']) as $note) {
             $this->notes[$note] = true;
         }
@@ -1301,7 +1309,14 @@ final class Explorer
                 $trace[] = $label + ['changes' => $this->diff($before['world'], $this->states[$at]['world'])];
             }
         }
-        $notes = AttributeRules::join(array_keys($this->notes + $this->interpreter->notes + Database::$notes));
+        $told = $this->notes + $this->interpreter->notes + Database::$notes;
+        if ($this->program->isWhole && $status === 'ok') {
+            // Whoever tries a fix, or takes a lock away, has to know whether that is what ran.
+            foreach (array_filter($this->given, static fn (string $given) => array_filter(array_keys($told), static fn (string $note) => str_starts_with($note, "{$given} is used instead of ")) === []) as $wanted => $given) {
+                $told["Nobody asked the application for {$wanted}, so {$given} of #[Bind] was not used"] = true;
+            }
+        }
+        $notes = AttributeRules::join(array_keys($told));
         $settings = ['serial' => $this->isOrderAsked()] + $this->settings;
         $where = match (true) {
             $this->foundDatabase !== null => ", as {$this->foundDatabase} says",
@@ -1310,7 +1325,8 @@ final class Explorer
         };
         $notes[] = 'Database: ' . ($settings['database'] === 'postgres' ? 'PostgreSQL' : 'MySQL') . "{$where}, {$settings['isolation']} " . ($settings['isolation'] === Database::READ_COMMITTED && $settings['database'] === 'mysql' ? '(the default of MySQL is repeatable read: --isolation repeatable-read tries that). ' : '(--isolation changes it). ')
             . ($settings['crashes'] > 0 ? "Up to {$settings['crashes']} processes may die half-way." : 'No process dies half-way (--crashes 1 tries that).')
-            . ($settings['redeliveries'] > 0 ? " Up to {$settings['redeliveries']} jobs are delivered twice." : ' The queue delivers each job once (--redeliveries 1 tries twice).');
+            . ($settings['redeliveries'] > 0 ? " Up to {$settings['redeliveries']} jobs are delivered twice." : ' The queue delivers each job once (--redeliveries 1 tries twice).')
+            . ($this->takesJobs && $this->settings['workers'] === 1 ? ' One worker takes the jobs (#[Scenario(workers: 2)] has two).' : '');
         $depth = $this->depths === [] ? 0 : max($this->depths);
         return new ScenarioReport($this->scenario->name, $this->scenario->file, $status, $exitCode, $problem, $place, $violated, $trace, $this->properties, $this->exceptions, $notes, $settings, count($this->states), $this->generated, $depth, $this->endings, $status === 'ok' ? array_keys(array_filter($this->finished, static fn (bool $isFinished) => !$isFinished)) : [], $ways, $status === 'ok' ? array_filter($this->refused) : []);
     }
