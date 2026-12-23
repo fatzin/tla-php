@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (23 December 2026)
 
 The first version.
 
@@ -14,7 +14,7 @@ The first version.
 - `TlaPhp\Php\App`: a scenario sends requests to the whole application, with the real code of `vendor/`: Laravel, Symfony with API Platform, CodeIgniter 4, CakePHP 5, Laminas, Mezzio, Slim 4,
   Yii 2, Yii 3 and pages without a framework. Only the database, queue, cache, locks, files, clock and other servers are models.
 - `tla routes` lists what an application answers to, and `tla new 'POST /path'` writes a scenario for a request, sends it once, and says what it answers.
-- Tables from the application's own migrations, `CREATE TABLE` in a file, `SHOW` and `information_schema`.
+- Tables from the application's own migrations, a dump of `mysqldump` or `pg_dump`, `SHOW` and `information_schema`.
 - A scenario whose requests are refused in every order says so, instead of "No error found" alone.
 - A scenario without a rule is compared with a queue: two at once must end as if one came after the other. `--serial` asks for it in the others.
 - Attributes `#[Always]`, `#[View]`, `#[Symmetric]` and `#[Refines]` for classes, and all of them for functions without a class.

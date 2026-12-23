@@ -24,7 +24,7 @@ use TlaPhp\Value\Values;
  */
 final class Application
 {
-    public const string VERSION = '0.1.0-dev';
+    public const string VERSION = '0.1.0';
 
     private const string USAGE = <<<'TEXT'
         Usage:

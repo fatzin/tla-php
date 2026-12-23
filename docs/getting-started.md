@@ -8,21 +8,11 @@ and interpreted, not executed, and everything outside of it is simulated.
 
 ## 1. Install
 
-TLA-PHP is not on Packagist yet. Clone it next to your project:
-
 ```bash
-git clone https://github.com/fatzin/tla-php.git
-composer install --working-dir=tla-php
+composer require --dev tla-php/tla
 ```
 
-and call `tla-php/bin/tla`, or add it to your project from there:
-
-```bash
-composer config repositories.tla-php path ../tla-php
-composer require --dev tla-php/tla:@dev
-```
-
-which gives you `vendor/bin/tla`. The rest of this page writes `tla`.
+gives you `vendor/bin/tla`. The rest of this page writes `tla`.
 
 ## 2. Look at your project
 

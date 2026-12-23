@@ -9,8 +9,6 @@ This page is enough to write scenarios. The manual has more: `tla docs` lists it
 
 ## Commands
 
-Not on Packagist yet: run `composer config repositories.tla-php vcs https://github.com/fatzin/tla-php` first, and require `tla-php/tla:dev-main`.
-
 ```text
 composer require --dev tla-php/tla          gives vendor/bin/tla
 tla doctor [DIR] [--all] [--json]           can this project be checked, and which methods to look at first (guesses)

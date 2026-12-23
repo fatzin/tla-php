@@ -26,8 +26,6 @@ Needs PHP 8.3 or later with `bcmath`.
 composer require --dev tla-php/tla
 ```
 
-Until the package is published, clone this repository and add it as a [path repository](docs/getting-started.md).
-
 ## Use it
 
 ```bash

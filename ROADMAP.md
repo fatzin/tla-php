@@ -89,4 +89,4 @@ properties, input domains from PHP types and PHPDoc.
    pages without a framework, with models only at the borders. `tla routes` and `tla new 'POST /path'` start from the application's own router. See [docs/routes.md](docs/routes.md).
    Next: uploads, services of the application's container as parameters of a process, and fewer orders to try in large applications.
 6. **First use** (done): a manual whose examples are tests, `tla doctor`, `tla new`, `tla docs`, and a skill for coding agents.
-   Next: a package on Packagist, routes of Laravel in `route()`, window functions and `UNION`, named queues.
+   Next: routes of Laravel in `route()`, window functions and `UNION`, named queues.

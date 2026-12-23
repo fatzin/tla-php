@@ -157,7 +157,6 @@ $bugs = $root . 'bugs/';
         <div class="code"><pre class="pr-14! font-sans! text-[15px]! whitespace-pre-wrap"><code class="font-sans"><?= $e($prompt) ?></code></pre><?= $copy ?></div>
         <p>Or install it yourself, with PHP 8.3 or later:</p>
         <div class="code"><pre><code><?= Highlighter::highlight('composer require --dev tla-php/tla', 'bash') ?></code></pre><?= $copy ?></div>
-        <p class="text-[15px]">The package is not on Packagist yet. Until then, <a class="<?= $link ?>" href="<?= $docs ?>getting-started.html#1-install">add it from the repository</a>.</p>
     </section>
 
     <section class="<?= $section ?>">
