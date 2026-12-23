@@ -11,6 +11,9 @@ namespace TlaPhp\Value;
 final class Text
 {
     private const string HALF = '/\xED[\xA0-\xBF][\x80-\xBF]/';
+    private const int MAX_KNOWN = 10000;
+    /** @var array<array-key, bool> whether each text lately compared is ASCII: the strings of a specification are few, and sorted often */
+    private static array $isKnownAscii = [];
 
     public static function getLength(string $text): int
     {
@@ -38,7 +41,10 @@ final class Text
     /** By UTF-16 units. Bytes give another order where one text has a pair, and the other one of the last units there are. */
     public static function compare(string $left, string $right): int
     {
-        if (self::isAscii($left) || self::isAscii($right)) {
+        if (count(self::$isKnownAscii) > self::MAX_KNOWN) {
+            self::$isKnownAscii = [];
+        }
+        if ((self::$isKnownAscii[$left] ??= self::isAscii($left)) || (self::$isKnownAscii[$right] ??= self::isAscii($right))) {
             return strcmp($left, $right) <=> 0;
         }
         [$left, $right] = [self::split($left), self::split($right)];

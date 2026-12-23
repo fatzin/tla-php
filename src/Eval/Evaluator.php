@@ -45,6 +45,10 @@ final class Evaluator
     public ?array $state = null;
     /** @var array<string, Value>|null The next state's variables, when evaluating an action. */
     public ?array $next = null;
+    /** A number for each: while it is the same, what was evaluated in the state has not changed. */
+    public int $stateNumber = 0;
+    public int $nextNumber = 0;
+    private int $lastNumber = 0;
     /** @var array<int, LazyFunctionValue> Top-level recursive functions, per state. */
     public array $functionCache = [];
     /** @var array<int|string, Value> TLCGet/TLCSet registers. */
@@ -96,6 +100,7 @@ final class Evaluator
     public ?Scope $independent = null;
     private ?Levels $levels = null;
     private ?Levels $strictLevels = null;
+    private ?Levels $effects = null;
     /** @var \WeakMap<Instance, \WeakMap<Scope, NamedInstance>>|null */
     private ?\WeakMap $letInstances = null;
     /** @var \WeakMap<object, array<string, true>>|null see getNames */
@@ -111,6 +116,15 @@ final class Evaluator
     /** See invalidateResolutions. */
     private int $generation = 1;
 
+    private const int WRITES_AFTER_MILLISECONDS = 250;
+    /** Whether what is compiled may still be forgotten; see writeWhenSlow. */
+    public bool $mayWrite;
+    private int $writesAt;
+    /** @var array<int, Scope> those with compiled code */
+    private array $compiledScopes = [];
+    /** @var list<DefinedOperator> those with compiled code */
+    private array $compiledEntries = [];
+
     /** @var array<string, true> places where a warning was already given */
     public array $warned = [];
 
@@ -118,6 +132,11 @@ final class Evaluator
     public function __construct(public \Closure $output)
     {
         $this->compiler = new Compiler($this);
+        // 0 for never and 1 for from the start: the way to tell whether an answer depends on how it was computed.
+        $setting = getenv('TLA_PHP_WRITE');
+        $this->mayWrite = $setting !== '0';
+        $this->compiler->isWriting = $setting === '1';
+        $this->writesAt = $setting === '1' ? 0 : hrtime(true) + self::WRITES_AFTER_MILLISECONDS * 1000000;
         $this->randomness = new Randomness(random_int(0, IntValue::MAX));
     }
 
@@ -127,11 +146,16 @@ final class Evaluator
      */
     public function setStates(?array $state, ?array $next = null): void
     {
-        if ($this->functionCache !== [] && ($state !== $this->state || $next !== $this->next)) {
+        if ($state !== $this->state) {
+            $this->state = $state;
+            $this->stateNumber = ++$this->lastNumber;
             $this->functionCache = [];
         }
-        $this->state = $state;
-        $this->next = $next;
+        if ($next !== $this->next) {
+            $this->next = $next;
+            $this->nextNumber = ++$this->lastNumber;
+            $this->functionCache = [];
+        }
     }
 
     /**
@@ -164,7 +188,8 @@ final class Evaluator
         $env = array_fill_keys(array_keys($locals), true);
         $code = $node instanceof FunctionDef
             ? $this->compiler->compileRecursiveFunction($node->bounds, $node->body, $scope, $env)
-            : $this->compiler->compile($node, $scope, $env);
+            : $this->compiler->make($node, $scope, $env);
+        $this->compiledScopes[spl_object_id($scope)] = $scope;
         if ($node instanceof FunctionDef && $this->coverage !== null) {
             $code = $this->coverage->counting($node, $code);
         }
@@ -174,27 +199,56 @@ final class Evaluator
     }
 
     /**
+     * Once a model has run for a while, code is written as PHP, which takes
+     * longer to make and less to run. What was compiled is forgotten, and made
+     * again when it is evaluated.
+     */
+    public function writeWhenSlow(): void
+    {
+        if (!$this->mayWrite || (hrtime(true) < $this->writesAt)) {
+            return;
+        }
+        $this->mayWrite = false;
+        if ($this->coverage !== null) {
+            return;
+        }
+        $this->compiler->isWriting = true;
+        foreach ($this->compiledScopes as $scope) {
+            $scope->compiled = [];
+            $scope->substituted = [];
+        }
+        foreach ($this->compiledEntries as $entry) {
+            $entry->code = null;
+        }
+        $this->compiledScopes = $this->compiledEntries = [];
+    }
+
+    /**
      * Runs code with other current and next states.
      *
      * @param array<string, Value>|null $state
      * @param array<string, Value>|null $next
      * @param \Closure(array<string, mixed>): Value $code
      * @param array<string, mixed> $locals
+     * @param array{int, int}|null $numbers of the two states, when they have them
      */
-    public function inStates(?array $state, ?array $next, \Closure $code, array $locals): Value
+    public function inStates(?array $state, ?array $next, \Closure $code, array $locals, ?array $numbers = null): Value
     {
         $savedState = $this->state;
         $savedNext = $this->next;
         $savedCache = $this->functionCache;
+        $savedNumbers = [$this->stateNumber, $this->nextNumber];
         $this->state = $state;
         $this->next = $next;
         $this->functionCache = [];
+        [$this->stateNumber, $this->nextNumber] = $numbers ?? [++$this->lastNumber, ++$this->lastNumber];
         try {
             return $code($locals);
         } finally {
             $this->state = $savedState;
             $this->next = $savedNext;
             $this->functionCache = $savedCache;
+            [$this->stateNumber, $this->nextNumber] = $savedNumbers;
         }
     }
 
@@ -212,15 +266,19 @@ final class Evaluator
         }
         $thunk->code ??= $this->compiled($thunk->body, $thunk->scope, $thunk->locals);
         $value = ($thunk->code)($thunk->locals);
-        $thunk->state = $this->state;
-        $thunk->next = $this->next;
+        $thunk->stateNumber = $this->stateNumber;
+        $thunk->nextNumber = $this->nextNumber;
+        if ($this->coverage !== null) {
+            $thunk->state = $this->state;
+            $thunk->next = $this->next;
+        }
         return $thunk->value = $value;
     }
 
     /** @phpstan-assert-if-true Value $thunk->value */
     private function hasValue(LetThunk $thunk): bool
     {
-        return $thunk->value !== null && (($thunk->state === $this->state && $thunk->next === $this->next)
+        return $thunk->value !== null && (($thunk->stateNumber === $this->stateNumber && $thunk->nextNumber === $this->nextNumber)
             || $this->coverage !== null && self::isPartOf($thunk->state, $this->state) && self::isPartOf($thunk->next, $this->next));
     }
 
@@ -464,6 +522,19 @@ final class Evaluator
         throw new TlaEvaluationError('Expected an operator argument', $expr->span);
     }
 
+    /**
+     * Whether an expression gives the same value each time that it is evaluated
+     * in one state: it has no primes, and calls nothing such as TLCGet or Print.
+     *
+     * @param array<string, mixed> $locals names bound around it, all to values
+     */
+    public function isStateFunction(Expr $expr, Scope $scope, array $locals = []): bool
+    {
+        $constants = array_map(static fn () => Levels::CONSTANT, $locals);
+        return ($this->levels ??= new Levels($this))->of($expr, $scope, $constants) <= Levels::STATE
+            && ($this->effects ??= new Levels($this, areEffects: true))->of($expr, $scope, $constants) === Levels::CONSTANT;
+    }
+
     /** @param list<Value|OperatorValue|LetThunk> $args */
     public function callEntry(string $name, Entry $entry, array $args, Span $span): Value
     {
@@ -473,7 +544,7 @@ final class Evaluator
                     if ($entry->constantValue !== null) {
                         return $entry->constantValue;
                     }
-                    if (($entry->level ??= ($this->levels ??= new Levels($this))->ofEntry($name, $entry)) === Levels::CONSTANT) {
+                    if ($this->getLevel($name, $entry) === Levels::CONSTANT) {
                         $state = $this->state;
                         $next = $this->next;
                         $this->setStates(null);
@@ -495,7 +566,7 @@ final class Evaluator
                     }
                 }
                 if ($args !== [] && $this->coverage === null && count($entry->results) < self::MAX_RESULTS
-                    && ($entry->isMemoizable ??= ($this->strictLevels ??= new Levels($this, strict: true))->ofEntry($name, $entry) === Levels::CONSTANT)) {
+                    && $this->isMemoizable($name, $entry)) {
                     return $this->callConstantOperator($name, $entry, $args, $span);
                 }
                 return $this->callDefinition($name, $entry, $args, $span);
@@ -600,8 +671,94 @@ final class Evaluator
         foreach ($params as $index => $param) {
             $locals[$param->name] = $args[$index];
         }
-        $code = $entry->code ??= $this->compiled($entry->definition->body, $entry->scope, $locals);
+        $code = $entry->code ?? $this->getCode($entry);
         return $this->coverage === null ? $code($locals) : $this->coverage->call($span, $entry->definition->body, static fn () => $code($locals));
+    }
+
+    /** @return \Closure(array<string, mixed>): Value the compiled body of a definition, given its parameters */
+    public function getCode(DefinedOperator $entry): \Closure
+    {
+        if ($entry->code === null) {
+            $locals = [];
+            foreach ($entry->definition->params as $param) {
+                $locals[$param->name] = true;
+            }
+            $entry->code = $this->compiled($entry->definition->body, $entry->scope, $locals);
+            $this->compiledEntries[] = $entry;
+        }
+        return $entry->code;
+    }
+
+    /** The level of a definition. */
+    public function getLevel(string $name, DefinedOperator $entry): int
+    {
+        return $entry->level ??= ($this->levels ??= new Levels($this))->ofEntry($name, $entry);
+    }
+
+    /** Whether results of calls of a definition with parameters can be remembered. */
+    public function isMemoizable(string $name, DefinedOperator $entry): bool
+    {
+        return $entry->isMemoizable ??= ($this->strictLevels ??= new Levels($this, strict: true))->ofEntry($name, $entry) === Levels::CONSTANT;
+    }
+
+    /** Whether an expression without names bound around it has one value, that never changes. */
+    public function isConstant(Expr $expr, Scope $scope): bool
+    {
+        return ($this->strictLevels ??= new Levels($this, strict: true))->of($expr, $scope) === Levels::CONSTANT;
+    }
+
+    // What written code calls; see Source\Writer
+
+    /** The value of a name whose meaning is only known now, which is no value yet. */
+    public function readLocal(mixed $local, string $name, Span $span): Value
+    {
+        return match (true) {
+            $local instanceof Value => $local,
+            $local instanceof LetThunk => $this->force($local),
+            $local instanceof OperatorValue => $local->call($this, [], $span),
+            default => throw new TlaEvaluationError("`{$name}` is an instance; use `{$name}!Op`", $span),
+        };
+    }
+
+    /** What a name passed as an argument passes on. */
+    public function passLocal(mixed $local, string $name, Span $span): Value|LetThunk
+    {
+        return $local instanceof LetThunk ? $local : $this->readLocal($local, $name, $span);
+    }
+
+    public function failVariable(string $name, Span $span, bool $isNext): never
+    {
+        throw new TlaEvaluationError(
+            !$isNext && $this->state === null
+                ? "The variable `{$name}` has no value in a constant expression"
+                : "The variable `{$name}` has no value yet",
+            $span,
+        );
+    }
+
+    /**
+     * Goes to the next state, for code that evaluates a primed expression.
+     *
+     * @return array{array<string, Value>|null, array<string, Value>|null, array<int, Value>, int, int} what leaveNext needs
+     */
+    public function enterNext(): array
+    {
+        $saved = [$this->state, $this->next, $this->functionCache, $this->stateNumber, $this->nextNumber];
+        $this->primes++;
+        $this->state = $this->next;
+        $this->next = null;
+        $this->functionCache = [];
+        $this->stateNumber = $this->nextNumber;
+        // There is no state after the next one, always the same.
+        $this->nextNumber = 0;
+        return $saved;
+    }
+
+    /** @param array{array<string, Value>|null, array<string, Value>|null, array<int, Value>, int, int} $saved */
+    public function leaveNext(array $saved): void
+    {
+        [$this->state, $this->next, $this->functionCache, $this->stateNumber, $this->nextNumber] = $saved;
+        $this->primes--;
     }
 
     /**
@@ -815,7 +972,8 @@ final class Evaluator
     {
         $this->primes++;
         try {
-            return $this->inStates($this->next, null, $code, $locals);
+            // There is no state after the next one, always the same.
+            return $this->inStates($this->next, null, $code, $locals, [$this->nextNumber, 0]);
         } finally {
             $this->primes--;
         }
@@ -849,12 +1007,13 @@ final class Evaluator
     {
         $state = $this->state;
         $next = $this->next;
+        $numbers = [$this->stateNumber, $this->nextNumber];
         $body = $this->coverage?->bind($body) ?? $body;
-        return new LazyFunctionValue($domain, function (Value $arg) use ($binders, $body, $locals, $state, $next): Value {
+        return new LazyFunctionValue($domain, function (Value $arg) use ($binders, $body, $locals, $state, $next, $numbers): Value {
             $locals = $this->bindArgument($binders, $arg, $locals);
             return $this->state === $state && $this->next === $next
                 ? $body($locals)
-                : $this->inStates($state, $next, $body, $locals);
+                : $this->inStates($state, $next, $body, $locals, $numbers);
         });
     }
 

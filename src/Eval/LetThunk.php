@@ -17,9 +17,12 @@ use TlaPhp\Value\Value;
 final class LetThunk
 {
     public ?Value $value = null;
-    /** @var array<string, Value>|null the state the value was computed in */
+    /** The states the value was computed in; see Evaluator. */
+    public int $stateNumber = -1;
+    public int $nextNumber = -1;
+    /** @var array<string, Value>|null the state the value was computed in, with -coverage */
     public ?array $state = null;
-    /** @var array<string, Value>|null the next state the value was computed in */
+    /** @var array<string, Value>|null the next state the value was computed in, with -coverage */
     public ?array $next = null;
 
     /**

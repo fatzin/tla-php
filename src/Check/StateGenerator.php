@@ -73,6 +73,12 @@ final class StateGenerator
 
     /** @var array<string, array{Step, Expr, Scope, array<string, mixed>, CoverageFrame|null}> compiled predicates; see prepare */
     private array $steps = [];
+    /** What isEnabled throws. */
+    private ?FoundState $found = null;
+    /** Whether those predicates call written code; see Evaluator::writeWhenSlow. */
+    private bool $isWritten = false;
+    /** @var array<int, Step> those of nextStates, by place, once nothing is compiled again */
+    private array $places = [];
     /** @var array<int, true> bodies being expanded, by object id, to stop at recursive definitions */
     private array $expanding = [];
 
@@ -127,11 +133,14 @@ final class StateGenerator
      * @param array<string, Value> $state
      * @param array<string, mixed> $locals
      * @param \Closure(array<string, Value>): void $emit called with each next state found, possibly incomplete
+     * @param int|null $place tells apart the actions that are asked for again and again with the same expression, scope and locals
      */
-    public function nextStates(Expr $action, Scope $scope, array $locals, array $state, \Closure $emit): void
+    public function nextStates(Expr $action, Scope $scope, array $locals, array $state, \Closure $emit, ?int $place = null): void
     {
-        $step = $this->prepare($action, $scope, $locals, false);
         $coverage = $this->coverage;
+        $step = $place !== null && $coverage === null && !$this->evaluator->mayWrite
+            ? $this->places[$place] ??= $this->prepare($action, $scope, $locals, false)
+            : $this->prepare($action, $scope, $locals, false);
         $frame = $coverage?->frame;
         if ($coverage !== null) {
             $found = $emit;
@@ -185,8 +194,10 @@ final class StateGenerator
             $this->evaluator->independent = null;
         }
         try {
-            $this->nextStates($action, $scope, $locals, $state, static function (array $next): void {
-                throw new FoundState($next);
+            // Always the same: making an exception takes longer than most actions.
+            $found = $this->found ??= new FoundState([]);
+            $this->nextStates($action, $scope, $locals, $state, static function (array $_next) use ($found): void {
+                throw $found;
             });
         } catch (FoundState) {
             return true;
@@ -228,6 +239,11 @@ final class StateGenerator
     private function prepare(Expr $expr, Scope $scope, array $locals, bool $isInit): Step
     {
         $visited = [];
+        $this->evaluator->writeWhenSlow();
+        if ($this->evaluator->compiler->isWriting !== $this->isWritten) {
+            $this->isWritten = $this->evaluator->compiler->isWriting;
+            $this->steps = [];
+        }
         $independent = $this->evaluator->independent === null ? '' : 'E' . spl_object_id($this->evaluator->independent) . ':';
         $frame = $this->coverage?->frame;
         $key = $independent . ($frame === null ? '' : "F{$frame->id}:") . ($isInit ? 'I' : 'N') . spl_object_id($expr) . ':' . spl_object_id($scope) . self::signature($locals, $visited);
@@ -238,7 +254,10 @@ final class StateGenerator
             $this->frame = $frame;
             try {
                 $bindings = [];
-                $step = $this->compile($expr, $scope, self::environment($locals, $bindings));
+                $written = $isInit ? null : $this->evaluator->compiler->makeAction($expr, $scope, $locals, $this->variables);
+                $step = $written !== null
+                    ? Step::branching(fn (array $locals, array $_assigned, \Closure $continue) => $written($locals, $this->current, $continue))
+                    : $this->compile($expr, $scope, self::environment($locals, $bindings));
             } finally {
                 $this->isInit = $savedInit;
                 $this->expanding = $savedExpanding;
@@ -539,7 +558,14 @@ final class StateGenerator
         $sync = $this->sync();
         $what = $this->what();
         $compiler = $this->evaluator->compiler;
-        $code = $isCounted ? $compiler->compile($expr, $scope, $env) : $compiler->compileUncounted($expr, $scope, $env);
+        if ($this->coverage === null && $compiler->isBool($expr, $scope, $env)) {
+            $code = $compiler->makeBool($expr, $scope, $env);
+            return static function (array $locals, array $assigned) use ($sync, $code) {
+                $sync($assigned);
+                return $code($locals);
+            };
+        }
+        $code = $isCounted ? $compiler->make($expr, $scope, $env) : $compiler->compileUncounted($expr, $scope, $env);
         $true = BoolValue::of(true);
         $false = BoolValue::of(false);
         return static function (array $locals, array $assigned) use ($sync, $code, $true, $false, $expr, $what) {
@@ -714,7 +740,7 @@ final class StateGenerator
     {
         $sync = $this->sync();
         if ($pred->operator === '=') {
-            $right = $this->evaluator->compiler->compile($pred->right, $scope, $env);
+            $right = $this->evaluator->compiler->make($pred->right, $scope, $env);
             return $this->leaf($pred, Step::single(static function (array $locals, array $assigned) use ($sync, $variable, $right) {
                 $sync($assigned);
                 $value = $right($locals);
@@ -725,12 +751,13 @@ final class StateGenerator
                 return Values::equals($assigned[$variable], $value) ? $assigned : null;
             }));
         }
-        $right = $this->evaluator->compiler->compileSet($pred->right, $scope, $env);
+        $evaluator = $this->evaluator;
+        $right = $evaluator->compiler->make($pred->right, $scope, $env);
         $isSubset = $pred->operator === '\\subseteq';
         $what = $this->what();
-        return $this->leaf($pred, Step::branching(static function (array $locals, array $assigned, \Closure $continue) use ($sync, $variable, $right, $isSubset, $what, $pred): void {
+        return $this->leaf($pred, Step::branching(static function (array $locals, array $assigned, \Closure $continue) use ($evaluator, $sync, $variable, $right, $isSubset, $what, $pred): void {
             $sync($assigned);
-            $set = $right($locals);
+            $set = $evaluator->toSet($right($locals), $pred->right);
             if ($isSubset) {
                 $set = new PowerSetValue($set);
             }

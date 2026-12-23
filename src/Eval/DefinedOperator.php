@@ -25,6 +25,11 @@ final class DefinedOperator implements Entry
     public ?\Closure $code = null;
     /** The level of a definition without parameters, as SANY computes it. */
     public ?int $level = null;
+    /** Whether a definition without parameters has one value in each state; see Evaluator::isStateFunction. */
+    public ?bool $isStateFunction = null;
+    /** That value, in the state with this number. */
+    public ?Value $stateValue = null;
+    public int $stateNumber = -1;
     /** Whether results of calls can be remembered: see Evaluator::callConstantOperator. */
     public ?bool $isMemoizable = null;
 

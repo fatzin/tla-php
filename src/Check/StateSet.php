@@ -53,7 +53,13 @@ final class StateSet implements \Countable
 
     public function has(string $fingerprint): bool
     {
-        return $this->find($fingerprint) !== null;
+        $bucket = $this->buckets[$this->bucketOf($fingerprint)];
+        for ($at = 0; ($at = strpos($bucket, $fingerprint, $at)) !== false; $at++) {
+            if ($at % self::ENTRY === 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

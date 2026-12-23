@@ -23,14 +23,72 @@ final class Values
     /** @param list<Value> $elements */
     public static function makeSet(array $elements): EnumSetValue
     {
-        if (count($elements) < 2) {
-            return new EnumSetValue(array_values($elements));
+        $elements = array_values($elements);
+        $count = count($elements);
+        try {
+            // Most are made from a set, already in order.
+            for ($index = 1; $index < $count && self::compare($elements[$index - 1], $elements[$index]) < 0; $index++);
+            if ($index >= $count) {
+                return new EnumSetValue($elements);
+            }
+        } catch (TlaEvaluationError) {
+            // Sorting finds it again, and says which two cannot be compared.
         }
         $unique = [];
         foreach ($elements as $element) {
             $unique[$element->getKey()] ??= $element;
         }
         return new EnumSetValue(self::sort(array_values($unique)));
+    }
+
+    /** `S \cup T` of finite sets. */
+    public static function union(SetValue $left, SetValue $right): EnumSetValue
+    {
+        $leftElements = $left->getElements();
+        $rightElements = $right->getElements();
+        if ($rightElements === []) {
+            return $left->toEnum();
+        }
+        if ($leftElements === []) {
+            return $right->toEnum();
+        }
+        try {
+            if (count($rightElements) === 1) {
+                return $left->toEnum()->with($rightElements[0]);
+            }
+            if (count($leftElements) === 1) {
+                return $right->toEnum()->with($leftElements[0]);
+            }
+            return new EnumSetValue(self::merge($leftElements, $rightElements));
+        } catch (TlaEvaluationError) {
+            // Sorting them all finds it again, and says which two cannot be compared.
+            return self::makeSet([...$leftElements, ...$rightElements]);
+        }
+    }
+
+    /**
+     * @param list<Value> $left in order
+     * @param list<Value> $right in order
+     * @return list<Value>
+     */
+    private static function merge(array $left, array $right): array
+    {
+        $merged = [];
+        $at = 0;
+        $count = count($right);
+        foreach ($left as $element) {
+            while ($at < $count && ($order = self::compare($right[$at], $element)) <= 0) {
+                if ($order < 0) {
+                    $merged[] = $right[$at];
+                }
+                $at++;
+            }
+            $merged[] = $element;
+        }
+        for (; $at < $count; $at++) {
+            $merged[] = $right[$at];
+        }
+        return $merged;
     }
 
     /**
@@ -127,6 +185,9 @@ final class Values
     /** TLC's total order within a family. Comparing across families is an error. */
     public static function compare(Value $left, Value $right): int
     {
+        if ($left === $right) {
+            return 0;
+        }
         if ($left instanceof ModelValue || $right instanceof ModelValue) {
             return self::compareModelValues($left, $right);
         }

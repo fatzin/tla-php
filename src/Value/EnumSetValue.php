@@ -12,6 +12,8 @@ final class EnumSetValue extends SetValue
     /** @var array<string, true>|null keys of the elements, built on the first membership test */
     private ?array $members = null;
     private ?Family $family = null;
+    /** @var array<string, true>|null the shapes of the elements */
+    private ?array $shapes = null;
 
     /** @param list<Value> $sortedElements sorted in TLC's order, no duplicates */
     public function __construct(private readonly array $sortedElements)
@@ -19,6 +21,29 @@ final class EnumSetValue extends SetValue
         if (count($sortedElements) > self::$maxSize) {
             self::checkSize(count($sortedElements));
         }
+    }
+
+    /** The set with one more element. */
+    public function with(Value $value): self
+    {
+        $elements = $this->sortedElements;
+        // It goes before the first element that is not smaller.
+        $low = 0;
+        $high = count($elements);
+        while ($low < $high) {
+            $middle = ($low + $high) >> 1;
+            $order = Values::compare($elements[$middle], $value);
+            if ($order === 0) {
+                return $this;
+            }
+            if ($order < 0) {
+                $low = $middle + 1;
+            } else {
+                $high = $middle;
+            }
+        }
+        array_splice($elements, $low, 0, [$value]);
+        return new self($elements);
     }
 
     public function contains(Value $value): bool
@@ -43,13 +68,31 @@ final class EnumSetValue extends SetValue
                     . Values::format($this),
                 );
             }
-        } elseif ($family === Family::Function || $family === Family::Set) {
+        } elseif (($family === Family::Function || $family === Family::Set) && !$this->isComparable($value)) {
             // Not found, but `<<1>> \in {<<"a">>}` is an error, as `1 = "a"` is.
             foreach ($this->sortedElements as $element) {
                 Values::equals($value, $element);
             }
         }
         return false;
+    }
+
+    /** Whether comparing the value with the elements cannot be an error. */
+    private function isComparable(Value $value): bool
+    {
+        if ($this->shapes === null) {
+            $this->shapes = [];
+            foreach ($this->sortedElements as $element) {
+                $this->shapes[$element->getShape()] = true;
+            }
+        }
+        $shape = $value->getShape();
+        foreach ($this->shapes as $other => $_) {
+            if (!Shape::areComparable($shape, (string) $other)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public function isFinite(): bool

@@ -115,6 +115,8 @@ final class ModelChecker
     private ?StateGraph $graph = null;
     /** @var list<array<string, Value>> the permutations of SYMMETRY, as maps from model value names */
     private array $symmetry = [];
+    /** The same, when states can be compared without building the permuted ones. */
+    private ?Symmetry $symmetryKeys = null;
     private readonly bool $checkDeadlock;
     /** No INIT, NEXT or SPECIFICATION: TLC only evaluates the ASSUMEs. */
     private bool $constantOnly = false;
@@ -169,6 +171,8 @@ final class ModelChecker
     /** Fingerprints found since the workers last heard, 16 bytes each. */
     private string $newFingerprints = '';
 
+    /** @var array<int, string> how messages name each temporal predicate */
+    private array $predicateNames = [];
     /** Counts what is evaluated, with -coverage. */
     private readonly ?Coverage $coverage;
     /** The number of this worker; null in the process that merges. */
@@ -394,6 +398,7 @@ final class ModelChecker
             $this->generator->initStates($this->init, function (array $partial): void {
                 $this->generated++;
                 $this->depth = 1;
+                $this->evaluator->writeWhenSlow();
                 $random = $this->evaluator->randomness->enter("check init {$this->generated}");
                 $state = $this->complete($partial)
                     ?? throw new Violation(255, ["State is not completely specified by the initial predicate:\n" . $this->formatState($partial)], null);
@@ -932,7 +937,7 @@ final class ModelChecker
                     if ($this->endsSearch($event)) {
                         throw new StopExpansion();
                     }
-                });
+                }, $index);
             } catch (StopExpansion) {
                 return $events;
             } catch (TlaEvaluationError|TlaAssertionError $error) {
@@ -976,6 +981,9 @@ final class ModelChecker
     {
         if ($event[0] === self::FATAL) {
             return true;
+        }
+        if ($event[3] === null && $event[4] === null) {
+            return false;
         }
         // An invariant, then an action property.
         foreach ([$event[3], $event[4]] as $failure) {
@@ -1369,7 +1377,7 @@ final class ModelChecker
                 $candidates = [];
                 $this->generator->nextStates($action->expr, $action->scope, $action->locals, $state, $isGenerate ? static function (array $partial) use (&$candidates): void {
                     $candidates[] = $partial;
-                } : $check);
+                } : $check, $index);
                 if ($candidates !== []) {
                     // -generate looks at the state it goes to only, so that each constraint is evaluated once a step.
                     $randomness->enter("successor {$context}");
@@ -1460,14 +1468,14 @@ final class ModelChecker
     private function evaluatePredicates(bool $areActions, array $state, ?array $next, ?string $stateValues = null): string
     {
         $values = '';
-        foreach ($this->translator->predicates as $predicate) {
+        foreach ($this->translator->predicates as $index => $predicate) {
             if ($predicate->isAction !== $areActions) {
                 $values .= "\x02";
             } elseif (($predicate->guard !== null && $stateValues[$predicate->guard] === "\x00") || ($state === $next && $predicate->expr instanceof AngleAction)) {
                 // An action that is not enabled is not taken, and <<A>>_v changes v.
                 $values .= "\x00";
             } else {
-                $holds = $this->holds('temporal property', "at {$predicate->expr->span}", $predicate->expr, $predicate->scope, $predicate->locals, $state, $next);
+                $holds = $this->holds('temporal property', $this->predicateNames[$index] ??= "at {$predicate->expr->span}", $predicate->expr, $predicate->scope, $predicate->locals, $state, $next);
                 $values .= $holds ? "\x01" : "\x00";
             }
         }
@@ -1679,6 +1687,10 @@ final class ModelChecker
     /** @param array<string, Value> $state */
     private function fingerprint(array $state): string
     {
+        // A VIEW is evaluated in the smallest of the permuted states, which must then be built.
+        if ($this->symmetryKeys !== null && $this->view === null) {
+            return hash('xxh128', $this->symmetryKeys->getKey($state), true);
+        }
         if ($this->symmetry !== []) {
             // The smallest, comparing variable by variable.
             $smallest = $state;
@@ -1710,7 +1722,12 @@ final class ModelChecker
             $this->evaluator->setStates($state, null);
             $key = $this->evaluator->evaluate($this->view[0], $this->view[1])->getKey();
         } else {
-            $key = (new TupleValue(array_values($state)))->getKey();
+            // As the key of a tuple of the values.
+            $key = '<';
+            foreach ($state as $value) {
+                $key .= $value->getKey();
+            }
+            $key .= '>';
         }
         return hash('xxh128', $key, true);
     }
@@ -2156,6 +2173,10 @@ final class ModelChecker
             $generators[] = $map;
         }
         $this->symmetry = self::generateGroup($generators);
+        $images = array_merge(...array_map(array_values(...), $this->symmetry));
+        if ($this->symmetry !== [] && array_filter($images, static fn (Value $image) => !$image instanceof ModelValue) === []) {
+            $this->symmetryKeys = new Symmetry($this->symmetry);
+        }
     }
 
     /**

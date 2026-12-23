@@ -8,6 +8,10 @@ use TlaPhp\Error\TlaError;
 use TlaPhp\Error\TlaAssertionError;
 use TlaPhp\Error\TlaEvaluationError;
 use TlaPhp\Error\TlaUnsupportedError;
+use TlaPhp\Eval\Source\ActionWriter;
+use TlaPhp\Eval\Source\Analysis;
+use TlaPhp\Eval\Source\CannotWrite;
+use TlaPhp\Eval\Source\Writer;
 use TlaPhp\Syntax\Ast\AngleAction;
 use TlaPhp\Syntax\Ast\At;
 use TlaPhp\Syntax\Ast\Binary;
@@ -83,9 +87,71 @@ final class Compiler
     /** @var \WeakMap<Entry, bool> see isRecursive */
     private \WeakMap $recursive;
 
+    /** Whether make writes PHP; see Evaluator::writeWhenSlow. */
+    public bool $isWriting = false;
+    private ?Analysis $analysis = null;
+    /** How many functions were written. */
+    private int $written = 0;
+    /** After these many, as for a module instantiated with many values, the time to write them is not earned back. */
+    private const int MAX_WRITTEN = 3000;
+
     public function __construct(private readonly Evaluator $evaluator)
     {
         $this->recursive = new \WeakMap();
+    }
+
+    /**
+     * The fastest code that is worth making now: closures, or PHP written by Writer.
+     *
+     * @param array<string, mixed> $env names bound around the expression
+     * @return \Closure(array<string, mixed>): Value
+     */
+    public function make(Expr $expr, Scope $scope, array $env): \Closure
+    {
+        return $this->isWriting && $this->evaluator->coverage === null && $this->written++ < self::MAX_WRITTEN
+            ? $this->getWriter()->write($expr, $scope, $env)
+            : $this->compile($expr, $scope, $env);
+    }
+
+    /**
+     * The same for an expression that must be a boolean.
+     *
+     * @param array<string, mixed> $env
+     * @return \Closure(array<string, mixed>): bool
+     */
+    public function makeBool(Expr $expr, Scope $scope, array $env): \Closure
+    {
+        return $this->isWriting && $this->evaluator->coverage === null && $this->written++ < self::MAX_WRITTEN
+            ? $this->getWriter()->write($expr, $scope, $env, isBool: true)
+            : $this->compileBool($expr, $scope, $env);
+    }
+
+    /**
+     * An action written as one function; see ActionWriter::writeAction. Null when it is left to StateGenerator.
+     *
+     * @param array<string, mixed> $locals
+     * @return (\Closure(array<string, mixed>, array<string, Value>, \Closure(array<string, Value>): void): void)|null
+     */
+    public function makeAction(Expr $action, Scope $scope, array $locals, int $variables): ?\Closure
+    {
+        if (!$this->isWriting || $this->evaluator->coverage !== null || $this->evaluator->independent !== null || $this->written++ >= self::MAX_WRITTEN) {
+            return null;
+        }
+        try {
+            return (new ActionWriter($this->evaluator, $this, $this->getAnalysis()))->writeAction($action, $scope, $locals, $variables);
+        } catch (CannotWrite) {
+            return null;
+        }
+    }
+
+    private function getAnalysis(): Analysis
+    {
+        return $this->analysis ??= new Analysis($this->evaluator);
+    }
+
+    private function getWriter(): Writer
+    {
+        return new Writer($this->evaluator, $this, $this->getAnalysis());
     }
 
     /**
@@ -482,6 +548,22 @@ final class Compiler
         return null;
     }
 
+    /**
+     * Whether an expression is of a form that always gives a boolean, or an error: tryBool compiles it.
+     *
+     * @param array<string, mixed> $env
+     */
+    public function isBool(Expr $expr, Scope $scope, array $env): bool
+    {
+        return match ($expr::class) {
+            BoolLiteral::class, Junction::class, Quantified::class, BoxAction::class, AngleAction::class => true,
+            Unary::class => in_array($expr->operator, ['~', 'UNCHANGED', 'ENABLED'], true),
+            Binary::class => in_array($expr->operator, ['/\\', '\/', '=>', '<=>', '=', '/=', '\in', '\notin', '\subseteq'], true)
+                || (in_array($expr->operator, ['<', '>', '<=', '>='], true) && $this->naturalsOperator($expr->operator, $scope, $env) !== null),
+            default => false,
+        };
+    }
+
     /** The operator of the Naturals module that a symbol names here, or null when it names another. */
     private function naturalsOperator(string $symbol, Scope $scope, array $env): ?BuiltinOperator
     {
@@ -595,7 +677,7 @@ final class Compiler
      * @param list<Expr> $args
      * @param array<string, mixed> $env
      */
-    private function compileCall(string $name, Entry $entry, array $args, Scope $scope, array $env, Span $span): \Closure
+    public function compileCall(string $name, Entry $entry, array $args, Scope $scope, array $env, Span $span): \Closure
     {
         $evaluator = $this->evaluator;
         if ($entry instanceof DefinedOperator && count($entry->definition->params) === count($args)) {
@@ -640,7 +722,15 @@ final class Compiler
                 return $entry->constantValue;
             }
             if ($entry->code !== null && $entry->level !== Levels::CONSTANT) {
-                return ($entry->code)([]);
+                if ($evaluator->independent !== null || !($entry->isStateFunction ??= $evaluator->isStateFunction($entry->definition->body, $entry->scope))) {
+                    return ($entry->code)([]);
+                }
+                if ($entry->stateNumber !== $evaluator->stateNumber) {
+                    $number = $evaluator->stateNumber;
+                    $entry->stateValue = ($entry->code)([]);
+                    $entry->stateNumber = $number;
+                }
+                return $entry->stateValue;
             }
             return $evaluator->callEntry($name, $entry, [], $span);
         };
@@ -713,7 +803,7 @@ final class Compiler
      *
      * @param array<string, mixed> $env
      */
-    private function mayRecurse(mixed $node, Scope $scope, array $env): bool
+    public function mayRecurse(mixed $node, Scope $scope, array $env): bool
     {
         if ($node instanceof RecursiveDecl) {
             return true;
@@ -752,7 +842,7 @@ final class Compiler
     }
 
     /** Whether a definition calls itself, or another that does. */
-    private function isRecursive(Entry $entry): bool
+    public function isRecursive(Entry $entry): bool
     {
         if (!$entry instanceof DefinedOperator) {
             return false;
@@ -869,13 +959,33 @@ final class Compiler
     {
         $substitution = $scope->substitutions[$name] ?? null;
         if ($substitution !== null) {
+            if (isset($scope->substituted[$name])) {
+                return $scope->substituted[$name];
+            }
             $locals = $substitution->locals;
-            $code = $this->compile($substitution->expr, $substitution->scope, array_fill_keys(array_keys($locals), true));
+            $code = $this->make($substitution->expr, $substitution->scope, array_fill_keys(array_keys($locals), true));
             $coverage = $this->evaluator->coverage;
             if ($coverage !== null) {
                 return static fn (array $_locals) => $coverage->within($coverage->substitutions(), static fn () => $code($locals));
             }
-            return static fn (array $_locals) => $code($locals);
+            $evaluator = $this->evaluator;
+            $areValues = array_filter($locals, static fn (mixed $local) => !$local instanceof Value) === [];
+            if ($substitution->expr instanceof OpApply || !$areValues || !$evaluator->isStateFunction($substitution->expr, $substitution->scope, $locals)) {
+                return $scope->substituted[$name] = static fn (array $_locals) => $code($locals);
+            }
+            // The definitions of the instance name it often in one state.
+            [$value, $of] = [null, -1];
+            return $scope->substituted[$name] = static function (array $_locals) use (&$value, &$of, $evaluator, $code, $locals) {
+                if ($evaluator->independent !== null) {
+                    return $code($locals);
+                }
+                if ($of !== $evaluator->stateNumber) {
+                    $number = $evaluator->stateNumber;
+                    $value = $code($locals);
+                    $of = $number;
+                }
+                return $value;
+            };
         }
         $parent = $scope->parent?->entries[$name] ?? null;
         return $parent === null ? null : $this->compileCall($name, $parent, [], $scope, [], $span);
@@ -957,15 +1067,16 @@ final class Compiler
         return $this->compileSymbol($expr->operator, [$expr->left, $expr->right], $scope, $env, $span);
     }
 
-    private static function setOperation(string $operator, SetValue $left, SetValue $right): SetValue
+    /** `S \cup T`, `S \cap T` or `S \ T`, kept lazy when a side is infinite. */
+    public static function setOperation(string $operator, SetValue $left, SetValue $right): SetValue
     {
         if (!$left->isFinite() || !$right->isFinite()) {
             return new SetOperationValue($operator, $left, $right);
         }
-        $leftElements = $left->getElements();
         if ($operator === '\cup') {
-            return Values::makeSet([...$leftElements, ...$right->getElements()]);
+            return Values::union($left, $right);
         }
+        $leftElements = $left->getElements();
         $isIntersection = $operator === '\cap';
         $elements = [];
         foreach ($leftElements as $element) {
@@ -1266,7 +1377,7 @@ final class Compiler
     {
         $evaluator = $this->evaluator;
         [$sets, $binders] = $this->compileBounds($bounds, $scope, $env, false);
-        $code = $this->compile($body, $scope, $env);
+        $code = $this->make($body, $scope, $env);
         return static function (array $locals) use ($evaluator, $sets, $binders, $code) {
             $domains = [];
             foreach ($sets as $set) {
@@ -1346,16 +1457,7 @@ final class Compiler
             }
             $updates[] = [$path, $this->compile($update->value, $scope, [...$env, '@' => true]), $update->value->span];
         }
-        $evaluator = $this->evaluator;
-        $onMissing = static function (FunctionLike $function, Value $arg) use ($evaluator, $span): void {
-            self::checkIndex($function, $arg);
-            // Almost always a misspelled field or a wrong index. Once for each place is enough.
-            if (!isset($evaluator->warned["{$span}"])) {
-                $evaluator->warned["{$span}"] = true;
-                ($evaluator->output)("Warning: {$span}: this EXCEPT changes nothing, because " . Values::format($arg)
-                    . ' is not in the domain of ' . Values::format($function));
-            }
-        };
+        $onMissing = $this->missingIndex($span);
         return static function (array $locals) use ($function, $updates, $span, $onMissing) {
             $value = $function($locals);
             try {
@@ -1366,6 +1468,21 @@ final class Compiler
                 throw $error->withSpan($span);
             }
             return $value;
+        };
+    }
+
+    /** Warns about an EXCEPT that changes nothing. */
+    public function missingIndex(Span $span): \Closure
+    {
+        $evaluator = $this->evaluator;
+        return static function (FunctionLike $function, Value $arg) use ($evaluator, $span): void {
+            self::checkIndex($function, $arg);
+            // Almost always a misspelled field or a wrong index. Once for each place is enough.
+            if (!isset($evaluator->warned["{$span}"])) {
+                $evaluator->warned["{$span}"] = true;
+                ($evaluator->output)("Warning: {$span}: this EXCEPT changes nothing, because " . Values::format($arg)
+                    . ' is not in the domain of ' . Values::format($function));
+            }
         };
     }
 
@@ -1398,6 +1515,12 @@ final class Compiler
         } else {
             $new = self::update($old, $path, $depth + 1, $code, $span, $locals, $onMissing);
         }
+        return self::replace($function, $arg, $new);
+    }
+
+    /** The function with another value for an argument in its domain. */
+    public static function replace(FunctionLike $function, Value $arg, Value $new): Value
+    {
         if ($function instanceof TupleValue && $arg instanceof IntValue) {
             $elements = $function->elements;
             $elements[$arg->value - 1] = $new;

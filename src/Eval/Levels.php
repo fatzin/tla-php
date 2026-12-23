@@ -54,8 +54,10 @@ final class Levels
      *     their arguments (Print, RandomElement, TLCSet, ...) as state-level, so
      *     that calls to definitions using them are never memoized. TLC itself
      *     gives most of them constant level, and evaluates constant definitions once.
+     * @param bool $areEffects tell instead whether evaluating it again in the same states may give something else, or
+     *     do something: CONSTANT when it cannot, whatever its variables and primes
      */
-    public function __construct(private readonly Evaluator $evaluator, private readonly bool $strict = false)
+    public function __construct(private readonly Evaluator $evaluator, private readonly bool $strict = false, private readonly bool $areEffects = false)
     {
         $this->definitions = new \WeakMap();
         $this->open = new \WeakMap();
@@ -96,6 +98,9 @@ final class Levels
     /** @param array<string, int> $locals levels of the names bound around the expression */
     public function of(Expr $expr, Scope $scope, array $locals = []): int
     {
+        if ($this->areEffects && ($expr instanceof Postfix || $expr instanceof Unary || $expr instanceof BoxAction || $expr instanceof AngleAction)) {
+            return $this->ofChildren($expr, $scope, $locals);
+        }
         switch ($expr::class) {
             case OpApply::class:
                 return $this->ofApply($expr, $scope, $locals);
@@ -183,9 +188,10 @@ final class Levels
         $level = match (true) {
             $entry instanceof DefinedOperator => $this->ofDefinition($entry),
             $entry instanceof DefinedFunction => $this->ofChildren($entry->definition, $entry->scope, [$entry->definition->name => self::CONSTANT]),
-            $entry instanceof DeclaredVariable => $this->ofDeclared($name, $entry->scope, self::STATE),
+            $entry instanceof DeclaredVariable => $this->ofDeclared($name, $entry->scope, $this->areEffects ? self::CONSTANT : self::STATE),
             $entry instanceof DeclaredConstant => $this->ofDeclared($name, $entry->scope, self::CONSTANT),
-            $entry instanceof BuiltinOperator => in_array($entry->name, self::STATEFUL, true) || ($this->strict && in_array($entry->name, self::IMPURE, true))
+            $entry instanceof BuiltinOperator => in_array($entry->name, self::STATEFUL, true) || (($this->strict || $this->areEffects) && in_array($entry->name, self::IMPURE, true))
+                || ($this->areEffects && $entry->name === 'AssertEq')
                 ? self::STATE
                 : self::CONSTANT,
             default => self::CONSTANT,

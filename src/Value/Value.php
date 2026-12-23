@@ -14,11 +14,18 @@ namespace TlaPhp\Value;
 abstract class Value implements \Stringable
 {
     private ?string $key = null;
+    private ?string $shape = null;
 
     /** A canonical encoding: equal values have equal keys. Used for hashing and fingerprints. */
     public function getKey(): string
     {
         return $this->key ??= $this->computeKey();
+    }
+
+    /** The kinds of values it is made of; see Shape. */
+    public function getShape(): string
+    {
+        return $this->shape ??= Shape::of($this);
     }
 
     abstract protected function computeKey(): string;

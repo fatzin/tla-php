@@ -49,6 +49,8 @@ final class Scope
     public array $selected = [];
     /** @var array<int, array{\Closure, object}> compiled expressions and their nodes, by object id; see Evaluator::evaluate */
     public array $compiled = [];
+    /** @var array<string, \Closure> by name, code for what an instance puts in place of a constant or variable; see Compiler::compileSubstituted */
+    public array $substituted = [];
 
     public function __construct(
         public readonly string $moduleName,

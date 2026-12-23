@@ -112,6 +112,13 @@ final class Model
         return $constant;
     }
 
+    /** The value of a constant that was given one, or whose definition was already evaluated. */
+    public function getKnownConstant(string $name): ?Value
+    {
+        $constant = $this->constants[$name] ?? null;
+        return $constant instanceof Value ? $constant : null;
+    }
+
     /** Reads an expression written in the module's scope, and checks its names. */
     public function parse(string $expression, string $source = '<expression>'): Expr
     {
