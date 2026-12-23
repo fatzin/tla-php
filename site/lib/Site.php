@@ -25,6 +25,7 @@ final class Site
 {
     private const string REPOSITORY = 'https://github.com/fatzin/tla-php';
     private const string URL = 'https://fatzin.github.io/tla-php/';
+    private const string BUGS = 'bug-hunt/bugs.json';
 
     /** @var array<string, Page> by their file in the repository */
     private array $pages = [];
@@ -49,9 +50,12 @@ final class Site
         if (!isset($this->pages['docs/README.md'], $this->pages['bug-hunt/README.md'])) {
             return ['The pages were not found. They are listed by git, so this needs a clone of the repository.'];
         }
+        // The table of bugs is the first page, so the text about Laravel and Symfony has a name of its own.
+        $this->pages['bug-hunt/README.md'] = new Page('bug-hunt/README.md', 'bugs/laravel-symfony.html');
         foreach ($this->pages as $page) {
             $this->read($page);
         }
+        $this->pages[self::BUGS] = $this->getBugsPage();
         foreach ($this->anchors as [$page, $source, $anchor]) {
             if (!in_array($anchor, array_column($this->pages[$source]->headings, 1), true)) {
                 $this->problems[] = "{$page->source}: there is no #{$anchor} in {$source}";
@@ -67,7 +71,7 @@ final class Site
             }
             $this->writePages($name, $menu, $listed);
         }
-        $this->write('index.html', $this->render('home', ['root' => '', 'title' => 'TLA-PHP', 'description' => 'Finds the bugs in PHP applications that need two requests at the same time, by running your code in every order.', 'path' => '']));
+        $this->write('index.html', $this->render('home', ['root' => '', 'title' => 'TLA-PHP', 'description' => 'Finds the bugs in PHP applications that need two requests at the same time, by running your code in every order.', 'path' => ''] + $this->countBugs()));
         $this->checkFrontPage();
         $this->write('404.html', $this->render('missing', ['root' => '/tla-php/', 'title' => 'Not found', 'description' => '', 'path' => '404.html']));
         $this->write('search.json', json_encode($this->getSearchIndex(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
@@ -203,12 +207,57 @@ final class Site
         return $menu;
     }
 
+    /** @return array<string, int> what the front page says about them */
+    private function countBugs(): array
+    {
+        $packages = json_decode((string) file_get_contents("{$this->root}/" . self::BUGS), true, flags: JSON_THROW_ON_ERROR)['packages'];
+        $bugs = array_merge(...array_column($packages, 'bugs'));
+        return ['bugCount' => count($bugs), 'packageCount' => count($packages), 'changeCount' => count(array_column($bugs, 'patch'))];
+    }
+
+    private function getBugsPage(): Page
+    {
+        $page = new Page(self::BUGS, 'bugs/index.html');
+        $page->title = 'Bugs found';
+        $packages = json_decode((string) file_get_contents("{$this->root}/" . self::BUGS), true, flags: JSON_THROW_ON_ERROR);
+        $titles = [];
+        foreach ($packages['packages'] as &$package) {
+            foreach ($package['bugs'] as &$bug) {
+                $bug['link'] = $this->resolve($page, $bug['page']);
+                $bug['kind'] = isset($bug['pull']) ? 'sent' : (isset($bug['patch']) ? 'ready' : (isset($bug['upstream']) ? 'upstream' : 'open'));
+                $bug['size'] = isset($bug['patch']) ? $this->getSize("{$this->root}/bug-hunt/pull-requests/{$bug['patch']}.patch") : null;
+                $titles[] = "{$package['name']}: {$bug['title']}.";
+            }
+            unset($bug);
+        }
+        unset($package);
+        $page->description = count($titles) . ' bugs in ' . count($packages['packages']) . ' PHP packages, found with TLA-PHP.';
+        $page->sections[] = ['', '', implode(' ', $titles)];
+        $page->html = $this->include('bugs', ['packages' => $packages['packages'], 'date' => $packages['date'], 'root' => $page->toRoot()]);
+        return $page;
+    }
+
+    /** @return array{int, int} the lines that a patch adds and removes, without tests and change logs */
+    private function getSize(string $file): array
+    {
+        $size = [0, 0];
+        $isCode = false;
+        foreach (file($file, FILE_IGNORE_NEW_LINES) ?: [] as $line) {
+            if (preg_match('~^(?:\+\+\+|---) (\S+)~', $line, $match) === 1) {
+                $isCode = $match[1] === '/dev/null' ? $isCode : preg_match('~tests?/|\.md$~i', $match[1]) !== 1;
+            } elseif ($isCode && $line !== '' && str_contains('+-', $line[0])) {
+                $size[$line[0] === '+' ? 0 : 1]++;
+            }
+        }
+        return $size;
+    }
+
     /** @return array<string, array<string, string>> */
     private function getBugsMenu(): array
     {
-        $menu = ['Bugs found' => ['bug-hunt/README.md' => 'Laravel and Symfony', 'bug-hunt/more-frameworks/README.md' => 'Other frameworks', 'bug-hunt/reproductions/README.md' => 'Reproductions'], 'Changes' => ['bug-hunt/pull-requests/README.md' => 'Overview'], 'Reports' => []];
+        $menu = ['Bugs found' => [self::BUGS => 'All bugs', 'bug-hunt/README.md' => 'Laravel and Symfony', 'bug-hunt/more-frameworks/README.md' => 'Other frameworks', 'bug-hunt/reproductions/README.md' => 'Reproductions'], 'Changes' => ['bug-hunt/pull-requests/README.md' => 'Overview'], 'Reports' => []];
         foreach ($this->pages as $source => $page) {
-            if (str_starts_with($source, 'bug-hunt/') && basename($source) !== 'README.md') {
+            if ($source !== self::BUGS && str_starts_with($source, 'bug-hunt/') && basename($source) !== 'README.md') {
                 $menu[str_starts_with($source, 'bug-hunt/pull-requests/') ? 'Changes' : 'Reports'][$source] = $page->title;
             }
         }
@@ -234,7 +283,7 @@ final class Site
                 'page' => $page, 'pages' => $this->pages, 'menu' => $menu, 'area' => $area, 'previous' => $link($near(-1)), 'next' => $link($near(1)),
                 'edit' => self::REPOSITORY . "/edit/main/{$source}",
             ]));
-            $this->write((string) preg_replace('~\.html$~', '.md', $page->target), (string) file_get_contents("{$this->root}/{$source}"));
+            $this->write($source === self::BUGS ? 'bugs/bugs.json' : (string) preg_replace('~\.html$~', '.md', $page->target), (string) file_get_contents("{$this->root}/{$source}"));
         }
     }
 
@@ -254,14 +303,19 @@ final class Site
     private function render(string $template, array $with): string
     {
         $with += ['repository' => self::REPOSITORY, 'url' => self::URL, 'area' => ''];
-        $e = Highlighter::escape(...);
-        $include = static function (string $name, array $with) use ($e): string {
+        return $this->include('layout', $with + ['content' => $this->include($template, $with)]);
+    }
+
+    /** @param array<string, mixed> $with */
+    private function include(string $template, array $with): string
+    {
+        return (static function (string $file, array $with): string {
+            $e = Highlighter::escape(...);
             extract($with);
             ob_start();
-            require dirname(__DIR__) . "/templates/{$name}.php";
+            require $file;
             return (string) ob_get_clean();
-        };
-        return $include('layout', $with + ['content' => $include($template, $with)]);
+        })(dirname(__DIR__) . "/templates/{$template}.php", $with);
     }
 
     /** The links of the front page are written by hand. */

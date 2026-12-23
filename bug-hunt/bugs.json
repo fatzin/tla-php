@@ -1,0 +1,361 @@
+{
+  "about": "The table of the website. When a pull request is sent, add \"pull\": {\"url\": ..., \"state\": \"open\"} to its bug.",
+  "date": "2026-12-23",
+  "packages": [
+    {
+      "name": "laravel/framework",
+      "repository": "laravel/framework",
+      "stars": 35431,
+      "downloads": 33738745,
+      "bugs": [
+        {
+          "title": "Two processes hold the same file lock",
+          "page": "pull-requests/laravel.md",
+          "patch": "laravel"
+        },
+        {
+          "title": "A unique job that fails before it starts keeps its lock",
+          "page": "README.md#reproduced",
+          "upstream": {
+            "url": "https://github.com/laravel/framework/pull/61986",
+            "state": "merged"
+          }
+        },
+        {
+          "title": "The unique lock stays when the model of a job was deleted",
+          "page": "README.md#reproduced",
+          "upstream": {
+            "url": "https://github.com/laravel/framework/pull/62947",
+            "state": "closed"
+          }
+        },
+        {
+          "title": "finally runs while jobs of the batch are still pending",
+          "page": "README.md#reproduced"
+        },
+        {
+          "title": "A maxWait longer than the debounce is never enforced",
+          "page": "README.md#reproduced",
+          "upstream": {
+            "url": "https://github.com/laravel/framework/pull/61548",
+            "state": "closed"
+          }
+        },
+        {
+          "title": "Two first hits at the same time count as one in the rate limiter",
+          "page": "README.md#reproduced"
+        },
+        {
+          "title": "An expired ArrayLock is still locked, owned and released",
+          "page": "README.md#reproduced",
+          "upstream": {
+            "url": "https://github.com/laravel/framework/pull/61557",
+            "state": "closed"
+          }
+        },
+        {
+          "title": "Cache::memo()->add() returns true over the value of another process",
+          "page": "README.md#reproduced",
+          "upstream": {
+            "url": "https://github.com/laravel/framework/pull/61556",
+            "state": "closed"
+          }
+        },
+        {
+          "title": "increment() of the database cache counts on from an expired row",
+          "page": "README.md#reproduced",
+          "upstream": {
+            "url": "https://github.com/laravel/framework/pull/61795",
+            "state": "closed"
+          }
+        },
+        {
+          "title": "block($seconds) of the limiters gives up almost a second early",
+          "page": "README.md#reproduced"
+        },
+        {
+          "title": "touch() loses other items of the array cache",
+          "page": "README.md#reproduced",
+          "upstream": {
+            "url": "https://github.com/laravel/framework/pull/59089",
+            "state": "closed"
+          }
+        },
+        {
+          "title": "Container::bind() leaves an old alias in one of its two lists",
+          "page": "README.md#reproduced",
+          "note": "minor"
+        },
+        {
+          "title": "MessageBag takes '1e1' for a duplicate of '10'",
+          "page": "README.md#reproduced",
+          "upstream": {
+            "url": "https://github.com/laravel/framework/pull/62085",
+            "state": "closed"
+          },
+          "note": "minor"
+        },
+        {
+          "title": "Callbacks of a nested transaction run before those of the outer one",
+          "page": "README.md#reproduced",
+          "note": "may be intended"
+        }
+      ]
+    },
+    {
+      "name": "symfony/messenger",
+      "repository": "symfony/symfony",
+      "stars": 31507,
+      "downloads": 8910791,
+      "bugs": [
+        {
+          "title": "A message that a batch could not send keeps its deduplication lock",
+          "page": "README.md#reproduced",
+          "upstream": {
+            "url": "https://github.com/symfony/symfony/pull/70007",
+            "state": "open"
+          }
+        },
+        {
+          "title": "With the outbox, the deduplication lock is released too early",
+          "page": "README.md#reproduced",
+          "upstream": {
+            "url": "https://github.com/symfony/symfony/pull/70008",
+            "state": "merged"
+          }
+        }
+      ]
+    },
+    {
+      "name": "symfony/cache",
+      "repository": "symfony/symfony",
+      "stars": 31507,
+      "downloads": 20108276,
+      "bugs": [
+        {
+          "title": "invalidateTags() misses an item that was saved during a delete",
+          "page": "README.md#reproduced"
+        }
+      ]
+    },
+    {
+      "name": "symfony/lock",
+      "repository": "symfony/symfony",
+      "stars": 31507,
+      "downloads": 8686067,
+      "bugs": [
+        {
+          "title": "A lock says that it still holds after it ended",
+          "page": "pull-requests/symfony.md",
+          "patch": "symfony"
+        }
+      ]
+    },
+    {
+      "name": "symfony/semaphore",
+      "repository": "symfony/symfony",
+      "stars": 31507,
+      "downloads": 144176,
+      "bugs": [
+        {
+          "title": "A semaphore says that it holds after its place was given away",
+          "page": "README.md#reproduced"
+        }
+      ]
+    },
+    {
+      "name": "symfony/stopwatch",
+      "repository": "symfony/symfony",
+      "stars": 31507,
+      "downloads": 18697911,
+      "bugs": [
+        {
+          "title": "The message for a section that is not open can never be shown",
+          "page": "README.md#reproduced",
+          "note": "cosmetic"
+        }
+      ]
+    },
+    {
+      "name": "yiisoft/yii2",
+      "repository": "yiisoft/yii2",
+      "stars": 14272,
+      "downloads": 935161,
+      "bugs": [
+        {
+          "title": "DbCache::add() fails for a key that has expired",
+          "page": "pull-requests/yii2.md",
+          "patch": "yii2"
+        }
+      ]
+    },
+    {
+      "name": "cakephp/cakephp",
+      "repository": "cakephp/cakephp",
+      "stars": 8799,
+      "downloads": 738151,
+      "bugs": [
+        {
+          "title": "Two processes hold the same file lock",
+          "page": "pull-requests/cakephp.md",
+          "patch": "cakephp"
+        },
+        {
+          "title": "reset() of the rate limiter only works for a window of one hour",
+          "page": "more-frameworks/README.md#all-findings"
+        },
+        {
+          "title": "acquireBlocking() with a timeout of 0 refuses a free lock",
+          "page": "more-frameworks/README.md#all-findings"
+        }
+      ]
+    },
+    {
+      "name": "codeigniter4/framework",
+      "repository": "codeigniter4/CodeIgniter4",
+      "stars": 6042,
+      "downloads": 464510,
+      "bugs": [
+        {
+          "title": "Counters in the file cache lose updates: 21 instead of 1,000",
+          "page": "pull-requests/codeigniter4.md",
+          "patch": "codeigniter4"
+        }
+      ]
+    },
+    {
+      "name": "yiisoft/yii2-queue",
+      "repository": "yiisoft/yii2-queue",
+      "stars": 1058,
+      "downloads": 612894,
+      "bugs": [
+        {
+          "title": "Clearing one Redis channel deletes the jobs of another",
+          "page": "pull-requests/yii2-queue.md",
+          "patch": "yii2-queue"
+        }
+      ]
+    },
+    {
+      "name": "slim/http-cache",
+      "repository": "slimphp/Slim-HttpCache",
+      "stars": 116,
+      "downloads": 115411,
+      "bugs": [
+        {
+          "title": "The browser keeps a page that has changed",
+          "page": "pull-requests/slim-httpcache.md",
+          "patch": "slim-httpcache"
+        },
+        {
+          "title": "A weak ETag never matches",
+          "page": "more-frameworks/README.md#all-findings"
+        }
+      ]
+    },
+    {
+      "name": "yiisoft/cache",
+      "repository": "yiisoft/cache",
+      "stars": 46,
+      "downloads": 46780,
+      "bugs": [
+        {
+          "title": "An old value is stored as fresh",
+          "page": "pull-requests/yii-cache.md",
+          "patch": "yii-cache"
+        }
+      ]
+    },
+    {
+      "name": "cakephp/queue",
+      "repository": "cakephp/queue",
+      "stars": 35,
+      "downloads": 27918,
+      "bugs": [
+        {
+          "title": "A unique job that ends quickly blocks all later ones",
+          "page": "pull-requests/cakephp-queue.md",
+          "patch": "cakephp-queue"
+        }
+      ]
+    },
+    {
+      "name": "yiisoft/mutex",
+      "repository": "yiisoft/mutex",
+      "stars": 33,
+      "downloads": 7349,
+      "bugs": [
+        {
+          "title": "An object releases the lock of another one",
+          "page": "pull-requests/yii-mutex.md",
+          "patch": "yii-mutex"
+        }
+      ]
+    },
+    {
+      "name": "yiisoft/rate-limiter",
+      "repository": "yiisoft/rate-limiter",
+      "stars": 30,
+      "downloads": 3819,
+      "bugs": [
+        {
+          "title": "A limit of N lets N - 1 through",
+          "page": "more-frameworks/README.md#all-findings",
+          "note": "may be intended"
+        }
+      ]
+    },
+    {
+      "name": "yiisoft/cache-db",
+      "repository": "yiisoft/cache-db",
+      "stars": 13,
+      "downloads": 571,
+      "bugs": [
+        {
+          "title": "The key \"0\" can be written, but not read or deleted",
+          "page": "pull-requests/yii-cache-db.md",
+          "patch": "yii-cache-db"
+        }
+      ]
+    },
+    {
+      "name": "yiisoft/cache-file",
+      "repository": "yiisoft/cache-file",
+      "stars": 13,
+      "downloads": 13892,
+      "bugs": [
+        {
+          "title": "set() throws when two processes collect the same expired file",
+          "page": "pull-requests/yii-cache-file.md",
+          "patch": "yii-cache-file"
+        }
+      ]
+    },
+    {
+      "name": "laminas/laminas-cache-storage-adapter-filesystem",
+      "repository": "laminas/laminas-cache-storage-adapter-filesystem",
+      "stars": 7,
+      "downloads": 201871,
+      "bugs": [
+        {
+          "title": "checkAndSetItem() overwrites a change of the same second",
+          "page": "pull-requests/laminas-filesystem.md",
+          "patch": "laminas-filesystem"
+        }
+      ]
+    },
+    {
+      "name": "laminas/laminas-cache-storage-adapter-memory",
+      "repository": "laminas/laminas-cache-storage-adapter-memory",
+      "stars": 4,
+      "downloads": 172282,
+      "bugs": [
+        {
+          "title": "A live item is removed although an expired one made room",
+          "page": "pull-requests/laminas-memory.md",
+          "patch": "laminas-memory"
+        }
+      ]
+    }
+  ]
+}

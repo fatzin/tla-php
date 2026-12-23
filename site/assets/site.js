@@ -120,6 +120,35 @@ dialog.addEventListener('keydown', (event) => {
     }
 });
 
+// The table of bugs
+const table = document.querySelector('[data-bugs]');
+if (table) {
+    const search = table.querySelector('input');
+    const filters = all('[data-filter]', table);
+    const filter = () => {
+        const kind = filters.find((button) => button.getAttribute('aria-pressed') === 'true').dataset.filter;
+        const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+        let total = 0;
+        all('[data-package]', table).forEach((group) => {
+            let count = 0;
+            all('[data-kind]', group).forEach((bug) => {
+                const text = `${group.dataset.package} ${bug.textContent}`.toLowerCase();
+                bug.hidden = (kind !== '' && bug.dataset.kind !== kind) || !words.every((word) => text.includes(word));
+                count += bug.hidden ? 0 : 1;
+            });
+            group.hidden = count === 0;
+            group.querySelector('[data-count]').textContent = count === 1 ? '1 bug' : `${count} bugs`;
+            total += count;
+        });
+        table.querySelector('[data-nothing]').hidden = total > 0;
+    };
+    search.addEventListener('input', filter);
+    filters.forEach((button) => button.addEventListener('click', () => {
+        filters.forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
+        filter();
+    }));
+}
+
 // The example of the front page: two requests, one lamp. The steps, the lines and the end are those that `tla php` prints
 // for tests/fixtures/scenarios/laravel/scenarios/PlaceOrderScenario.php; the counts are of its two scenarios.
 const demo = document.querySelector('[data-demo]');
