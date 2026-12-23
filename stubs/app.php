@@ -1384,7 +1384,12 @@ final class LaravelQueue extends \Illuminate\Queue\Queue implements \Illuminate\
             \TlaPhp\op('job_fail', $entry);
             $app['queue.failer']->log($event->connectionName, $event->job->getQueue(), $event->job->getRawBody(), $event->exception);
         });
-        $app['queue.worker']->process($body['connection'], new LaravelJob($app, $body, ['attempts' => $attempts] + $entry), new \Illuminate\Queue\WorkerOptions());
+        $job = new LaravelJob($app, $body, ['attempts' => $attempts] + $entry);
+        if ($attempts > 1 && $job->maxTries() === null && $job->retryUntil() === null) {
+            $name = $job->resolveName();
+            \TlaPhp\note("WARNING: a second delivery of {$name} did not run: it does not say how often it may be tried, and a worker of Laravel then takes it as failed (queue:work without --tries). With --tries=2 it runs again: give the job \$tries to see that");
+        }
+        $app['queue.worker']->process($body['connection'], $job, new \Illuminate\Queue\WorkerOptions());
     }
 }
 

@@ -440,6 +440,7 @@ rule `unique` only read: they are for the message, not for the guarantee.
 ## Delivered twice
 
 Queues and webhooks deliver *at least* once. `redeliveries: 1` delivers one job again; for a webhook, let two processes send the same event.
+A job of Laravel needs `$tries` for that: without it a worker takes the second delivery as failed and does not run it, and the report warns of it.
 
 <!-- tla: exit 12 -->
 ```php

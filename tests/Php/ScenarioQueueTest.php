@@ -98,6 +98,20 @@ final class ScenarioQueueTest extends TestCase
         self::assertStringContainsString('longer than its timeout of 30 s', $report->toText());
     }
 
+    /** What a worker without --tries does not run again would hide a race from who uses --tries. */
+    public function testASecondDeliveryThatLaravelDoesNotRunIsSaid(): void
+    {
+        [$code, $before] = self::laravel("['driver' => 'redis']", body: '');
+        $settings = ['redeliveries' => 1];
+        $report = $this->runCode($code, $settings, $before);
+        self::assertSame('violation', $report->status, $report->toText());
+        self::assertStringNotContainsString('did not run', $report->toText());
+        $report = $this->runCode($code, $settings, str_replace('public $tries = 5;', '', $before));
+        self::assertSame('ok', $report->status, $report->toText());
+        self::assertStringContainsString('WARNING: a second delivery of App\\Slow did not run', $report->toText());
+        self::assertStringNotContainsString('WARNING', $this->runCode($code, before: str_replace('public $tries = 5;', '', $before))->toText());
+    }
+
     public function testAJobOfYiiThatFailedWaitsForTheEndOfItsTtr(): void
     {
         $code = self::yii('Model::record("at", time()); if (count(Model::recorded("starts")) < 2) { throw new \RuntimeException("no"); }', "['class' => 'yii\\queue\\db\\Queue', 'attempts' => 3, 'ttr' => 50]", 2);

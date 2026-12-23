@@ -5661,7 +5661,11 @@ class Worker
         $kept = \TlaPhp\thaw($body, fn ($one) => null);
         $tries = self::tries($kept);
         if ($tries > 0 && $attempts > $tries) {
-            $handle->fail(new MaxAttemptsExceededException(($kept instanceof CallQueuedListener ? $kept->class : $kept::class) . ' has been attempted too many times.'));
+            $name = $kept instanceof CallQueuedListener ? $kept->class : $kept::class;
+            if (!isset($kept->tries) && !method_exists($kept, 'tries')) {
+                \TlaPhp\note("WARNING: a second delivery of {$name} did not run: it does not say how often it may be tried, and a worker of Laravel then takes it as failed (queue:work without --tries). With --tries=2 it runs again: give the job \$tries to see that");
+            }
+            $handle->fail(new MaxAttemptsExceededException("{$name} has been attempted too many times."));
             return;
         }
         try {
