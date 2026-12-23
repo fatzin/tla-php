@@ -111,7 +111,7 @@ the report to the summary of the job. The [GitHub Action](ci.md) uses it.
 
 ### JSON
 
-`--json` prints one object with `exitCode` and `scenarios`. Each scenario has:
+`--json` prints one object with `exitCode` and `scenarios`. A program in PHP gets the same [as an object](api.md). Each scenario has:
 
 | Key | Content |
 | --- | --- |

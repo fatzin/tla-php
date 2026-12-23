@@ -277,7 +277,7 @@ final class Natives
         if (Processes::has($name)) {
             return Processes::reflect($name);
         }
-        return Network::has($name) ? new \ReflectionMethod(Network::class, $name) : (function_exists($name) ? new \ReflectionFunction($name) : null);
+        return Network::has($name) ? new \ReflectionMethod(Network::class, $name) : (HostNames::hasFunction($name) ? new \ReflectionFunction($name) : null);
     }
 
     /** @return array<int, string> */
@@ -1253,7 +1253,7 @@ final class Natives
                 if ($interpreter->isCommandLine && PHP_VERSION_ID < 80500 && strcasecmp(ltrim($args[0], '\\'), 'clone') === 0) {
                     return false;
                 }
-                return $this->has($args[0]) || (function_exists($args[0]) && !isset($this->disabled[strtolower(ltrim($args[0], '\\'))])) || $interpreter->program->findFunction($args[0]) !== null;
+                return $this->has($args[0]) || (HostNames::hasFunction($args[0]) && !isset($this->disabled[strtolower(ltrim($args[0], '\\'))])) || $interpreter->program->findFunction($args[0]) !== null;
             case 'is_callable':
                 if (array_key_exists(2, $args) || array_key_exists('callable_name', $args)) {
                     $args[array_key_exists(2, $args) ? 2 : 'callable_name'] = $this->nameCallable($args[0]);
@@ -1457,7 +1457,7 @@ final class Natives
             case 'get_defined_constants':
                 $own = $interpreter->defined;
                 if (($args[0] ?? false) === false) {
-                    return get_defined_constants() + $own;
+                    return array_diff_key(get_defined_constants(), get_defined_constants(true)['user'] ?? []) + $own;
                 }
                 return array_diff_key(get_defined_constants(true), ['user' => 0]) + ($own === [] ? [] : ['user' => $own]);
             case 'compact':
@@ -1787,7 +1787,7 @@ final class Natives
                     };
                     return $class !== null && (!$class->node instanceof \PhpParser\Node\Stmt\Trait_ || $scope?->class === $class) && (array_key_exists($constant, $class->cases) || (isset($class->constants[$constant]) && $interpreter->canReadConstant($class, $constant, $scope)));
                 }
-                return defined($args[0]) || $interpreter->findDefined(ltrim($args[0], '\\')) !== null || (!$interpreter->isCommandLine && $interpreter->program->findConstant(ltrim($args[0], '\\')) !== null);
+                return HostNames::hasConstant($args[0]) || $interpreter->findDefined(ltrim($args[0], '\\')) !== null || (!$interpreter->isCommandLine && $interpreter->program->findConstant(ltrim($args[0], '\\')) !== null);
             case 'ob_start':
                 if ($interpreter->isCommandLine) {
                     $callback = ($args[0] ?? null) === null ? null : $interpreter->toLambda($args[0], $why);

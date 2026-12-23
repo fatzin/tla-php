@@ -367,6 +367,7 @@ database ended that transaction, `dies here` is a crash, `takes X from the queue
 - [The database](docs/database.md)
 - [Queues, locks and caches](docs/queues-locks-caches.md)
 - [Command line](docs/cli.md)
+- [Using it from PHP](docs/api.md): `TlaPhp\Tla::checkPhp($path)` gives the report as an object
 - [Troubleshooting](docs/troubleshooting.md)
 - [How far to trust it](docs/accuracy.md)
 - [Laravel](docs/frameworks/laravel.md)

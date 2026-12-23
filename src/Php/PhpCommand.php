@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace TlaPhp\Php;
 
+use TlaPhp\Api\InvalidOptions;
+use TlaPhp\Api\Result;
 use TlaPhp\Cli\Application;
 use TlaPhp\Error\TlaError;
-use TlaPhp\Php\Run\Budget;
-use TlaPhp\Php\Run\Objects\LooseFunctions;
-use TlaPhp\Php\Run\Objects\ObjectChecker;
-use TlaPhp\Php\Run\Program;
 
 /**
  * `tla php File.php`: runs the scenarios in a file or directory in every order; a
@@ -30,8 +28,8 @@ final class PhpCommand
     private string $memory = '4G';
     /** @var array<string, string|int> settings of scenarios */
     private array $settings = [];
-    private const int MAX_STATES = 200_000;
     private ?int $maxStates = null;
+    private ?int $maxSeconds = null;
     /** @var list<string> the options given that only one of the two ways of checking has */
     private array $classOptions = [];
     /** @var list<string> */
@@ -55,107 +53,47 @@ final class PhpCommand
         }
         // Also when PHP has no limit: a search without one takes the memory of the whole machine.
         ini_set('memory_limit', $this->memory);
-        $progress = function (string $line): void {
+        $check = new PhpCheck((string) $this->file, $this->class, $this->project, $this->settings, $this->maxStates, $this->maxSeconds, $this->findStuck, $this->workers, $this->scenarioOptions, $this->classOptions, function (string $line): void {
             fwrite($this->stderr, "{$line}\n");
-        };
+        });
         try {
-            $scenarios = new ScenarioRunner((string) $this->file, $this->class, $this->settings, $this->maxStates ?? self::MAX_STATES, $progress, $this->project);
-            if ($scenarios->hasScenarios() || is_dir((string) $this->file)) {
-                return $this->runScenarios($scenarios);
+            if ($this->directory === null) {
+                return $this->check($check);
             }
-            if ($this->scenarioOptions !== []) {
-                fwrite($this->stderr, "{$this->scenarioOptions[0]} is for scenarios, and there is no class with #[Scenario] in {$this->file}.\n");
-                return 1;
+            $found = $check->translate();
+            if (is_array($found)) {
+                return $this->writeFiles($this->directory, ...$found);
             }
-            if ($this->class === null && LooseFunctions::find(new Program((string) $this->file), (string) $this->file) !== null) {
-                return $this->runObjects(null, $progress);
-            }
-            try {
-                $translation = Translator::translate((string) $this->file, $this->class);
-            } catch (TranslationFailure|PhpSourceError $failure) {
-                return $this->runObjects($failure, $progress);
-            }
-            if ($this->directory !== null) {
-                return $this->write($translation, $this->directory);
-            }
-            if ($this->maxStates !== null) {
-                fwrite($this->stderr, "--max-states is for code that is run, and {$this->file} has an exact translation, whose states are all explored.\n");
-                return 1;
-            }
-            $report = (new ClassChecker($translation, $this->findStuck, $this->workers, $progress))->run();
+        } catch (InvalidOptions $error) {
+            fwrite($this->stderr, $error->getMessage() . "\n");
+            return 1;
         } catch (TlaError $error) {
-            return $this->fail($error);
+            $found = $check->refuse((string) $this->file, $error);
         }
-        $this->tell($report->toArray(), $report->toText());
-        return $report->result->exitCode;
-    }
-
-    /** Checks a class without an exact translation, or functions, by running the code in the interpreter. */
-    private function runObjects(TranslationFailure|PhpSourceError|null $failure, \Closure $progress): int
-    {
-        if ($failure !== null && $failure->getExitCode() !== 255) {
-            return $this->fail($failure);
-        }
-        $first = $failure instanceof TranslationFailure ? $failure->errors[0] : $failure;
-        try {
-            $found = ObjectChecker::check(
-                (string) $this->file,
-                $this->class,
-                $this->findStuck,
-                $this->maxStates ?? self::MAX_STATES,
-                $first === null ? null : "line {$first->phpLine}: {$first->reason}",
-                $progress,
-                fn (ObjectChecker $checker) => $this->directory === null ? $checker->run() : $checker->translate(),
-            );
-        } catch (PhpSourceError|TranslationFailure $error) {
-            return $this->fail($error);
-        }
-        if (is_array($found)) {
-            return $this->writeFiles((string) $this->directory, ...$found);
-        }
-        $this->tell($found->toArray(), $found->toText());
+        $this->tell($found, true);
         return $found->exitCode;
     }
 
-    /** Runs each scenario; the exit code is that of the first that did not pass. */
-    private function runScenarios(ScenarioRunner $scenarios): int
+    /** Prints each result as soon as it is there; the exit code is that of the first that did not pass. */
+    private function check(PhpCheck $check): int
     {
-        if ($this->classOptions !== []) {
-            fwrite($this->stderr, "{$this->classOptions[0]} is for classes that are translated to TLA+, not for scenarios.\n");
-            return 1;
-        }
-        if (!$scenarios->hasScenarios()) {
-            fwrite($this->stderr, "There is no class with #[Scenario] in {$this->file}.\n");
-            return 1;
-        }
-        $exitCode = 0;
-        $reports = [];
-        $isFirst = true;
-        foreach ($scenarios->run() as $name => $report) {
-            $code = $report instanceof TlaError ? $report->getExitCode() : $report->exitCode;
-            $exitCode = $exitCode === 0 ? $code : $exitCode;
-            if ($this->isJson) {
-                $reports[] = $report instanceof TlaError ? ['scenario' => $name] + self::describe($report) : $report->toArray();
-                continue;
+        $results = [];
+        foreach ($check->run() as $result) {
+            $results[] = $result;
+            if (!$this->isJson) {
+                $this->tell($result, count($results) === 1);
             }
-            if (!$isFirst) {
-                fwrite($this->stdout, "\n");
-            }
-            $isFirst = false;
-            $text = $report instanceof TlaError ? "{$name} was not run.\n{$report->getMessage()}\n" : $report->toText();
-            fwrite($this->stdout, $text . $this->github?->tell((string) $name, $report instanceof TlaError ? self::describe($report) : $report->toArray(), $text));
         }
+        $report = $check->collect($results);
         if ($this->isJson) {
-            fwrite($this->stdout, self::encode(['exitCode' => $exitCode, 'scenarios' => $reports]));
+            fwrite($this->stdout, $report->toJson());
         }
-        return $exitCode;
+        return $report->exitCode;
     }
 
     /** @param list<string> $arguments */
     private function readArguments(array $arguments): ?string
     {
-        // Another command may have run in this process.
-        Budget::$seconds = null;
         for ($i = 0; $i < count($arguments); $i++) {
             $argument = $arguments[$i];
             // As in `tla check`, one dash or two.
@@ -179,7 +117,7 @@ final class PhpCommand
                     return $option === '--isolation' ? '--isolation needs a level: read committed, repeatable read or serializable.' : "{$option} needs a number.";
                 }
                 if ($option === '--max-seconds') {
-                    Budget::$seconds = (int) $value;
+                    $this->maxSeconds = (int) $value;
                 } elseif ($option === '--max-states') {
                     $this->maxStates = (int) $value;
                 } else {
@@ -192,8 +130,8 @@ final class PhpCommand
                 }
             } elseif ($option === '--project') {
                 $value = $arguments[++$i] ?? null;
-                $path = $value === null ? false : realpath($value);
-                if ($path === false || (!is_file("{$path}/composer.json") && (glob("{$path}/{,*/}*.php", GLOB_BRACE) ?: []) === [])) {
+                $path = $value === null ? null : PhpCheck::findProject($value);
+                if ($path === null) {
                     return '--project needs the directory of an application: the one with its composer.json, or with its pages.';
                 }
                 $this->project = $path;
@@ -235,11 +173,6 @@ final class PhpCommand
             : null;
     }
 
-    private function write(Translation $translation, string $directory): int
-    {
-        return $this->writeFiles($directory, $translation->moduleName, $translation->module, $translation->config, $translation->notes, $translation->skipped);
-    }
-
     /**
      * @param list<string> $notes
      * @param list<string> $skipped
@@ -273,37 +206,19 @@ final class PhpCommand
         return 0;
     }
 
-    /**
-     * Prints the report of a class.
-     *
-     * @param array<string, mixed> $report
-     */
-    private function tell(array $report, string $text): void
+    /** Prints a result. What keeps a class from being checked is an error of the command; for a scenario it is one of several results. */
+    private function tell(Result $result, bool $isFirst): void
     {
-        $name = is_string($report['class'] ?? null) ? $report['class'] : (string) $this->file;
-        fwrite($this->stdout, $this->isJson ? self::encode($report) : $text . $this->github?->tell($name, $report, $text));
-    }
-
-    private function fail(TlaError $error): int
-    {
-        if (!$this->isJson) {
-            fwrite($this->stderr, $error->getMessage() . "\n");
-            fwrite($this->stdout, (string) $this->github?->tell((string) $this->file, self::describe($error), $error->getMessage()));
-            return $error->getExitCode();
+        if ($this->isJson) {
+            fwrite($this->stdout, self::encode($result->toArray()));
+            return;
         }
-        fwrite($this->stdout, self::encode(self::describe($error)));
-        return $error->getExitCode();
-    }
-
-    /** @return array<string, mixed> */
-    private static function describe(TlaError $error): array
-    {
-        $errors = match (true) {
-            $error instanceof TranslationFailure => array_map(static fn (PhpSourceError $error) => ['message' => $error->reason, 'file' => $error->phpFile, 'line' => $error->phpLine], $error->errors),
-            $error instanceof PhpSourceError => [['message' => $error->reason, 'file' => $error->phpFile, 'line' => $error->phpLine]],
-            default => [['message' => $error->getMessage(), 'file' => null, 'line' => null]],
-        };
-        return ['status' => $error->getExitCode() === 150 ? 'syntax-error' : 'not-translated', 'exitCode' => $error->getExitCode(), 'errors' => $errors];
+        $data = $result->toArray();
+        $isRefused = isset($data['errors']) && !isset($data['scenario']);
+        if ($isRefused) {
+            fwrite($this->stderr, $result->text);
+        }
+        fwrite($this->stdout, ($isFirst ? '' : "\n") . ($isRefused ? '' : $result->text) . $this->github?->tell($result->name, $data, $result->text));
     }
 
     /** @param array<string, mixed> $data */

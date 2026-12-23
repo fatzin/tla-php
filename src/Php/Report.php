@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TlaPhp\Php;
 
+use TlaPhp\Api\Step;
 use TlaPhp\Check\CheckResult;
 use TlaPhp\Value\Value;
 
@@ -122,6 +123,35 @@ final readonly class Report
         }
         $line = implode(', ', $items);
         return array_map(static fn (string $item) => "       {$item}", strlen($line) <= 90 ? [$line] : $items);
+    }
+
+    /** @return list<Step> the calls, and then the one that failed or that goes back */
+    public function getSteps(): array
+    {
+        $steps = [];
+        $before = [];
+        foreach ($this->steps as [$call, $state]) {
+            $after = [];
+            foreach ($state as $variable => $value) {
+                $property = $this->translation->properties[$variable];
+                $after["\${$property->name}"] = PhpValue::toCode($value, $property->type);
+            }
+            $steps[] = $this->toStep($call, Step::compare($before, $after));
+            $before = $after;
+        }
+        foreach (array_filter([$this->failedCall, $this->loopCall]) as $call) {
+            $steps[] = $this->toStep($call, []);
+        }
+        return $steps;
+    }
+
+    /** @param list<string> $changes */
+    private function toStep(?Call $call, array $changes): Step
+    {
+        $class = $this->translation->class;
+        return $call === null
+            ? new Step(null, "new {$class->shortName}()", null, $class->file, $class->line, $changes)
+            : new Step(null, $call->toCode(), $call->getResult() ?: null, $call->method->class->file, $call->method->getLine(), $changes);
     }
 
     /** @return array<string, mixed> */

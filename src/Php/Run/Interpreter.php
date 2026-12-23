@@ -3893,7 +3893,7 @@ final class Interpreter
             if (($this->isMissing($name) && !Natives::isOff($name)) || (!$s->isStub && isset($this->natives->disabled[strtolower($name)]))) {
                 throw $this->error('Error', 'Call to undefined function ' . ($namespaced instanceof Node\Name ? $namespaced->toString() : $name) . '()');
             }
-            throw $this->unsupported("The function {$name}() is not modelled" . ($this->natives->isKnown($name) ? ' here: this PHP does not have the extension it comes with' : (function_exists($name) ? '' : ', and was not found in the project')));
+            throw $this->unsupported("The function {$name}() is not modelled" . ($this->natives->isKnown($name) ? ' here: this PHP does not have the extension it comes with' : (HostNames::hasFunction($name) ? '' : ', and was not found in the project')));
         }
         if ($e->isFirstClassCallable()) {
             return $this->nativeLambda($name);
@@ -7661,7 +7661,7 @@ final class Interpreter
         if ($name === 'PHP_SAPI' && $this->isRequest) {
             return $this->isCommandLine ? 'cgi-fcgi' : 'fpm-fcgi';
         }
-        if (defined($name) && !str_contains($name, '\\') && !in_array($name, ['STDIN', 'STDOUT', 'STDERR'], true)) {
+        if (HostNames::hasConstant($name) && !str_contains($name, '\\') && !in_array($name, ['STDIN', 'STDOUT', 'STDERR'], true)) {
             if ($this->isCommandLine && $this->current?->isStub !== true && ($said = Deprecations::describe($name, false)) !== '') {
                 $this->deprecate($said);
                 return @constant($name); // the host would say it once more

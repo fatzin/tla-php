@@ -16,6 +16,7 @@
 - [Checking one class](classes.md) without a scenario
 - [Command line](cli.md): commands, options and exit codes
 - [Continuous integration](ci.md)
+- [Using it from PHP](api.md): run a check from an editor, a bot or a test, and get the report as an object
 - [How far to trust it](accuracy.md): what was compared with real databases and frameworks, and what differs
 
 **Frameworks**

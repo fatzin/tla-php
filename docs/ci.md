@@ -78,6 +78,8 @@ final class ScenariosTest extends TestCase
 The options are those of `tla php`. The search may need more memory than a test usually has, so it raises the limit to 4 GB, or what `--memory` says, and puts it
 back at the end.
 
+For another test framework, or a bot, [call TLA-PHP from PHP](api.md).
+
 ## GitLab CI
 
 ```yaml

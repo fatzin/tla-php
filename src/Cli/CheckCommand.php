@@ -7,13 +7,11 @@ namespace TlaPhp\Cli;
 use TlaPhp\Check\CheckOptions;
 use TlaPhp\Check\Checkpoint;
 use TlaPhp\Check\Messages;
-use TlaPhp\Check\ModelChecker;
 use TlaPhp\Check\Simulation;
+use TlaPhp\Check\SpecificationCheck;
 use TlaPhp\Check\StateDump;
 use TlaPhp\Error\TlaError;
 use TlaPhp\Eval\Model;
-use TlaPhp\Eval\Randomness;
-use TlaPhp\Syntax\Extents;
 use TlaPhp\Value\IntValue;
 
 /** `tla check`: reads the options, which are those of TLC, and checks a specification. */
@@ -272,19 +270,14 @@ final class CheckCommand
             if ($options->isTool) {
                 $this->announce($messages, $spec, $workers, $simulation, $seed);
             }
-            $needsExtents = $options->coverage !== null || $options->dump !== null || $options->traceFiles !== [] || $options->isTool;
-            $model = Model::load($spec, $config, $print, $needsExtents ? new Extents() : null);
-            $model->evaluator->randomness = new Randomness($seed);
-            if ($options->isTool) {
+            $check = new SpecificationCheck($spec, $config, $checkDeadlock, $workers, $simulation, $seed, $options);
+            return $check->run($output, $print, !$options->isTool ? null : static function (Model $model) use ($messages, $output): void {
                 foreach ($model->getLoader()->getModules() as $module) {
                     $output('Semantic processing of module ' . $module->name);
                 }
                 $messages->info(Messages::PARSED, 'SANY finished.');
                 $messages->info(Messages::STARTING, 'Starting... (' . date('Y-m-d H:i:s') . ')');
-            } else {
-                $output('TLA-PHP ' . Application::VERSION . ', checking ' . $model->module->name . " with seed {$seed} (a TLC-compatible model checker)");
-            }
-            return (new ModelChecker($model, $output, $checkDeadlock, $workers, $simulation, $options))->run()->exitCode;
+            })->exitCode;
         } catch (TlaError $error) {
             if ($options->isTool) {
                 $messages->error(Messages::codeOf($error->getExitCode(), $error->getMessage()), $error->getMessage());

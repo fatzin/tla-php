@@ -117,6 +117,7 @@ installs a [skill](skills/tla-php/SKILL.md) into the project. [llms.txt](llms.tx
 | [The database](docs/database.md), [queues, locks and caches](docs/queues-locks-caches.md) | How the models behave |
 | [Laravel](docs/frameworks/laravel.md), [Symfony](docs/frameworks/symfony.md), [CodeIgniter](docs/frameworks/codeigniter.md), [CakePHP](docs/frameworks/cakephp.md), [Yii](docs/frameworks/yii.md), [Laminas and Slim](docs/frameworks/laminas-slim.md), [plain PHP](docs/frameworks/plain-php.md) | An example, what is supported, and what to know |
 | [Command line](docs/cli.md), [continuous integration](docs/ci.md), [troubleshooting](docs/troubleshooting.md) | Options, exit codes and messages |
+| [Using it from PHP](docs/api.md) | A check from an editor, a bot or a test, with the report as an object |
 | [Checking one class](docs/classes.md) | Invariants of a class, without a scenario |
 | [Specifications](docs/tla-plus.md), [proofs](docs/proofs.md) | TLA+ itself: `tla check`, `tla eval`, `tla prove` |
 | [How far to trust it](docs/accuracy.md) | What was compared with real databases and frameworks |

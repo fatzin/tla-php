@@ -573,7 +573,7 @@ final class Reflector
     {
         $name = ltrim($name, '\\');
         $isOwn = array_key_exists($name, $this->interpreter->defined);
-        if (!$isOwn && ((!defined($name) && !in_array($name, ['STDIN', 'STDOUT', 'STDERR'], true)) || str_contains($name, '::'))) {
+        if (!$isOwn && ((!HostNames::hasConstant($name) && !in_array($name, ['STDIN', 'STDOUT', 'STDERR'], true)) || str_contains($name, '::'))) {
             return null;
         }
         $host = $isOwn || PHP_VERSION_ID < 80400 ? null : new \ReflectionConstant($name);
@@ -672,7 +672,7 @@ final class Reflector
         if ($target[0] === 'closure' || $target[0] === 'function') {
             $name = $target[0] === 'closure' ? $target[1]->native : ltrim($target[1], '\\');
             if ($function === null) {
-                return $name !== null && function_exists($name) ? new \ReflectionFunction($name) : null;
+                return $name !== null && HostNames::hasFunction($name) ? new \ReflectionFunction($name) : null;
             }
             if ($this->interpreter->isCommandLine && $function->class === null && str_starts_with($function->file, Program::getStubDirectory()) && function_exists($function->name)) {
                 return new \ReflectionFunction($function->name);
@@ -728,7 +728,7 @@ final class Reflector
                     throw $this->interpreter->unsupported("Reflection of {$native}() is not modelled");
                 }
             }
-            return $native !== null && function_exists($native) ? $this->describeNative(new \ReflectionFunction($native)) : null;
+            return $native !== null && HostNames::hasFunction($native) ? $this->describeNative(new \ReflectionFunction($native)) : null;
         }
         $class = $target[0] === 'closure' ? $target[1]->scope ?? $function->class : $function->class;
         $params = [];

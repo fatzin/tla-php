@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TlaPhp\Php\Run\Objects;
 
+use TlaPhp\Api\Step;
 use TlaPhp\Php\Report;
 
 /**
@@ -105,6 +106,25 @@ final readonly class ObjectReport
     private static function format(int $number, array $call): string
     {
         return sprintf('%3d. %s%s  (line %d)', $number, $call['code'], $call['result'] === '' ? '' : " {$call['result']}", $call['call']['line'] ?? 0);
+    }
+
+    /** @return list<Step> the calls, and then the one that failed or that goes back */
+    public function getSteps(): array
+    {
+        $steps = [];
+        $before = [];
+        foreach ([...$this->steps, ...array_filter([$this->failedCall, $this->loopCall])] as $call) {
+            $after = $before;
+            if (isset($call['state'])) {
+                $after = [];
+                foreach ($call['state'] as $name => [$text]) {
+                    $after["\${$name}"] = $text;
+                }
+            }
+            $steps[] = new Step(null, $call['code'], $call['result'] ?: null, $call['call']['file'] ?? null, $call['call']['line'] ?? null, Step::compare($before, $after));
+            $before = $after;
+        }
+        return $steps;
     }
 
     /** @return array<string, mixed> */
