@@ -78,6 +78,24 @@ final class ModelCheckerTest extends TestCase
         self::assertCounts([0, 21, 12, 7], $result);
     }
 
+    public function testStopsAtTheFirstViolationAmongMoreSuccessorsThanItCouldFind(): void
+    {
+        // The second action has 2^40 successors, more than can be made into actions or visited.
+        [$result, $output] = self::check("---- MODULE Many ----\nEXTENDS Naturals\nVARIABLES x, y\nInit == x = 0 /\\ y = {}\n"
+            . "Next == \\/ x' = 5 /\\ y' = y\n        \\/ \\E S \\in SUBSET (1..40) : x' = 1 /\\ y' = S\nInv == x # 5\n====\n", "INIT Init\nNEXT Next\nINVARIANT Inv\n");
+        self::assertCounts([12, 2, 2, 2], $result);
+        self::assertStringContainsString('Error: Invariant Inv is violated.', $output);
+    }
+
+    public function testPassesAnOperatorOnInARecursiveCall(): void
+    {
+        // As SANY does: except as the last parameter.
+        $module = "---- MODULE Fold ----\nEXTENDS Naturals\nRECURSIVE Fold(_, _, _)\nFold(Op(_, _), v, S) == IF S = {} THEN v ELSE LET w == CHOOSE w \\in S : TRUE IN Fold(Op, Op(v, w), S \\ {w})\n"
+            . "Add(a, b) == a + b\nVARIABLE x\nInit == x = Fold(Add, 0, {1, 2, 3})\nNext == UNCHANGED x\nInv == x = 6\n====\n";
+        [$result] = self::check($module, "INIT Init\nNEXT Next\nINVARIANT Inv\n", false);
+        self::assertCounts([0, 2, 1, 1], $result);
+    }
+
     public function testReportsAnIncompleteSuccessorState(): void
     {
         [$result, $output] = self::checkFile(self::FIXTURES . '/check/Incomplete.tla');

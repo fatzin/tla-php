@@ -931,7 +931,7 @@ final class ModelChecker
                     $event = $this->examine($state, $level, $values, $index, $partial, $encode);
                     $randomness->leave($random);
                     $events[] = $event;
-                    if ($event[0] === self::FATAL || ($event[4] !== null && !($this->options->isContinuing && $event[4][0] === 13))) {
+                    if ($this->endsSearch($event)) {
                         throw new StopExpansion();
                     }
                 });
@@ -965,6 +965,27 @@ final class ModelChecker
         }
         $this->level = $level;
         return $events;
+    }
+
+    /**
+     * Whether the search stops at this event, so that the other successors of its
+     * state need not be found: there may be more of them than there is time for.
+     * It is the rule of merge.
+     *
+     * @param array<int, mixed> $event
+     */
+    private function endsSearch(array $event): bool
+    {
+        if ($event[0] === self::FATAL) {
+            return true;
+        }
+        // An invariant, then an action property.
+        foreach ([$event[3], $event[4]] as $failure) {
+            if ($failure !== null && !($this->options->isContinuing && in_array($failure[0], [12, 13], true))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -2400,7 +2421,9 @@ final class ModelChecker
             $count = count($this->actions);
             try {
                 $this->evaluator->setStates(null);
-                $bindings = iterator_to_array($this->evaluator->enumerateBounds($expr->bounds, $scope, $locals), false);
+                // Past the size of a set that may be built, this is one action, found
+                // successor by successor: `\E S \in SUBSET (1..40)` has too many to make first.
+                $bindings = iterator_to_array($this->evaluator->enumerateBounds($expr->bounds, $scope, $locals, SetValue::$maxSize), false);
             } catch (TlaError) {
                 $bindings = null;
             }

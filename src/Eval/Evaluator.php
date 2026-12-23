@@ -884,9 +884,10 @@ final class Evaluator
      *
      * @param list<Bound> $bounds
      * @param array<string, mixed> $locals
+     * @param int|null $atMost fail rather than give more assignments than this, before the first one
      * @return \Generator<array<string, mixed>>
      */
-    public function enumerateBounds(array $bounds, Scope $scope, array $locals): \Generator
+    public function enumerateBounds(array $bounds, Scope $scope, array $locals, ?int $atMost = null): \Generator
     {
         $slots = [];
         foreach ($bounds as $bound) {
@@ -903,6 +904,15 @@ final class Evaluator
             }
             foreach ($bound->names as $name) {
                 $slots[] = [new Bound([$name], false, null, $bound->span), $set];
+            }
+        }
+        if ($atMost !== null) {
+            $count = 1;
+            foreach ($slots as [, $set]) {
+                $count *= $set->size();
+                if ($count > $atMost) {
+                    throw new TlaEvaluationError("There are more than {$atMost} assignments of the bound names.", $bounds[0]->span);
+                }
             }
         }
         yield from $this->enumerateSlots($slots, 0, $locals);

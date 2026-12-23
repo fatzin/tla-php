@@ -187,8 +187,18 @@ final class NameChecker
                 if (isset($inner[$unit->name]) && !isset($names[$unit->name])) {
                     self::add($inner, $unit->name, $unit->span);
                 }
+                $arities = array_map(static fn (OpDecl $param): int => $param->arity, $unit->params);
+                [$kind, , $announced] = $names[$unit->name] ?? [null, null, null];
+                if ($kind === self::ANNOUNCED && count((array) $announced) === count($arities)) {
+                    // SANY compares only the last parameter with what was announced.
+                    if ($arities !== [] && $arities[count($arities) - 1] !== 0) {
+                        throw new TlaSyntaxError("`{$unit->name}` was announced with RECURSIVE, so SANY does not accept an operator as its last parameter: put it first", $unit->span);
+                    }
+                    // A recursive call may pass on an operator parameter.
+                    $inner[$unit->name][2] = $arities;
+                }
                 $this->checkNode($unit->body, $inner, $nested);
-                self::define($names, $unit->name, $unit->span, array_map(static fn (OpDecl $param): int => $param->arity, $unit->params));
+                self::define($names, $unit->name, $unit->span, $arities);
                 break;
             case FunctionDef::class:
                 self::define($names, $unit->name, $unit->span);
