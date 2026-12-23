@@ -89,6 +89,30 @@ final class TranslatorTest extends TestCase
         self::assertSame([], $translation->checks);
     }
 
+    public function testRefusesAnAttributeThatWouldLeaveACheckOut(): void
+    {
+        $class = static fn (string $attribute): string => "final class A { private int \$a = 0; public function up(): void { \$this->a = 1; } #[Invariant] public function ok(): bool { return true; } {$attribute} public function other(): bool { return false; } }";
+        foreach ([
+            '#[\\TlaPhp\\Php\\Attribute\\Invarient]' => 'There is no attribute TlaPhp\\Php\\Attribute\\Invarient',
+            '#[\\AtEnd]' => 'There is no attribute AtEnd: write `use TlaPhp\\Php\\Attribute\\AtEnd;`',
+            '#[\\TlaPhp\\Attribute\\Invariant]' => 'There is no attribute TlaPhp\\Attribute\\Invariant: write `use TlaPhp\\Php\\Attribute\\Invariant;`',
+        ] as $attribute => $message) {
+            try {
+                self::translate($class($attribute));
+                self::fail("{$attribute} was accepted");
+            } catch (TranslationFailure $failure) {
+                self::assertStringContainsString($message, $failure->getMessage());
+            }
+        }
+    }
+
+    public function testRefusesARangeWithNothingInIt(): void
+    {
+        $this->expectException(TranslationFailure::class);
+        $this->expectExceptionMessage('#[Range] needs two integers, the smaller first');
+        self::translate("final class A { private int \$a = 0; public function up(#[Range(2, 1)] int \$by): void { \$this->a = \$by; } #[Invariant] public function ok(): bool { return true; } }");
+    }
+
     public function testNotesAPhpDocTypeItCannotUse(): void
     {
         $translation = self::translate("class A { /** @var positive-int|'x' */ private int \$a = 1; #[Invariant] public function ok(): bool { return true; } }");

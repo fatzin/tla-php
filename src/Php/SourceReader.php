@@ -13,6 +13,7 @@ use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\ParserFactory;
+use TlaPhp\Php\Run\AttributeRules;
 
 /**
  * Reads classes and enums from PHP files, without running them. A class of
@@ -45,7 +46,7 @@ final class SourceReader
         } elseif (count($classes) > 1) {
             $marked = array_filter($classes, fn (Stmt\ClassLike $node) => array_filter(
                 $node->getMethods(),
-                fn (Stmt\ClassMethod $method) => $this->readAttributes($method->attrGroups, $file, false) !== [],
+                fn (Stmt\ClassMethod $method) => $this->readAttributes($method->attrGroups, $file, '', false) !== [],
             ) !== []);
             $classes = $marked === [] ? $classes : $marked;
         }
@@ -198,7 +199,7 @@ final class SourceReader
     private function readClass(string $name, Stmt\ClassLike $node, string $file): ClassInfo
     {
         $class = new ClassInfo($name, $node->name?->toString() ?? $name, $file, $node->getStartLine(), $node instanceof Stmt\Enum_);
-        if (isset($this->readAttributes($node->attrGroups, $file)['Symmetric'])) {
+        if (isset($this->readAttributes($node->attrGroups, $file, $name)['Symmetric'])) {
             throw new PhpSourceError("#[Symmetric] on {$class->shortName} needs its code to be run", $file, $node->getStartLine());
         }
         // Known before its members are read, which may name it.
@@ -285,7 +286,7 @@ final class SourceReader
             $class,
             $name,
             $node,
-            $this->readAttributes($node->attrGroups, $class->file),
+            $this->readAttributes($node->attrGroups, $class->file, $class->name),
             fn () => $this->readParameters($class, $node),
             fn () => $node->returnType === null || ($node->returnType instanceof Node\Name && in_array($node->returnType->toLowerString(), ['static', 'self'], true) && !$class->isEnum)
                 ? null
@@ -333,7 +334,7 @@ final class SourceReader
             }
             $doc = DocTypeParser::findTag($parameter->getDocComment()?->getText(), 'var')
                 ?? DocTypeParser::findTag($node->getDocComment()?->getText(), 'param', $name);
-            $attributes = $this->readAttributes($parameter->attrGroups, $class->file);
+            $attributes = $this->readAttributes($parameter->attrGroups, $class->file, $class->name);
             $range = $attributes['Range'] ?? null;
             if ($range !== null) {
                 $range = [$range['min'] ?? $range[0] ?? null, $range['max'] ?? $range[1] ?? null];
@@ -434,12 +435,16 @@ final class SourceReader
 
     /**
      * @param array<Node\AttributeGroup> $groups
+     * @param string $owner the full name of the class, or nothing when the attributes are only looked for
      * @return array<string, array<int|string, Expr>>
      */
-    private function readAttributes(array $groups, string $file, bool $withNotes = true): array
+    private function readAttributes(array $groups, string $file, string $owner, bool $withNotes = true): array
     {
         $attributes = [];
         foreach ($groups as $group) {
+            if ($withNotes) {
+                AttributeRules::needImport($group, $owner, $file, fn (string $name) => $this->find($name, $file) !== null);
+            }
             foreach ($group->attrs as $attribute) {
                 $name = $attribute->name->toString();
                 $short = $attribute->name->getLast();

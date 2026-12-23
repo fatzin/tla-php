@@ -21,12 +21,14 @@ use TlaPhp\Php\CheckerOutput;
 use TlaPhp\Php\DocTypeParser;
 use TlaPhp\Php\Kind;
 use TlaPhp\Php\PhpSourceError;
+use TlaPhp\Php\Run\AttributeRules;
 use TlaPhp\Php\Run\Budget;
 use TlaPhp\Php\Run\ClassDef;
 use TlaPhp\Php\Run\Exited;
 use TlaPhp\Php\Run\FunctionDef;
 use TlaPhp\Php\Run\Halt;
 use TlaPhp\Php\Run\Interpreter;
+use TlaPhp\Php\Run\Lambda;
 use TlaPhp\Php\Run\Obj;
 use TlaPhp\Php\Run\Plain;
 use TlaPhp\Php\Run\Program;
@@ -270,6 +272,7 @@ final class ObjectChecker
             if ($method->class?->isStub === true || $method->body === null) {
                 continue;
             }
+            AttributeRules::needImport($method->node, $method->class?->name ?? $method->name, $method->file, fn (string $name) => $this->interpreter->program->find($name) !== null);
             $marks = $this->getMarks($method);
             if (isset($marks[Ignore::class])) {
                 $why = $marks[Ignore::class]['reason'] ?? $marks[Ignore::class][0] ?? '';
@@ -311,7 +314,11 @@ final class ObjectChecker
             if (isset($marks[Refines::class])) {
                 $this->refinements[$key] = Refinement::read($method, $marks[Refines::class]);
             }
-            if ($isCheck || $method->visibility !== 'public' || str_starts_with($key, '__')) {
+            // Of the magic methods only __invoke() is called by name from outside.
+            if ($isCheck || $method->visibility !== 'public' || (str_starts_with($key, '__') && $key !== '__invoke')) {
+                if ($key === '__call') {
+                    $this->skipped[] = "{$method->getLabel()} answers to names that are not known";
+                }
                 continue;
             }
             if ($method->isStatic) {
@@ -551,6 +558,9 @@ final class ObjectChecker
             $result = $this->call($method, $holder->props['all'], $object);
             if ($isNew) {
                 return $result instanceof Obj ? [$result, $this->tellChoices($call), false] : [null, $call, true];
+            }
+            if ($result instanceof Lambda) {
+                $this->interpreter->notes["{$method->getLabel()} returns a closure, which is not called: what it would do is not in the model"] = true;
             }
             $returns = $method->returnType instanceof Node\Identifier ? $method->returnType->toLowerString() : null;
             if (!in_array($returns, ['void', 'never'], true) && !($returns === null && $method->returnType === null && $result === null)) {

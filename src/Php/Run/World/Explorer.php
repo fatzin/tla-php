@@ -77,6 +77,8 @@ final class Explorer
     private array $paused = [];
     /** @var array<string, true>|null classes of the exceptions that processes also end with one after the other */
     private ?array $serialExceptions = null;
+    /** @var array<string, int> by line, the exceptions of processes that ended at the start */
+    private array $startExceptions = [];
     /** The first ending that no serial order has, when it is only told and not a failure. */
     private ?int $outOfOrder = null;
     /** @var array{isolation: string, workers: int, crashes: int, redeliveries: int, delays: list<int>, database: ?string, serial: ?bool} */
@@ -216,6 +218,8 @@ final class Explorer
             $starts = $next;
         }
         $this->first = array_column($starts, 0);
+        // Those of processes that ended before anybody could come between: no order of the others changes them.
+        $this->startExceptions = $this->exceptions;
         foreach ($starts as [$state, $chosen]) {
             [$id, $isNew] = $this->add($state, null, 1);
             $this->starts[$id] ??= $chosen;
@@ -1130,7 +1134,7 @@ final class Explorer
             }
         }
         if ($skipped === []) {
-            $this->serialExceptions = array_fill_keys(array_map(self::classOf(...), array_keys($this->exceptions)), true);
+            $this->serialExceptions = array_fill_keys(array_map(self::classOf(...), array_keys($this->startExceptions + $this->exceptions)), true);
         }
         [$this->exceptions, $this->finished, $this->notes] = $told;
         return $this->serial[$key] = $endings;

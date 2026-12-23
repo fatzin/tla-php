@@ -535,6 +535,11 @@ final class Translator
                 throw new PhpSourceError("#[Range] is for integers, and \${$parameter->name} is {$type}", $file, $parameter->line);
             }
             $bounds = array_map(fn ($bound) => Tla::wrap($this->compiler->constantOf($bound, Type::of(Kind::Int), $method->class, 'The bound')->text), $parameter->range);
+            $numbers = array_map(static fn (string $bound) => filter_var(trim($bound, '()'), FILTER_VALIDATE_INT), $bounds);
+            if (is_int($numbers[0]) && is_int($numbers[1]) && $numbers[0] > $numbers[1]) {
+                // It would be a method that is never called, and said to throw every time.
+                throw new PhpSourceError('#[Range] needs two integers, the smaller first', $file, $parameter->line);
+            }
             $set = implode('..', $bounds);
         } else {
             $set = $this->domainOf($type, $file, $parameter->line)

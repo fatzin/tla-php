@@ -60,7 +60,7 @@ Attributes, in `TlaPhp\Php\Attribute`:
 | `#[Invariant]` | a method that returns `bool` | True in every reachable state, and for all values of its parameters if it has any |
 | `#[Constraint]` | a method that returns `bool` | Do not go on from states where it is false; the result then only covers the others |
 | `#[Eventually]` | a method that returns `bool` | True at some point of every execution; with `after: 'other'`, whenever `other()` was true |
-| `#[Fair]` | a method | Not postponed for ever while it can change the object; `strong: true` also when it only can again and again |
+| `#[Fair]` | a method | Not postponed for ever while it can change the object; `strong: true` also when it only can again and again. It is about the method, and not about each of its arguments |
 | `#[Always]` | a method that returns `bool`, with a parameter `self $before` | True of every call that changes the object: `$before` is the object before it, `$this` the one after it |
 | `#[Refines('Spec.tla')]` | a method that returns an array | What the object does is what a TLA+ specification allows; see [below](#following-a-specification) |
 | `#[View]` | a method | What it returns stands for the object: of two states with the same view only the first is looked at |
@@ -229,6 +229,9 @@ final class MarkingCheck extends \Symfony\Component\Workflow\Marking
 - Where PHP only warns and goes on with null, such as an undefined array key, the
   check stops and says so. It also stops when null is used as a number, when a list
   would get a gap, and in a loop that has not ended after 1000 iterations.
+- `__invoke()` is called like any public method. `__call()` is not, as the names it answers to
+  are not known; the report lists it.
+- A `WeakMap` keeps its entries here, as nothing says when an object is gone. So `count()` of one is refused.
 - A translation does not keep the order of the keys of an `array<K, V>`, so code whose
   result depends on it is refused.
 - Integers of a translation have 32 bits, as in TLC; leaving them is an error, not an overflow.
@@ -239,3 +242,5 @@ final class MarkingCheck extends \Symfony\Component\Workflow\Marking
   exit code 2 and says what grows; `--memory 8G` gives it more than the usual 4 GB.
 - The result holds for the arguments that were tried, for calls that run one at a
   time, and for changes made through the class's methods.
+- Any public method is called at any time, and a real caller may not do that. Before you
+  call a counterexample a bug, look at who calls the method and what they check first.

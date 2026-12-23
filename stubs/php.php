@@ -751,7 +751,13 @@ final class WeakMap implements ArrayAccess, Countable, IteratorAggregate
         $this->check_($object ?? 0);
         $this->entries === null ? \TlaPhp\weak('unset', $this, $object) : $this->entries->offsetUnset($object);
     }
-    public function count(): int { return $this->entries === null ? count(\TlaPhp\weak('all', $this)) : count($this->entries); }
+    public function count(): int
+    {
+        if ($this->entries !== null) {
+            \TlaPhp\unsupported('count() of a WeakMap is not modelled: nothing says here when an object is gone, and its entry with it');
+        }
+        return count(\TlaPhp\weak('all', $this));
+    }
     public function getIterator(): Iterator
     {
         if ($this->entries !== null) {

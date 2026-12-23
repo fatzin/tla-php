@@ -75,6 +75,13 @@ final class ScenarioOrderTest extends TestCase
         self::assertStringNotContainsString('Only when they overlap', $this->runCode(self::wrap($insert))->toText());
     }
 
+    public function testAnExceptionOfAProcessThatNothingCanComeBetweenIsNoOverlap(): void
+    {
+        $report = $this->runCode("#[Scenario] class S { #[Process] public function fail(): void { throw new \\RuntimeException('no setup'); } #[AtEnd] public function fine(): bool { return true; } }");
+        self::assertStringContainsString('fail: RuntimeException: no setup', $report->toText());
+        self::assertStringNotContainsString('Only when they overlap', $report->toText());
+    }
+
     public function testComparesTheCacheAndNotWhetherItIsFilled(): void
     {
         $scenario = static fn (string $body) => "#[Scenario] class S { #[Process(times: 2)] public function count(): void { \$redis = new \\Redis(); \$redis->connect('redis'); {$body} } }";

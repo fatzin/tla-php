@@ -103,19 +103,34 @@ final class AttributeRules
         return $notes;
     }
 
-    /** An attribute of ours written without its `use`, or with another namespace: PHP says nothing about it, and the check it asks for would be left out. */
-    public static function needOwn(ClassDef $class, Program $program): void
+    /**
+     * An attribute of ours written without its `use`, or with another namespace: PHP says nothing about it, and the
+     * check it asks for would be left out.
+     *
+     * @param Node $node a class, a method or a function, and all inside it
+     * @param string $owner the full name of the class or function, which says the namespace it is in
+     * @param \Closure(string): bool $isDeclared whether the project has a class of that name, which is then meant
+     */
+    public static function needImport(Node $node, string $owner, string $file, \Closure $isDeclared): void
     {
-        $namespace = substr($class->name, 0, (int) strrpos($class->name, '\\'));
-        foreach ((new NodeFinder())->findInstanceOf([$class->node], Node\Attribute::class) as $attribute) {
+        $namespace = substr($owner, 0, (int) strrpos($owner, '\\'));
+        foreach ((new NodeFinder())->findInstanceOf([$node], Node\Attribute::class) as $attribute) {
             $name = $attribute->name->toString();
             $at = strrpos($name, '\\');
             $known = 'TlaPhp\\Php\\Attribute\\' . ($at === false ? $name : substr($name, $at + 1));
+            if (str_starts_with($name, 'TlaPhp\\') && !class_exists($name) && !class_exists($known)) {
+                throw new PhpSourceError("There is no attribute {$name}", $file, $attribute->getStartLine());
+            }
             $isNear = substr($name, 0, (int) $at) === $namespace || str_starts_with($name, 'TlaPhp\\');
-            if ($isNear && $name !== $known && class_exists($known) && $program->find($name) === null) {
-                throw new PhpSourceError("There is no attribute {$name}: write `use {$known};`", $class->file, $attribute->getStartLine());
+            if ($isNear && $name !== $known && class_exists($known) && !$isDeclared($name)) {
+                throw new PhpSourceError("There is no attribute {$name}: write `use {$known};`", $file, $attribute->getStartLine());
             }
         }
+    }
+
+    public static function needOwn(ClassDef $class, Program $program): void
+    {
+        self::needImport($class->node, $class->name, $class->file, static fn (string $name) => $program->find($name) !== null);
     }
 
     /**

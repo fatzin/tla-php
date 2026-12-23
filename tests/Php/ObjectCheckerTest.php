@@ -135,6 +135,35 @@ final class ObjectCheckerTest extends TestCase
         self::assertSame(3, $report->distinct);
     }
 
+    public function testRefusesACheckWhoseAttributeWasNotImported(): void
+    {
+        file_put_contents("{$this->directory}/Example.php", "<?php\nnamespace App;\nfinal class Example { private int \$n = 0; public function up(): void { \$this->n = 1; } #[Invariant] public function small(): bool { return \$this->n < 1; } }\n");
+        $this->expectException(PhpSourceError::class);
+        $this->expectExceptionMessage('There is no attribute App\\Invariant: write `use TlaPhp\\Php\\Attribute\\Invariant;`');
+        (new ObjectChecker("{$this->directory}/Example.php", null, false, 1000, 'a test'))->run();
+    }
+
+    public function testDoesNotCountAWeakMapThatKeepsWhatPhpWouldDrop(): void
+    {
+        $this->expectException(PhpSourceError::class);
+        $this->expectExceptionMessage('count() of a WeakMap is not modelled');
+        $this->check('private \WeakMap $seen; private ?object $key = null; public function __construct() { $this->seen = new \WeakMap(); } public function use(): void { $this->key = new \stdClass(); $this->seen[$this->key] = 1; } public function drop(): void { $this->key = null; } #[Invariant] public function noLeftovers(): bool { return count($this->seen) === ($this->key === null ? 0 : 1); }');
+    }
+
+    public function testCallsAnInvokableObjectAndTellsWhatAnswersToAnyName(): void
+    {
+        $report = $this->check('private int $n = 0; public function __invoke(): void { if ($this->n < 3) { $this->n++; } } public function __call(string $name, array $arguments): void {} #[Invariant] public function small(): bool { return $this->n < 2; }');
+        self::assertSame(12, $report->exitCode, $report->toText());
+        self::assertSame(['new Example()', '__invoke()', '__invoke()'], self::calls($report));
+        self::assertSame(['Example::__call() answers to names that are not known'], $report->skipped);
+    }
+
+    public function testSaysThatAReturnedClosureIsNotCalled(): void
+    {
+        $report = $this->check('private int $n = 0; public function counter(): \Closure { return function (): void { $this->n++; }; } #[Invariant] public function small(): bool { return $this->n < 1; }');
+        self::assertStringContainsString('Example::counter() returns a closure, which is not called', $report->toText());
+    }
+
     public function testKeepsWhatIsSharedAndWhatIsStatic(): void
     {
         $report = $this->check(
