@@ -189,19 +189,43 @@ php scripts/check-corpus.php corpus/examples --max-runtime=00:00:30 --jobs=4 --w
 - `bin/tla` runs itself again without Xdebug, which slows every call and turns
   off the JIT, and with OPcache's JIT on. `TLA_PHP_ALLOW_XDEBUG=1` keeps Xdebug.
   Where there is no Xdebug, `-d opcache.enable_cli=1 -d opcache.jit=tracing
-  -d opcache.jit_buffer_size=128M` makes a long check about a quarter faster.
+  -d opcache.jit_buffer_size=128M` makes a long check a quarter to a third faster.
   `tla php` does not gain from the JIT, and turns it off.
 - Expressions, actions and initial predicates are compiled once to nested PHP
   closures, so checking a state walks no syntax tree. Names, instances and the
   variable each `x' = e` assigns are settled while compiling.
+- A check that takes longer than a quarter of a second goes on with PHP that
+  TLA-PHP writes for the model: one function for each action, and one for each
+  definition. Each goes through a file in the temporary directory, which only
+  you can read and which is deleted once it is loaded, because OPcache takes
+  files only. Without OPcache, or where no file can be written, the same text
+  is evaluated. Names of the model are in it only when they are plain
+  identifiers; its strings never are. `-coverage` counts with closures.
+  `TLA_PHP_WRITE=0` keeps the closures, and `TLA_PHP_WRITE=1` writes from the
+  start: the answers are the same, and if you ever see another one, please
+  report it.
 - Constant definitions are evaluated once, and results of constant operators
   are remembered.
 
-On an 8-core Ryzen 7 7800X3D, the Disruptor_MPMC model (112,929 distinct
-states) takes 12 s with one worker and 4 s with 8; the Examples repository
-records 10 s for TLC, on another machine. GameOfLife, with its recursive sums,
-is at the slow end: 50 s with one worker, against 5 s recorded for TLC. To time
-a fixed set of models:
+Seconds that some models of the Examples repository take with one worker, and
+that TLC 2 takes with one worker on the same computer (Ryzen 7 7800X3D, PHP 8.5
+with the JIT, OpenJDK with the serial collector). They are the median of three
+runs for TLA-PHP and one run for TLC, and include the start of PHP and Java:
+
+| Model | Distinct states | TLA-PHP | TLC |
+| --- | ---: | ---: | ---: |
+| nbacg_guer01 | 24,922 | 1.7 | 3.2 |
+| MCFlashWithMutexLive | 8,096 | 2.4 | 8.3 |
+| TokenRing (EWD426) | 46,656 | 3.1 | 1.7 |
+| Barriers | 29,279 | 3.3 | 2.7 |
+| SimplifiedFastPaxos | 1,207 | 3.5 | 1.4 |
+| Disruptor_MPMC | 112,929 | 5.4 | 3.2 |
+| bcastByz | 14,424 | 11 | 9.6 |
+| GameOfLife | 65,536 | 21 | 7.4 |
+| BufferedRandomAccessFile | 3,316 | 48 | 34 |
+
+Models whose time goes to recursive operators over sets, as GameOfLife does, are
+at the slow end. To time a fixed set of models:
 
 ```bash
 php scripts/bench.php corpus/examples --jobs=1 --workers=8

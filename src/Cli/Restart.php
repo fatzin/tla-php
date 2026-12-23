@@ -9,7 +9,7 @@ namespace TlaPhp\Cli;
  * for Composer. Xdebug slows every call down and turns the JIT of OPcache off;
  * its step debugger also prints a warning on every run.
  *
- * The JIT makes a long check of a specification a quarter faster. `tla php`
+ * The JIT makes a long check of a specification a quarter to a third faster. `tla php`
  * runs too much different code for too short a time: it is slower with it.
  *
  * Set TLA_PHP_ALLOW_XDEBUG=1 to keep Xdebug, for example to profile.

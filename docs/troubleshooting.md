@@ -81,6 +81,7 @@ hide a race for years. The scenario does not know of them, and the next change o
 - **`needs the intl extension in the PHP that runs this command`**: CakePHP and CodeIgniter need `intl` themselves. Run `tla` with the PHP that runs the application.
 - **`MissingAppKeyException`** in Laravel: there is no `.env`, as after a fresh clone. `cp .env.example .env && php artisan key:generate`.
 - **It is slow**: `tla` starts PHP again without Xdebug, unless `TLA_PHP_ALLOW_XDEBUG=1` is set. No other setting of PHP is needed.
+  For the model of a specification, [Performance](tla-plus.md#performance) says what else helps.
   With `--project`, the first second or more goes to reading the code of the framework; the application then starts once, and every order goes on from a copy of it. So the number of states decides the rest: see how many there are in the last line,
   and use fewer processes, fewer rows or `--max-states`. A scenario that reads the database in `boot()` or in a service provider starts the application again for every order, which is much slower.
 - **`needs fibers, which this PHP does not have`**: `TLA_PHP_NO_FIBERS=1` is set, as in the [playground](https://fatzin.github.io/tla-php/playground.html), whose PHP runs in a browser. Scenarios have the same answer without fibers, and code with `yield` is refused.
