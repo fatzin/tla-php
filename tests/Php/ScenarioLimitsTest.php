@@ -445,4 +445,15 @@ final class ScenarioLimitsTest extends TestCase
         $report = $this->runCode($directories);
         self::assertSame('ok', $report->status, $report->toText());
     }
+
+    /** Of a file that the code itself wrote, and of one that comes with the project. */
+    public function testRealpathKnowsTheFilesOfAllProcesses(): void
+    {
+        $this->addFile('reports/given.txt', 'x');
+        $code = '#[Scenario] class S { #[Process] public function a(\TlaPhp\Php\App $app) { $r = \TlaPhp\root(); mkdir("$r/cache"); file_put_contents("$r/cache/new", "x");'
+            . ' $seen = [realpath("$r/cache/../cache/new") === "$r/cache/new", realpath("$r/cache/") === "$r/cache", realpath("$r/reports/given.txt") === "$r/reports/given.txt", (new \SplFileInfo("$r/cache/new"))->getRealPath() === "$r/cache/new"]; unlink("$r/cache/new");'
+            . ' Model::record("seen", [...$seen, realpath("$r/cache/new")]); } #[AtEnd] public function ok(): bool { return Model::recorded("seen")[0] === [true, true, true, true, false]; } }';
+        $report = $this->runCode($code);
+        self::assertSame('ok', $report->status, $report->toText());
+    }
 }

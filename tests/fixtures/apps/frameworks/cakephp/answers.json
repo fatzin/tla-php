@@ -1,228 +1,216 @@
 {
     "list": {
         "answers": [
-            [
-                200,
-                "[{\"id\":2,\"name\":\"last cup\",\"price\":\"1010.00\",\"stock\":1},{\"id\":1,\"name\":\"tea\",\"price\":\"2.50\",\"stock\":3}]",
-                {
-                    "content-type": "application/json"
-                }
-            ]
-        ],
-        "rows": {
-            "products": [
-                {
-                    "id": "1",
-                    "name": "tea",
-                    "price": "2.50",
-                    "stock": "3"
-                },
-                {
-                    "id": "2",
-                    "name": "last cup",
-                    "price": "1010.00",
-                    "stock": "1"
-                }
-            ],
-            "sales": []
-        }
+            [200,"[{\"id\":2,\"name\":\"last cup\",\"price\":\"1010.00\",\"stock\":1},{\"id\":1,\"name\":\"tea\",\"price\":\"2.50\",\"stock\":3}]",{"content-type":"application/json"}]
+        ]
     },
     "show": {
         "answers": [
-            [
-                200,
-                "{\"id\":2,\"name\":\"last cup\",\"price\":\"1010.00\",\"stock\":1}",
-                {
-                    "content-type": "application/json"
-                }
-            ],
-            [
-                404,
-                "<!DOCTYPE html>\n<html>\n<head>\n    <meta charset=\"utf-8\">    <title>\n        Error    </title>\n    <link href=\"/favicon.ico\" type=\"image/x-icon\" rel=\"icon\">\n    \n\t<link rel=\"stylesheet\" href=\"/css/normalize.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/milligram.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/fonts.css\">\n\t<link rel=\"stylesheet\" href=\"/css/cake.css\">\n\n            </head>\n<body>\n    <div class=\"error-container\">\n                <h2>Not Found</h2>\n<p class=\"error\">\n    <strong>Error: </strong>\n    The requested address <strong>'/products/99'</strong> was not found on this server.</p>\n        <a href=\"javascript:history.back()\">Back</a>    </div>\n</body>\n</html>\n",
-                {
-                    "content-type": "text/html;charset=utf-8"
-                }
-            ],
-            [
-                404,
-                "<!DOCTYPE html>\n<html>\n<head>\n    <meta charset=\"utf-8\">    <title>\n        Error    </title>\n    <link href=\"/favicon.ico\" type=\"image/x-icon\" rel=\"icon\">\n    \n\t<link rel=\"stylesheet\" href=\"/css/normalize.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/milligram.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/fonts.css\">\n\t<link rel=\"stylesheet\" href=\"/css/cake.css\">\n\n            </head>\n<body>\n    <div class=\"error-container\">\n                <h2>Not Found</h2>\n<p class=\"error\">\n    <strong>Error: </strong>\n    The requested address <strong>'/nothing/here'</strong> was not found on this server.</p>\n        <a href=\"javascript:history.back()\">Back</a>    </div>\n</body>\n</html>\n",
-                {
-                    "content-type": "text/html;charset=utf-8"
-                }
-            ]
-        ],
-        "rows": {
-            "products": [
-                {
-                    "id": "1",
-                    "name": "tea",
-                    "price": "2.50",
-                    "stock": "3"
-                },
-                {
-                    "id": "2",
-                    "name": "last cup",
-                    "price": "1010.00",
-                    "stock": "1"
-                }
-            ],
-            "sales": []
-        }
+            [200,"{\"id\":2,\"name\":\"last cup\",\"price\":\"1010.00\",\"stock\":1}",{"content-type":"application/json"}],
+            [404,"<!DOCTYPE html>\n<html>\n<head>\n    <meta charset=\"utf-8\">    <title>\n        Error    </title>\n    <link href=\"/favicon.ico\" type=\"image/x-icon\" rel=\"icon\">\n    \n\t<link rel=\"stylesheet\" href=\"/css/normalize.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/milligram.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/fonts.css\">\n\t<link rel=\"stylesheet\" href=\"/css/cake.css\">\n\n            </head>\n<body>\n    <div class=\"error-container\">\n                <h2>Not Found</h2>\n<p class=\"error\">\n    <strong>Error: </strong>\n    The requested address <strong>'/products/99'</strong> was not found on this server.</p>\n        <a href=\"javascript:history.back()\">Back</a>    </div>\n</body>\n</html>\n",{"content-type":"text/html;charset=utf-8"}],
+            [404,"<!DOCTYPE html>\n<html>\n<head>\n    <meta charset=\"utf-8\">    <title>\n        Error    </title>\n    <link href=\"/favicon.ico\" type=\"image/x-icon\" rel=\"icon\">\n    \n\t<link rel=\"stylesheet\" href=\"/css/normalize.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/milligram.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/fonts.css\">\n\t<link rel=\"stylesheet\" href=\"/css/cake.css\">\n\n            </head>\n<body>\n    <div class=\"error-container\">\n                <h2>Not Found</h2>\n<p class=\"error\">\n    <strong>Error: </strong>\n    The requested address <strong>'/nothing/here'</strong> was not found on this server.</p>\n        <a href=\"javascript:history.back()\">Back</a>    </div>\n</body>\n</html>\n",{"content-type":"text/html;charset=utf-8"}]
+        ]
     },
     "add": {
         "answers": [
-            [
-                201,
-                "{\"name\":\"milk \\\"whole\\\"\",\"price\":\"1.2\",\"stock\":4,\"id\":3}",
-                {
-                    "content-type": "application/json"
-                }
-            ],
-            [
-                422,
-                "{\"errors\":{\"name\":{\"_isUnique\":\"This value is already in use\"}}}",
-                {
-                    "content-type": "application/json"
-                }
-            ],
-            [
-                422,
-                "{\"errors\":{\"name\":{\"_empty\":\"This field cannot be left empty\"}}}",
-                {
-                    "content-type": "application/json"
-                }
-            ],
-            [
-                200,
-                "[{\"id\":2,\"name\":\"last cup\",\"price\":\"1010.00\",\"stock\":1},{\"id\":3,\"name\":\"milk \\\"whole\\\"\",\"price\":\"1.20\",\"stock\":4},{\"id\":1,\"name\":\"tea\",\"price\":\"2.50\",\"stock\":3}]",
-                {
-                    "content-type": "application/json"
-                }
-            ]
+            [201,"{\"name\":\"milk \\\"whole\\\"\",\"price\":\"1.2\",\"stock\":4,\"id\":3}",{"content-type":"application/json"}],
+            [422,"{\"errors\":{\"name\":{\"_isUnique\":\"This value is already in use\"}}}",{"content-type":"application/json"}],
+            [422,"{\"errors\":{\"name\":{\"_empty\":\"This field cannot be left empty\"}}}",{"content-type":"application/json"}],
+            [200,"[{\"id\":2,\"name\":\"last cup\",\"price\":\"1010.00\",\"stock\":1},{\"id\":3,\"name\":\"milk \\\"whole\\\"\",\"price\":\"1.20\",\"stock\":4},{\"id\":1,\"name\":\"tea\",\"price\":\"2.50\",\"stock\":3}]",{"content-type":"application/json"}]
         ],
-        "rows": {
-            "products": [
-                {
-                    "id": "1",
-                    "name": "tea",
-                    "price": "2.50",
-                    "stock": "3"
-                },
-                {
-                    "id": "2",
-                    "name": "last cup",
-                    "price": "1010.00",
-                    "stock": "1"
-                },
-                {
-                    "id": "3",
-                    "name": "milk \"whole\"",
-                    "price": "1.20",
-                    "stock": "4"
-                }
-            ],
-            "sales": []
-        }
+        "products": [
+            {"id":"1","name":"tea","price":"2.50","stock":"3"},
+            {"id":"2","name":"last cup","price":"1010.00","stock":"1"},
+            {"id":"3","name":"milk \"whole\"","price":"1.20","stock":"4"}
+        ]
     },
     "take": {
         "answers": [
-            [
-                200,
-                "{\"left\":0}",
-                {
-                    "content-type": "application/json"
-                }
-            ],
-            [
-                409,
-                "{\"error\":\"Sold out\"}",
-                {
-                    "content-type": "application/json"
-                }
-            ],
-            [
-                404,
-                "<!DOCTYPE html>\n<html>\n<head>\n    <meta charset=\"utf-8\">    <title>\n        Error    </title>\n    <link href=\"/favicon.ico\" type=\"image/x-icon\" rel=\"icon\">\n    \n\t<link rel=\"stylesheet\" href=\"/css/normalize.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/milligram.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/fonts.css\">\n\t<link rel=\"stylesheet\" href=\"/css/cake.css\">\n\n            </head>\n<body>\n    <div class=\"error-container\">\n                <h2>Not Found</h2>\n<p class=\"error\">\n    <strong>Error: </strong>\n    The requested address <strong>'/products/99/take'</strong> was not found on this server.</p>\n        <a href=\"javascript:history.back()\">Back</a>    </div>\n</body>\n</html>\n",
-                {
-                    "content-type": "text/html;charset=utf-8"
-                }
-            ]
+            [200,"{\"left\":0}",{"content-type":"application/json"}],
+            [409,"{\"error\":\"Sold out\"}",{"content-type":"application/json"}],
+            [404,"<!DOCTYPE html>\n<html>\n<head>\n    <meta charset=\"utf-8\">    <title>\n        Error    </title>\n    <link href=\"/favicon.ico\" type=\"image/x-icon\" rel=\"icon\">\n    \n\t<link rel=\"stylesheet\" href=\"/css/normalize.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/milligram.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/fonts.css\">\n\t<link rel=\"stylesheet\" href=\"/css/cake.css\">\n\n            </head>\n<body>\n    <div class=\"error-container\">\n                <h2>Not Found</h2>\n<p class=\"error\">\n    <strong>Error: </strong>\n    The requested address <strong>'/products/99/take'</strong> was not found on this server.</p>\n        <a href=\"javascript:history.back()\">Back</a>    </div>\n</body>\n</html>\n",{"content-type":"text/html;charset=utf-8"}]
         ],
-        "rows": {
-            "products": [
-                {
-                    "id": "1",
-                    "name": "tea",
-                    "price": "2.50",
-                    "stock": "3"
-                },
-                {
-                    "id": "2",
-                    "name": "last cup",
-                    "price": "1010.00",
-                    "stock": "0"
-                }
-            ],
-            "sales": [
-                {
-                    "id": "1",
-                    "product_id": "2",
-                    "sold_at": "TIME"
-                }
-            ]
-        }
+        "products": [
+            {"id":"1","name":"tea","price":"2.50","stock":"3"},
+            {"id":"2","name":"last cup","price":"1010.00","stock":"0"}
+        ],
+        "sales": [
+            {"id":"1","product_id":"2","sold_at":"TIME"}
+        ]
     },
     "take_safely": {
         "answers": [
-            [
-                200,
-                "{\"left\":0}",
-                {
-                    "content-type": "application/json"
-                }
-            ],
-            [
-                409,
-                "{\"error\":\"Sold out\"}",
-                {
-                    "content-type": "application/json"
-                }
-            ],
-            [
-                200,
-                "{\"left\":2}",
-                {
-                    "content-type": "application/json"
-                }
-            ]
+            [200,"{\"left\":0}",{"content-type":"application/json"}],
+            [409,"{\"error\":\"Sold out\"}",{"content-type":"application/json"}],
+            [200,"{\"left\":2}",{"content-type":"application/json"}]
         ],
-        "rows": {
-            "products": [
-                {
-                    "id": "1",
-                    "name": "tea",
-                    "price": "2.50",
-                    "stock": "2"
-                },
-                {
-                    "id": "2",
-                    "name": "last cup",
-                    "price": "1010.00",
-                    "stock": "0"
-                }
-            ],
-            "sales": [
-                {
-                    "id": "1",
-                    "product_id": "2",
-                    "sold_at": null
-                },
-                {
-                    "id": "2",
-                    "product_id": "1",
-                    "sold_at": null
-                }
-            ]
-        }
+        "products": [
+            {"id":"1","name":"tea","price":"2.50","stock":"2"},
+            {"id":"2","name":"last cup","price":"1010.00","stock":"0"}
+        ],
+        "sales": [
+            {"id":"1","product_id":"2","sold_at":null},
+            {"id":"2","product_id":"1","sold_at":null}
+        ]
+    },
+    "start": {
+        "products": [
+            {"id":"1","name":"tea","price":"2.50","stock":"3"},
+            {"id":"2","name":"last cup","price":"1010.00","stock":"1"}
+        ],
+        "sales": [],
+        "users": [
+            {"id":"1","email":"ana@example.test","name":"Ana","password":"$2y$04$HASH","created_at":null},
+            {"id":"2","email":"ben@example.test","name":"Ben","password":"$2y$04$HASH","created_at":null}
+        ],
+        "orders": [
+            {"id":"1","user_id":"1","state":"open","total":"5.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"2","user_id":"2","state":"paid","total":"1010.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"3","user_id":"1","state":"open","total":"2.50","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null}
+        ],
+        "order_lines": [
+            {"id":"1","order_id":"1","product_id":"1","amount":"2","price":"2.50"},
+            {"id":"2","order_id":"2","product_id":"2","amount":"1","price":"1010.00"},
+            {"id":"3","order_id":"3","product_id":"1","amount":"1","price":"2.50"}
+        ]
+    },
+    "register": {
+        "answers": [
+            [201,"{\"name\":\"Eve\",\"email\":\"eve@example.test\",\"id\":3}",{"content-type":"application/json"}],
+            [422,"{\"errors\":{\"email\":{\"_isUnique\":\"There is one already\"}}}",{"content-type":"application/json"}],
+            [422,"{\"errors\":{\"name\":{\"_empty\":\"Your name, please\"},\"email\":{\"email\":\"The provided value must be an e-mail address\"},\"password\":{\"minLength\":\"The provided value must be at least `8` characters long\"}}}",{"content-type":"application/json"}]
+        ],
+        "users": [
+            {"id":"1","email":"ana@example.test","name":"Ana","password":"$2y$04$HASH","created_at":null},
+            {"id":"2","email":"ben@example.test","name":"Ben","password":"$2y$04$HASH","created_at":null},
+            {"id":"3","email":"eve@example.test","name":"Eve","password":"$2y$04$HASH","created_at":"TIME"}
+        ]
+    },
+    "login": {
+        "answers": [
+            [302,"",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","location":"/login?redirect=%2Faccount","pragma":"no-cache","set-cookie":"PHPSESSID=ID; path=/; HttpOnly; SameSite=Lax, csrfToken=ID; path=/; HttpOnly"}],
+            [200,"<!DOCTYPE html>\n<title>Log in</title>\n<div class=\"message error\" onclick=\"this.classList.add('hidden');\">Log in first</div>\n<form method=\"post\" accept-charset=\"utf-8\" action=\"/login\"><div hidden=\"hidden\"><input type=\"hidden\" name=\"_csrfToken\" value=\"TOKEN\"></div><div class=\"input email required\"><label for=\"email\">Email</label><input type=\"email\" name=\"email\" required=\"required\" id=\"email\"></div><div class=\"input password\"><label for=\"password\">Password</label><input type=\"password\" name=\"password\" id=\"password\"></div><button type=\"submit\">Log in</button></form>",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","pragma":"no-cache"}],
+            [200,"<!DOCTYPE html>\n<title>Log in</title>\n<div class=\"message error\" onclick=\"this.classList.add('hidden');\">Nobody has this address and password</div>\n<form method=\"post\" accept-charset=\"utf-8\" action=\"/login\"><div hidden=\"hidden\"><input type=\"hidden\" name=\"_csrfToken\" value=\"TOKEN\"></div><div class=\"input email required\"><label for=\"email\">Email</label><input type=\"email\" name=\"email\" required=\"required\" id=\"email\" value=\"ana@example.test\"></div><div class=\"input password\"><label for=\"password\">Password</label><input type=\"password\" name=\"password\" id=\"password\" value=\"wrong\"></div><button type=\"submit\">Log in</button></form>",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","pragma":"no-cache"}],
+            [200,"<!DOCTYPE html>\n<title>Log in</title>\n<form method=\"post\" accept-charset=\"utf-8\" action=\"/login\"><div hidden=\"hidden\"><input type=\"hidden\" name=\"_csrfToken\" value=\"TOKEN\"></div><div class=\"input email required\"><label for=\"email\">Email</label><input type=\"email\" name=\"email\" required=\"required\" id=\"email\"></div><div class=\"input password\"><label for=\"password\">Password</label><input type=\"password\" name=\"password\" id=\"password\"></div><button type=\"submit\">Log in</button></form>",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","pragma":"no-cache"}],
+            [302,"",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","location":"http://localhost/account","pragma":"no-cache","set-cookie":"PHPSESSID=ID; path=/; HttpOnly; SameSite=Lax"}],
+            [200,"<!DOCTYPE html>\n<title>Users</title>\n<div class=\"message success\" onclick=\"this.classList.add('hidden')\">Welcome, Ana</div>\n<h1>Ana</h1>\n<form method=\"post\" accept-charset=\"utf-8\" action=\"/logout\"><div hidden=\"hidden\"><input type=\"hidden\" name=\"_csrfToken\" value=\"TOKEN\"></div><button type=\"submit\">Log out</button></form>",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","pragma":"no-cache"}],
+            [200,"<!DOCTYPE html>\n<title>Users</title>\n<h1>Ana</h1>\n<form method=\"post\" accept-charset=\"utf-8\" action=\"/logout\"><div hidden=\"hidden\"><input type=\"hidden\" name=\"_csrfToken\" value=\"TOKEN\"></div><button type=\"submit\">Log out</button></form>",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","pragma":"no-cache"}],
+            [302,"",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","location":"http://localhost/login","pragma":"no-cache"}],
+            [302,"",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","location":"/login?redirect=%2Faccount","pragma":"no-cache","set-cookie":"PHPSESSID=ID; path=/; HttpOnly; SameSite=Lax"}]
+        ]
+    },
+    "login_forged": {
+        "answers": [
+            [403,"<!DOCTYPE html>\n<html>\n<head>\n    <meta charset=\"utf-8\">    <title>\n        Error    </title>\n    <link href=\"/favicon.ico\" type=\"image/x-icon\" rel=\"icon\">\n    \n\t<link rel=\"stylesheet\" href=\"/css/normalize.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/milligram.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/fonts.css\">\n\t<link rel=\"stylesheet\" href=\"/css/cake.css\">\n\n            </head>\n<body>\n    <div class=\"error-container\">\n                <h2>CSRF token from either the request body or request headers did not match or is missing.</h2>\n<p class=\"error\">\n    <strong>Error: </strong>\n    The requested address <strong>'/login'</strong> was not found on this server.</p>\n        <a href=\"javascript:history.back()\">Back</a>    </div>\n</body>\n</html>\n",{"content-type":"text/html;charset=utf-8"}],
+            [302,"",{"cache-control":"no-store, no-cache, must-revalidate","content-type":"text/html;charset=utf-8","expires":"Thu, 19 Nov 1981 08:52:00 GMT","location":"/login?redirect=%2Faccount","pragma":"no-cache","set-cookie":"PHPSESSID=ID; path=/; HttpOnly; SameSite=Lax"}]
+        ]
+    },
+    "order": {
+        "answers": [
+            [201,"{\"id\":4,\"user_id\":1,\"state\":\"open\",\"total\":\"1015.00\",\"version\":1,\"lines\":[{\"order_id\":4,\"amount\":2,\"product\":{\"name\":\"tea\"}},{\"order_id\":4,\"amount\":1,\"product\":{\"name\":\"last cup\"}}],\"pieces\":3}",{"content-type":"application/json"}],
+            [409,"{\"errors\":{\"lines\":{\"1\":[\"Product 2 is sold out\"]}}}",{"content-type":"application/json"}],
+            [422,"{\"errors\":{\"user_id\":{\"naturalNumber\":\"The provided value must be a natural number\"},\"lines\":[{\"amount\":{\"naturalNumber\":\"The provided value must be a natural number\"}}]}}",{"content-type":"application/json"}],
+            [400,"{\"message\":\"Bad Request\",\"url\":\"\\/orders\",\"code\":400}",{"content-type":"application/json"}],
+            [200,"[{\"id\":2,\"name\":\"last cup\",\"price\":\"1010.00\",\"stock\":0},{\"id\":1,\"name\":\"tea\",\"price\":\"2.50\",\"stock\":1}]",{"content-type":"application/json"}]
+        ],
+        "products": [
+            {"id":"1","name":"tea","price":"2.50","stock":"1"},
+            {"id":"2","name":"last cup","price":"1010.00","stock":"0"}
+        ],
+        "orders": [
+            {"id":"1","user_id":"1","state":"open","total":"5.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"2","user_id":"2","state":"paid","total":"1010.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"3","user_id":"1","state":"open","total":"2.50","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"4","user_id":"1","state":"open","total":"1015.00","version":"1","created_at":"TIME","updated_at":"TIME","deleted_at":null}
+        ],
+        "order_lines": [
+            {"id":"1","order_id":"1","product_id":"1","amount":"2","price":"2.50"},
+            {"id":"2","order_id":"2","product_id":"2","amount":"1","price":"1010.00"},
+            {"id":"3","order_id":"3","product_id":"1","amount":"1","price":"2.50"},
+            {"id":"4","order_id":"4","product_id":"1","amount":"2","price":"2.50"},
+            {"id":"5","order_id":"4","product_id":"2","amount":"1","price":"1010.00"}
+        ]
+    },
+    "orders": {
+        "answers": [
+            [200,"{\"orders\":[{\"id\":3,\"user_id\":1,\"state\":\"open\",\"total\":\"2.50\",\"user\":{\"id\":1,\"name\":\"Ana\"},\"lines\":[{\"order_id\":3,\"amount\":1,\"product\":{\"name\":\"tea\"}}],\"pieces\":1},{\"id\":2,\"user_id\":2,\"state\":\"paid\",\"total\":\"1010.00\",\"user\":{\"id\":2,\"name\":\"Ben\"},\"lines\":[{\"order_id\":2,\"amount\":1,\"product\":{\"name\":\"last cup\"}}],\"pieces\":1}],\"pages\":2,\"next\":true,\"total\":3}",{"content-type":"application/json"}],
+            [200,"{\"orders\":[{\"id\":1,\"user_id\":1,\"state\":\"open\",\"total\":\"5.00\",\"user\":{\"id\":1,\"name\":\"Ana\"},\"lines\":[{\"order_id\":1,\"amount\":2,\"product\":{\"name\":\"tea\"}}],\"pieces\":2}],\"pages\":2,\"next\":false,\"total\":3}",{"content-type":"application/json"}],
+            [404,"<!DOCTYPE html>\n<html>\n<head>\n    <meta charset=\"utf-8\">    <title>\n        Error    </title>\n    <link href=\"/favicon.ico\" type=\"image/x-icon\" rel=\"icon\">\n    \n\t<link rel=\"stylesheet\" href=\"/css/normalize.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/milligram.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/fonts.css\">\n\t<link rel=\"stylesheet\" href=\"/css/cake.css\">\n\n            </head>\n<body>\n    <div class=\"error-container\">\n                <h2>Not Found</h2>\n<p class=\"error\">\n    <strong>Error: </strong>\n    The requested address <strong>'/orders?page=9'</strong> was not found on this server.</p>\n        <a href=\"javascript:history.back()\">Back</a>    </div>\n</body>\n</html>\n",{"content-type":"text/html;charset=utf-8"}],
+            [200,"{\"orders\":[{\"id\":2,\"user_id\":2,\"state\":\"paid\",\"total\":\"1010.00\",\"user\":{\"id\":2,\"name\":\"Ben\"},\"lines\":[{\"order_id\":2,\"amount\":1,\"product\":{\"name\":\"last cup\"}}],\"pieces\":1}],\"pages\":1,\"next\":false,\"total\":1}",{"content-type":"application/json"}],
+            [200,"{\"orders\":[],\"pages\":1,\"next\":false,\"total\":0}",{"content-type":"application/json"}]
+        ]
+    },
+    "edit": {
+        "answers": [
+            [200,"{\"version\":2}",{"content-type":"application/json"}],
+            [409,"{\"message\":\"Somebody changed it\",\"url\":\"\\/orders\\/1\",\"code\":409}",{"content-type":"application/json"}],
+            [200,"{\"version\":3}",{"content-type":"application/json"}],
+            [404,"{\"message\":\"Not Found\",\"url\":\"\\/orders\\/99\",\"code\":404}",{"content-type":"application/json"}],
+            [200,"{\"id\":1,\"user_id\":1,\"state\":\"sent\",\"total\":\"5.00\",\"version\":3,\"lines\":[{\"order_id\":1,\"amount\":2,\"product\":{\"name\":\"tea\"}}],\"pieces\":2}",{"content-type":"application/json"}]
+        ],
+        "orders": [
+            {"id":"1","user_id":"1","state":"sent","total":"5.00","version":"3","created_at":"TIME","updated_at":"TIME","deleted_at":null},
+            {"id":"2","user_id":"2","state":"paid","total":"1010.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"3","user_id":"1","state":"open","total":"2.50","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null}
+        ]
+    },
+    "cancel": {
+        "answers": [
+            [204,"",{"content-type":"text/html;charset=utf-8"}],
+            [404,"<!DOCTYPE html>\n<html>\n<head>\n    <meta charset=\"utf-8\">    <title>\n        Error    </title>\n    <link href=\"/favicon.ico\" type=\"image/x-icon\" rel=\"icon\">\n    \n\t<link rel=\"stylesheet\" href=\"/css/normalize.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/milligram.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/fonts.css\">\n\t<link rel=\"stylesheet\" href=\"/css/cake.css\">\n\n            </head>\n<body>\n    <div class=\"error-container\">\n                <h2>Not Found</h2>\n<p class=\"error\">\n    <strong>Error: </strong>\n    The requested address <strong>'/orders/1'</strong> was not found on this server.</p>\n        <a href=\"javascript:history.back()\">Back</a>    </div>\n</body>\n</html>\n",{"content-type":"text/html;charset=utf-8"}],
+            [404,"<!DOCTYPE html>\n<html>\n<head>\n    <meta charset=\"utf-8\">    <title>\n        Error    </title>\n    <link href=\"/favicon.ico\" type=\"image/x-icon\" rel=\"icon\">\n    \n\t<link rel=\"stylesheet\" href=\"/css/normalize.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/milligram.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/fonts.css\">\n\t<link rel=\"stylesheet\" href=\"/css/cake.css\">\n\n            </head>\n<body>\n    <div class=\"error-container\">\n                <h2>Not Found</h2>\n<p class=\"error\">\n    <strong>Error: </strong>\n    The requested address <strong>'/orders/1'</strong> was not found on this server.</p>\n        <a href=\"javascript:history.back()\">Back</a>    </div>\n</body>\n</html>\n",{"content-type":"text/html;charset=utf-8"}],
+            [200,"{\"orders\":[{\"id\":3,\"user_id\":1,\"state\":\"open\",\"total\":\"2.50\",\"user\":{\"id\":1,\"name\":\"Ana\"},\"lines\":[{\"order_id\":3,\"amount\":1,\"product\":{\"name\":\"tea\"}}],\"pieces\":1},{\"id\":2,\"user_id\":2,\"state\":\"paid\",\"total\":\"1010.00\",\"user\":{\"id\":2,\"name\":\"Ben\"},\"lines\":[{\"order_id\":2,\"amount\":1,\"product\":{\"name\":\"last cup\"}}],\"pieces\":1}],\"pages\":1,\"next\":false,\"total\":2}",{"content-type":"application/json"}]
+        ],
+        "products": [
+            {"id":"1","name":"tea","price":"2.50","stock":"5"},
+            {"id":"2","name":"last cup","price":"1010.00","stock":"1"}
+        ],
+        "orders": [
+            {"id":"1","user_id":"1","state":"open","total":"5.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":"TIME"},
+            {"id":"2","user_id":"2","state":"paid","total":"1010.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"3","user_id":"1","state":"open","total":"2.50","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null}
+        ]
+    },
+    "report": {
+        "answers": [
+            [200,"{\"paid\":1010,\"in_stock\":4}",{"content-type":"application/json"}],
+            [200,"{\"paid\":1010,\"in_stock\":4}",{"content-type":"application/json"}],
+            [200,"{\"paid\":0,\"in_stock\":4}",{"content-type":"application/json"}]
+        ],
+        "products": [
+            {"id":"1","name":"tea","price":"2.50","stock":"2"},
+            {"id":"2","name":"last cup","price":"1010.00","stock":"2"}
+        ],
+        "sales": [
+            {"id":"1","product_id":"1","sold_at":"TIME"}
+        ],
+        "orders": [
+            {"id":"1","user_id":"1","state":"open","total":"5.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"2","user_id":"2","state":"paid","total":"1010.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":"TIME"},
+            {"id":"3","user_id":"1","state":"open","total":"2.50","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null}
+        ]
+    },
+    "broken": {
+        "answers": [
+            [500,"<!DOCTYPE html>\n<html>\n<head>\n    <meta charset=\"utf-8\">    <title>\n        Error    </title>\n    <link href=\"/favicon.ico\" type=\"image/x-icon\" rel=\"icon\">\n    \n\t<link rel=\"stylesheet\" href=\"/css/normalize.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/milligram.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/fonts.css\">\n\t<link rel=\"stylesheet\" href=\"/css/cake.css\">\n\n            </head>\n<body>\n    <div class=\"error-container\">\n                <h2>An Internal Error Has Occurred.</h2>\n<p class=\"error\">\n    <strong>Error: </strong>\n    An Internal Error Has Occurred.</p>\n        <a href=\"javascript:history.back()\">Back</a>    </div>\n</body>\n</html>\n",{"content-type":"text/html;charset=utf-8"}],
+            [404,"<!DOCTYPE html>\n<html>\n<head>\n    <meta charset=\"utf-8\">    <title>\n        Error    </title>\n    <link href=\"/favicon.ico\" type=\"image/x-icon\" rel=\"icon\">\n    \n\t<link rel=\"stylesheet\" href=\"/css/normalize.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/milligram.min.css\">\n\t<link rel=\"stylesheet\" href=\"/css/fonts.css\">\n\t<link rel=\"stylesheet\" href=\"/css/cake.css\">\n\n            </head>\n<body>\n    <div class=\"error-container\">\n                <h2>Not Found</h2>\n<p class=\"error\">\n    <strong>Error: </strong>\n    The requested address <strong>'/products'</strong> was not found on this server.</p>\n        <a href=\"javascript:history.back()\">Back</a>    </div>\n</body>\n</html>\n",{"content-type":"text/html;charset=utf-8"}]
+        ]
+    },
+    "expire": {
+        "answers": [
+            [0,"Order 1 of 5.00 expired\n",[]],
+            [0,"Order 1 of 5.00 expired\n",[]],
+            [1,"",[]],
+            [200,"{\"orders\":[{\"id\":3,\"user_id\":1,\"state\":\"open\",\"total\":\"2.50\",\"user\":{\"id\":1,\"name\":\"Ana\"},\"lines\":[{\"order_id\":3,\"amount\":1,\"product\":{\"name\":\"tea\"}}],\"pieces\":1},{\"id\":2,\"user_id\":2,\"state\":\"paid\",\"total\":\"1010.00\",\"user\":{\"id\":2,\"name\":\"Ben\"},\"lines\":[{\"order_id\":2,\"amount\":1,\"product\":{\"name\":\"last cup\"}}],\"pieces\":1}],\"pages\":1,\"next\":false,\"total\":2}",{"content-type":"application/json"}]
+        ],
+        "products": [
+            {"id":"1","name":"tea","price":"2.50","stock":"5"},
+            {"id":"2","name":"last cup","price":"1010.00","stock":"1"}
+        ],
+        "orders": [
+            {"id":"1","user_id":"1","state":"open","total":"5.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":"TIME"},
+            {"id":"2","user_id":"2","state":"paid","total":"1010.00","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null},
+            {"id":"3","user_id":"1","state":"open","total":"2.50","version":"1","created_at":"TIME","updated_at":null,"deleted_at":null}
+        ]
     }
 }

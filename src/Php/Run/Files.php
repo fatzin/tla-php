@@ -134,6 +134,12 @@ final class Files
         return $this->getWritten($path) !== null || $this->getGivenKind($file) === 'file' || ($this->isShared($file) && $this->ask('exists', $file, [], true));
     }
 
+    /** The whole path of what a process made, or null when there is nothing. */
+    public function findReal(string $path): ?string
+    {
+        return $this->has($path) || $this->hasDirectory($path) ? $this->clean($path) : null;
+    }
+
     private function getGivenKind(string $file): ?string
     {
         return $this->inProject($file) === null || str_starts_with(basename($file), '.env') ? null : (is_file($file) ? 'file' : (is_dir($file) ? 'directory' : null));

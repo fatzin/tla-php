@@ -72,9 +72,9 @@ final class FrameworkAppsTest extends TestCase
         $races = [
             'cancel' => ["request('DELETE', '/orders/1')", "request('POST', '/orders/1/cancel')", "Model::rows('products')[0]['stock'] === 5"],
             'edit' => ["request('PUT', '/orders/1', {$body})", "request('PATCH', '/orders/1/state', {$body})", 'count(array_filter(App::answers(), fn ($status) => $status === 200)) === 1'],
-            'register' => ["submit('/register', {$user})", "submit('/register-safely', {$user})", 'max(App::answers()) < 500'],
+            'register' => ["submit('/register', {$user})", "submit('/register-safely', {$user})", "max(App::answers()) < 500 && count(Model::rows('users')) === 3"],
         ];
-        foreach (['codeigniter' => ['cancel', 'edit', 'register']] as $app => $names) {
+        foreach (['codeigniter' => ['cancel', 'edit', 'register'], 'cakephp' => ['cancel', 'edit', 'register']] as $app => $names) {
             foreach ($names as $name) {
                 yield "{$app} {$name}" => [$app, ...$races[$name]];
             }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use Cake\Database\Expression\QueryExpression;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
@@ -25,5 +26,11 @@ class ProductsTable extends Table
     {
         $rules->add($rules->isUnique(['name']));
         return $rules;
+    }
+
+    /** The stock without so many: the database counts, and not PHP. */
+    public function newExprForStock(int $amount): QueryExpression
+    {
+        return new QueryExpression('stock = stock - ' . $amount);
     }
 }

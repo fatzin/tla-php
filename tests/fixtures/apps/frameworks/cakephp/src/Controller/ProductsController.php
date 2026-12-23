@@ -51,9 +51,4 @@ class ProductsController extends AppController
         });
         return $left === null ? $this->say(['error' => 'Sold out'], 409) : $this->say(['left' => $left]);
     }
-
-    private function say(mixed $data, int $status = 200): Response
-    {
-        return $this->response->withType('application/json')->withStatus($status)->withStringBody(json_encode($data, JSON_THROW_ON_ERROR));
-    }
 }

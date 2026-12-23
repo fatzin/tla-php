@@ -1229,7 +1229,7 @@ final class Natives
                 return $name($this->findFile($name, $args[0]));
             case 'realpath':
                 $file = $this->findFile($name, str_starts_with($args[0], '/') ? $args[0] : $interpreter->program->getRoot() . "/{$args[0]}");
-                return file_exists($file) ? $file : false;
+                return file_exists($file) ? $file : ($this->files()?->findReal((string) $args[0]) ?? false);
             case 'scandir':
                 if ($this->files() !== null) {
                     return $this->files()->list($args[0], $args[1] ?? SCANDIR_SORT_ASCENDING);
