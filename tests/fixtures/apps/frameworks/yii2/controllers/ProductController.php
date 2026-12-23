@@ -11,6 +11,8 @@ use yii\web\NotFoundHttpException;
 
 class ProductController extends Controller
 {
+    public $enableCsrfValidation = false;
+
     public function actionIndex()
     {
         return Product::find()->orderBy('name')->all();
