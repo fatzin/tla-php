@@ -157,6 +157,30 @@ final class SymfonyAppTest extends TestCase
         self::assertStringContainsString('Database: PostgreSQL', $text);
     }
 
+    /**
+     * A template is compiled by the first run of a process only. When it runs again from its start, which it does without the memory
+     * to keep it where it stopped, its random values have to be the same, or the token of a form is not the one in the session.
+     */
+    public function testAFileInTheCacheOfTheSystemDoesNotChangeTheRandomValues(): void
+    {
+        $values = [];
+        foreach (['', 'tempnam($directory, "a"); $names = [tempnam($directory, "a"), tempnam($directory, "a")]; if ($names[0] === $names[1]) { throw new \LogicException("the same name"); }'] as $code) {
+            file_put_contents($this->file, '<?php
+                use TlaPhp\Php\{App, Model};
+                use TlaPhp\Php\Attribute\{AtEnd, Process, Scenario};
+                #[Scenario] final class RandomScenario
+                {
+                    #[Process] public function p(App $app): void { $directory = ' . var_export(self::APP . '/var/cache/prod', true) . "; {$code}" . ' Model::record("value", bin2hex(random_bytes(8))); }
+                    #[AtEnd] public function shows(): bool { throw new \LogicException("value " . Model::recorded("value")[0]); }
+                }');
+            $result = iterator_to_array((new ScenarioRunner($this->file, null, [], 5_000, null, self::APP))->run(), false)[0];
+            $text = $result instanceof \Throwable ? $result->getMessage() : $result->toText();
+            self::assertSame(1, preg_match('/value [0-9a-f]{16}/', $text, $match), $text);
+            $values[] = $match[0];
+        }
+        self::assertSame($values[0], $values[1]);
+    }
+
     /** The container is compiled, and makes its services itself: what #[Bind] gives stands in where it does, or the scenario is refused. */
     public function testGivesWhatTheScenarioBinds(): void
     {

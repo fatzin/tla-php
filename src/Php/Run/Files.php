@@ -39,6 +39,8 @@ final class Files
     /** @var array<int, array{string, string}> the lock of each open stream that has one */
     private array $locks = [];
     private ?bool $isSymfony = null;
+    /** How many temporary files this process made in the cache of the system. */
+    private int $made = 0;
 
     public function __construct(private readonly Interpreter $interpreter)
     {
@@ -46,7 +48,7 @@ final class Files
 
     public function reset(): void
     {
-        [$this->own, $this->times, $this->directories, $this->open, $this->paths, $this->locks] = [[], [], [], [], [], []];
+        [$this->own, $this->times, $this->directories, $this->open, $this->paths, $this->locks, $this->made] = [[], [], [], [], [], [], 0];
     }
 
     public function copy(): self
@@ -409,7 +411,9 @@ final class Files
                 return true;
             case 'tempnam':
                 // In the directory for temporary files when there is no such one.
-                $file = ($this->hasDirectory($a[0] ?? '') ? rtrim($this->clean($a[0]), '/') : '/tmp') . '/' . ($a[1] ?? '') . $this->interpreter->natives->makeName(6);
+                $file = ($this->hasDirectory($a[0] ?? '') ? rtrim($this->clean($a[0]), '/') : '/tmp') . '/' . ($a[1] ?? '');
+                // A template is compiled the first time only. When the process runs again, its random values have to be the same as then.
+                $file .= $this->isCache($file) ? substr(md5("{$this->interpreter->natives->seed} file " . ++$this->made), 0, 6) : $this->interpreter->natives->makeName(6);
                 $this->put($file, '');
                 return $file;
             case 'touch':
