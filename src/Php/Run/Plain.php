@@ -18,7 +18,7 @@ final class Plain implements Bridge
             'dialect' => 'mysql',
             default => throw $interpreter->unsupported(match (true) {
                 $operation === 'choose' => 'A random value',
-                in_array($operation, ['begin', 'commit', 'rollback', 'savepoint', 'release', 'rollback_to', 'in_transaction', 'sql', 'statement', 'declare', 'rows', 'columns', 'next_number'], true) => 'A database',
+                in_array($operation, ['begin', 'commit', 'rollback', 'savepoint', 'release', 'rollback_to', 'in_transaction', 'isolate', 'sql', 'statement', 'declare', 'rows', 'columns', 'next_number'], true) => 'A database',
                 str_contains($operation, 'cache') => 'A cache',
                 str_contains($operation, 'lock') => 'A lock',
                 in_array($operation, ['push', 'waiting', 'failed'], true) => 'A queue',

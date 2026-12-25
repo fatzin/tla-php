@@ -43,6 +43,81 @@ final class PostgresScenarioTest extends TestCase
         }
     }
 
+    /** What a real MySQL 8.4 was seen to do: the isolation is for the next transaction, and a statement alone that looks at a table is one. */
+    public function testTheIsolationOfTheNextTransactionIsForThatOneOnly(): void
+    {
+        $code = '#[Scenario] class S { public function setUp(): void { ' . self::ITEMS . ' Model::insert("items", ["name" => "a", "stock" => 1]); }
+            #[Process] public function write(\PDO $db): void { $db->exec("UPDATE items SET stock = stock + 1"); }
+            #[Process] public function read(\PDO $db): void {
+                $db->exec("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ"); BETWEEN
+                $db->beginTransaction();
+                $read = fn () => $db->query("SELECT stock FROM items WHERE id = 1")->fetchColumn();
+                Model::record("same", $read() === $read());
+                $db->commit();
+            }
+            #[AtEnd] public function same(): bool { return Model::recorded("same") === [true]; } }';
+        $kept = ['', '$db->query("SELECT 1")->fetchAll();', '$db->exec("SET NAMES utf8mb4");', '$db->exec("SET TRANSACTION ISOLATION LEVEL READ COMMITTED"); $db->exec("set transaction isolation level repeatable read");', '$db->exec("SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ"); $db->query("SELECT * FROM items")->fetchAll();'];
+        $gone = ['$db->query("SELECT * FROM items")->fetchAll();', '$db->exec("UPDATE items SET stock = 5 WHERE id = 9");', '$db->beginTransaction(); $db->commit();', '$db->exec("BEGIN"); $db->exec("ROLLBACK");', '$db->exec("COMMIT");', '$db->exec("SET TRANSACTION ISOLATION LEVEL READ COMMITTED");', '$db->exec("SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED");'];
+        foreach ([[0, $kept], [12, $gone]] as [$exitCode, $statements]) {
+            foreach ($statements as $between) {
+                $report = $this->runCode(str_replace('BETWEEN', $between, $code));
+                self::assertSame($exitCode, $report->exitCode, $between . $report->toText());
+            }
+        }
+        $report = $this->runCode('#[Scenario] class S { #[Process] public function p(\PDO $db): void {
+            $db->beginTransaction();
+            try { $db->exec("SET TRANSACTION ISOLATION LEVEL READ COMMITTED"); } catch (\PDOException $e) { Model::record("error", $e->getMessage()); }
+            $db->commit();
+        } #[AtEnd] public function ok(): bool { return Model::recorded("error") === ["SQLSTATE[25001]: Active sql transaction: 1568 Transaction characteristics can\'t be changed while a transaction is in progress"]; } }');
+        self::assertSame(0, $report->exitCode, $report->toText());
+    }
+
+    /** In PostgreSQL it is for the transaction that is open, before its first statement. */
+    public function testTheIsolationOfTheOpenTransactionIsSetBeforeEverythingElse(): void
+    {
+        $code = '#[Scenario(database: "postgres")] class S { public function setUp(): void { ' . self::ITEMS . ' Model::insert("items", ["name" => "a", "stock" => 1]); }
+            #[Process] public function write(\PDO $db): void { $db->exec("UPDATE items SET stock = stock + 1"); }
+            #[Process] public function read(\PDO $db): void {
+                BEFORE
+                $db->beginTransaction(); INSIDE
+                $read = fn () => $db->query("SELECT stock FROM items WHERE id = 1")->fetchColumn();
+                Model::record("same", $read() === $read());
+                $db->commit();
+            }
+            #[AtEnd] public function same(): bool { return Model::recorded("same") === [true]; } }';
+        $set = '$db->exec("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");';
+        self::assertSame(0, $this->runCode(strtr($code, ['BEFORE' => '', 'INSIDE' => $set]))->exitCode);
+        $report = $this->runCode(strtr($code, ['BEFORE' => $set, 'INSIDE' => '']));
+        self::assertSame(12, $report->exitCode);
+        self::assertStringContainsString('SET TRANSACTION ISOLATION LEVEL was sent without a transaction: PostgreSQL only warns', $report->toText());
+        self::assertSame(12, $this->runCode(strtr($code, ['BEFORE' => '$db->beginTransaction();' . $set . '$db->commit();', 'INSIDE' => '']))->exitCode);
+        foreach (['$db->query("SELECT 1")->fetchAll();' => 'must be called before any query', '$db->exec("SAVEPOINT a");' => 'must not be called in a subtransaction'] as $first => $message) {
+            $report = $this->runCode(strtr($code, ['BEFORE' => '', 'INSIDE' => $first . $set]));
+            self::assertStringContainsString("SQLSTATE[25001]: Active sql transaction: 7 ERROR:  SET TRANSACTION ISOLATION LEVEL {$message}", $report->toText());
+        }
+    }
+
+    /** As the session handler of Symfony writes it. */
+    public function testSetsSeveralColumnsAtOnce(): void
+    {
+        $code = '#[Scenario(database: "postgres")] class S { public function setUp(): void { ' . self::ITEMS . ' Model::insert("items", ["name" => "a", "stock" => 1]); }
+            #[Process] public function p(\PDO $db): void {
+                try { $db->exec("SQL"); } catch (\PDOException $e) { Model::record("error", explode("\n", $e->getMessage())[0]); }
+            }
+            #[AtEnd] public function shows(): bool { throw new \LogicException(json_encode([[Model::rows("items")[0]["name"], Model::rows("items")[0]["stock"]], Model::recorded("error")])); } }';
+        $given = 'INSERT INTO items (id, name, stock) VALUES (1, \'b\', 5) ON CONFLICT (id) DO UPDATE SET';
+        $columns = 'source for a multiple-column UPDATE item must be a sub-SELECT or ROW() expression';
+        foreach ([
+            "{$given} (name, stock) = (EXCLUDED.name, EXCLUDED.stock + items.stock)" => '[["b",6],[]]',
+            "{$given} (name) = ROW(excluded.name), stock = 9" => '[["b",9],[]]',
+            "UPDATE items SET (name, stock) = ROW('c', stock + 1) WHERE id = 1" => '[["c",2],[]]',
+            "UPDATE items SET (name, stock) = ('c')" => '[["a",1],["SQLSTATE[0A000]: Feature not supported: 7 ERROR:  ' . $columns . '"]]',
+            "UPDATE items SET (name, stock) = ('c', 1, 2)" => '[["a",1],["SQLSTATE[42601]: Syntax error: 7 ERROR:  number of columns does not match number of values"]]',
+        ] as $sql => $expected) {
+            self::assertStringContainsString($expected, $this->runCode(str_replace('SQL', $sql, $code))->toText(), $sql);
+        }
+    }
+
     public function testOnlyOneTakesTheLastOne(): void
     {
         $code = '#[Scenario(database: "postgres")] class S { public function setUp(): void { ' . self::ITEMS . ' Model::insert("items", ["name" => "a", "stock" => 1]); }

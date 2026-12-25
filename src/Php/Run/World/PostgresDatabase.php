@@ -54,6 +54,20 @@ final class PostgresDatabase extends Database
         $this->state['tx'][$process] += ['aborted' => false, 'implicit' => false, 'statement' => null, 'touched' => [], 'ids' => null, 'free' => null, 'stale' => false, 'floor' => null];
     }
 
+    /** SET TRANSACTION ISOLATION LEVEL, which has to come before everything else in the transaction. */
+    public function isolate(int $process, string $isolation, bool $hasSent, bool $isInSavepoint): void
+    {
+        $this->needHealthy($process);
+        if ($this->state['tx'][$process]['isolation'] === $isolation) {
+            return;
+        }
+        if ($hasSent || $isInSavepoint) {
+            $this->abort($process);
+            throw Postgres::fail('transaction', '25001', 'Active sql transaction', 'SET TRANSACTION ISOLATION LEVEL ' . ($hasSent ? 'must be called before any query' : 'must not be called in a subtransaction'));
+        }
+        $this->state['tx'][$process]['isolation'] = $isolation;
+    }
+
     public function isOpen(int $process): bool
     {
         return isset($this->state['tx'][$process]) && !$this->state['tx'][$process]['implicit'];

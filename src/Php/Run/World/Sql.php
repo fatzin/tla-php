@@ -341,6 +341,10 @@ final class Sql
     {
         $set = [];
         do {
+            if (self::$isPostgres && $this->accept('(')) {
+                $set = [...$set, ...$this->rowAssignment()];
+                continue;
+            }
             $column = $this->name();
             while ($this->accept('.')) {
                 if ($set !== [] && $target !== $column) {
@@ -352,6 +356,37 @@ final class Sql
             $set[$column] = $this->expression();
         } while ($this->accept(','));
         return $set;
+    }
+
+    /**
+     * `(a, b) = (1, 2)` or `(a, b) = ROW(1, 2)`, after the first parenthesis.
+     *
+     * @return array<string, list<mixed>>
+     */
+    private function rowAssignment(): array
+    {
+        $columns = $values = [];
+        do {
+            $columns[] = $this->name();
+        } while ($this->accept(','));
+        $this->expect(')');
+        $this->expect('=');
+        $isRow = $this->accept('row');
+        $this->expect('(');
+        if ($this->is('select')) {
+            throw $this->fail();
+        }
+        do {
+            $values[] = $this->expression();
+        } while ($this->accept(','));
+        $this->expect(')');
+        if (!$isRow && count($values) === 1) {
+            throw Postgres::isRefused('source for a multiple-column UPDATE item must be a sub-SELECT or ROW() expression');
+        }
+        if (count($values) !== count($columns)) {
+            throw Postgres::fail('syntax', '42601', 'Syntax error', 'number of columns does not match number of values');
+        }
+        return array_combine($columns, $values);
     }
 
     /** @return array<string, mixed> */
@@ -925,7 +960,8 @@ final class Sql
                 return $this->castSuffix(['fn', strtolower((string) $value), $arguments, $isDistinct, ...($order === null ? [] : [$order])]);
             }
         }
-        $name = $this->name();
+        $isExcluded = self::$isPostgres && $this->is('excluded');
+        $name = $isExcluded ? strtolower($this->name()) : $this->name();
         while ($this->accept('.')) {
             $name .= '.' . $this->name();
         }

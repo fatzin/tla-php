@@ -151,6 +151,11 @@ final class World
                     'rollback' => $db->rollBack($process),
                     default => $db->run($process, $statement),
                 };
+            case 'isolate':
+                if ($db instanceof PostgresDatabase) {
+                    $db->isolate($process, ...$args);
+                }
+                return null;
             case 'in_transaction':
                 return $db->isOpenForDriver($process);
             case 'begin':

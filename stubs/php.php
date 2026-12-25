@@ -1105,7 +1105,9 @@ class PDO
             throw new PDOException('There is already an active transaction');
         }
         $this->open_();
-        $this->do_('begin', ...($this->level === null ? [] : [$this->level]));
+        $level = $this->next ?? $this->level;
+        $this->do_('begin', ...($level === null ? [] : [$level]));
+        [$this->next, $this->hasSent] = [null, false];
         self::$busy = $this;
         $this->points = [];
         $this->forgetId_();
@@ -1245,7 +1247,9 @@ class PDO
             return 0;
         }
         $this->open_();
+        $this->hasSent = true;
         if (\TlaPhp\is_catalog($sql)) {
+            $this->next = $this->isOpen ? $this->next : null;
             $result = $this->do_('catalog', $sql, $parameters, $this->name);
             $this->hear_();
             return $result;
@@ -1254,6 +1258,10 @@ class PDO
         $sql = $this->translate_($sql);
         $result = $this->do_('sql', $sql, $parameters, $this->countsFound, $this->isLax, true);
         $this->hear_();
+        if (!$this->isOpen && preg_match('/^\s*select\b(?!.*\bfrom\b)/is', $sql) !== 1) {
+            // A statement alone is a transaction too, when it looks at a table.
+            $this->next = null;
+        }
         if (is_array($result) && isset($result['ids'])) {
             $this->lastId = $result['ids'][$this->driver === 'pgsql' ? count($result['ids']) - 1 : 0] ?? ($this->driver === 'pgsql' ? $this->lastId : 0);
             return $result['rows'] ?? $result['count'];
@@ -1265,6 +1273,34 @@ class PDO
     private string $name;
     /** The isolation that this connection asked for, when it did. */
     private ?string $level = null;
+    /** The one that it asked for the next transaction alone, in MySQL. */
+    private ?string $next = null;
+    /** Whether a statement was sent in this transaction. */
+    private bool $hasSent = false;
+
+    private function isolate_(string $level, bool $isOfSession): void
+    {
+        if ($level === 'read uncommitted' && $this->driver === 'pgsql') {
+            // PostgreSQL has no other one for it.
+            $level = 'read committed';
+        }
+        if (!in_array($level, ['read committed', 'repeatable read', 'serializable'], true)) {
+            \TlaPhp\unsupported("The isolation {$level} is not modelled");
+        }
+        if ($isOfSession) {
+            [$this->level, $this->next] = [$level, null];
+            $this->hear_();
+        } elseif ($this->driver === 'pgsql') {
+            // It is for the transaction that is open.
+            $this->isOpen ? $this->do_('isolate', $level, $this->hasSent, $this->points !== []) : \TlaPhp\note('SET TRANSACTION ISOLATION LEVEL was sent without a transaction: PostgreSQL only warns, and nothing changes');
+        } else {
+            $this->hear_();
+            if ($this->isOpen) {
+                throw self::fail_('25001', 1568, 'Active sql transaction', "Transaction characteristics can't be changed while a transaction is in progress");
+            }
+            $this->next = $level;
+        }
+    }
     /** Whether the SQL mode of this connection takes values that do not fit, and changes them. */
     private bool $isLax = false;
 
@@ -1281,11 +1317,8 @@ class PDO
         if (preg_match('/^\s*set\s+(.+?)\s*;?\s*$/is', $sql, $match) !== 1) {
             return false;
         }
-        if (preg_match('/^session\s+(?:characteristics\s+as\s+)?transaction\s+isolation\s+level\s+([\w ]+)$/i', $match[1], $level) === 1) {
-            $this->level = strtolower(preg_replace('/\s+/', ' ', $level[1]));
-            if (!in_array($this->level, ['read committed', 'repeatable read', 'serializable'], true)) {
-                \TlaPhp\unsupported("The isolation {$this->level} is not modelled");
-            }
+        if (preg_match('/^(session\s+(?:characteristics\s+as\s+)?|local\s+)?transaction\s+isolation\s+level\s+([\w ]+)$/i', $match[1], $level) === 1) {
+            $this->isolate_(strtolower(preg_replace('/\s+/', ' ', $level[2])), $level[1] !== '' && ($this->driver !== 'pgsql' || strtolower($level[1][0]) === 's'));
             return true;
         }
         preg_match_all('/(?:\'[^\']*\'|"[^"]*"|[^,\'"])+/', $match[1], $parts);
@@ -1314,6 +1347,7 @@ class PDO
         $word = strtolower($match[1]);
         if ($word === 'commit' || $word === 'rollback') {
             // Without a transaction there is nothing to do, and that is no error.
+            $this->next = null;
             $this->isOpen ? ($word === 'commit' ? $this->commit() : $this->rollBack()) : null;
         } elseif (!$this->isOpen || $this->driver !== 'pgsql') {
             // MySQL commits the one that is open, and PostgreSQL only warns and goes on with it.
