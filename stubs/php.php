@@ -2570,10 +2570,23 @@ final class Rows
 
     private static function insert(string $table, array $values, array $around): int|string|null
     {
-        [$table, $values, $defaults] = self::read($table, $values);
-        $known = \TlaPhp\op('columns', $table) ?? \TlaPhp\invalid("Rows::add() found no table {$table}. Give the class of an entity or model, or a table that a migration creates" . (\TlaPhp\is_whole() ? App::$unmade_ : ''));
+        [$table, $values, $defaults, $family] = self::read($table, $values) + [3 => []];
         if (in_array($table, $around, true)) {
             \TlaPhp\invalid('Rows::add() cannot choose the rows of ' . implode(', ', [...$around, $table]) . ': each needs one of the other first. Give one of them a number that exists');
+        }
+        // A class of which the rows are in the tables of its parents too: one number for all.
+        foreach ($family as $part) {
+            $number = self::write(...$part, around: [...$around, $table], given: $number ?? null);
+        }
+        return self::write($table, $values, $defaults, $around, $number ?? null);
+    }
+
+    /** @param int|string|null $given the number that the row has in the table of its parent */
+    private static function write(string $table, array $values, array $defaults, array $around, int|string|null $given): int|string|null
+    {
+        $known = \TlaPhp\op('columns', $table) ?? \TlaPhp\invalid("Rows::add() found no table {$table}. Give the class of an entity or model, or a table that a migration creates" . (\TlaPhp\is_whole() ? App::$unmade_ : ''));
+        if ($given !== null) {
+            $values[$known['id']] = $given;
         }
         $number = count(\TlaPhp\op('rows', $table)) + 1;
         $parents = array_column($known['foreign'], null, 'column');
@@ -2625,9 +2638,12 @@ final class Rows
                 }
             }
         }
-        $defaults = [];
+        $defaults = $family = [];
+        if (\TlaPhp\is_whole() && !str_contains($table, '\\')) {
+            $table = App::classOf_($table, $values) ?? $table;
+        }
         if (\TlaPhp\is_whole() && ($mapped = App::rowOf_($table, $values)) !== null) {
-            [$table, $values, $defaults] = $mapped;
+            [$table, $values, $defaults, $family] = $mapped + [3 => []];
         } elseif (class_exists($table)) {
             $class = $table;
             $model = method_exists($class, 'tableName') ? null : new $class();
@@ -2641,7 +2657,10 @@ final class Rows
                 }
             }
         }
-        return [$table, array_map(self::plain(...), $values), $defaults];
+        foreach ($family as $at => $part) {
+            $family[$at][1] = array_map(self::plain(...), $part[1]);
+        }
+        return [$table, array_map(self::plain(...), $values), $defaults, $family];
     }
     private static function plain(mixed $value): mixed
     {

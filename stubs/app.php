@@ -88,7 +88,17 @@ final class App
     /** @return list<array<string, mixed>> what the application answers to, for `tla routes` */
     public static function routes(): array { return self::framework_()->routes(); }
 
-    /** @return array{string, array<string, mixed>, array<string, mixed>}|null the table of a class, a row of it by column, and what the class starts with */
+    /** The class whose rows are in a table together with those of others, or in two tables, when the values do not say enough for a row of the table alone. */
+    public static function classOf_(string $table, array $values): ?string
+    {
+        if (App\Frameworks::isLaravel() || \TlaPhp\version_of('symfony/http-kernel') === null) {
+            return null;
+        }
+        self::$isUsed_ = true;
+        return (self::$framework_ ??= App\Frameworks::find())->classOf($table, $values);
+    }
+
+    /** @return array{0: string, 1: array<string, mixed>, 2: array<string, mixed>, 3?: list<array{string, array<string, mixed>, array<string, mixed>}>}|null the table of a class, a row of it by column, what the class starts with, and the same for the tables of its parents, the first one first */
     public static function rowOf_(string $class, array $values): ?array
     {
         if (!str_contains($class, '\\')) {
@@ -1095,6 +1105,9 @@ final class Symfony implements Framework
             return null;
         }
         $about = $manager->getClassMetadata($class);
+        if ($about->discriminatorColumn !== null && $about->discriminatorValue === null) {
+            \TlaPhp\invalid("Rows::add() got {$class}, of which there are no rows: give one of " . implode(', ', $about->discriminatorMap));
+        }
         $platform = $manager->getConnection()->getDatabasePlatform();
         $toColumns = function (array $values) use ($about, $platform): array {
             $row = [];
@@ -1124,7 +1137,46 @@ final class Symfony implements Framework
         if ($about->discriminatorColumn !== null) {
             $defaults[$about->discriminatorColumn['name']] = $about->discriminatorValue;
         }
-        return [trim($about->getTableName(), '`"'), $toColumns($values), $defaults];
+        $row = $toColumns($values);
+        $table = trim($about->getTableName(), '`"');
+        if (!$about->isInheritanceTypeJoined() || $about->parentClasses === []) {
+            return [$table, $row, $defaults];
+        }
+        // Each class of the family has a table for what it adds. The first one has the number and says which class it is.
+        $owners = [];
+        foreach ([...$about->fieldMappings, ...$about->associationMappings] as $name => $mapping) {
+            $column = $about->hasField($name) ? $about->getColumnName($name) : ($about->isAssociationWithSingleJoinColumn($name) ? $about->getSingleAssociationJoinColumnName($name) : null);
+            if ($column !== null) {
+                $owners[trim($column, '`"')] = $mapping['inherited'] ?? $class;
+            }
+        }
+        $owners[$about->discriminatorColumn['name']] = $about->rootEntityName;
+        $of = fn (array $columns, string $owner) => array_filter($columns, fn (string $column) => ($owners[$column] ?? $about->name) === $owner, ARRAY_FILTER_USE_KEY);
+        $parents = [];
+        foreach (array_reverse($about->parentClasses) as $parent) {
+            $parents[] = [trim($manager->getClassMetadata($parent)->getTableName(), '`"'), $of($row, $parent), $of($defaults, $parent)];
+        }
+        return [$table, $of($row, $about->name), $of($defaults, $about->name), $parents];
+    }
+
+    /** See App::classOf_(). */
+    public function classOf(string $table, array $values): ?string
+    {
+        foreach ($this->container->has('doctrine') ? $this->container->get('doctrine')->getManagers() : [] as $manager) {
+            foreach ($manager->getMetadataFactory()->getAllMetadata() as $about) {
+                if ($about->discriminatorColumn === null || trim($about->getTableName(), '`"') !== $table) {
+                    continue;
+                }
+                if ($about->isInheritanceTypeJoined() && $about->parentClasses !== []) {
+                    return array_intersect_key($values, array_flip($about->getIdentifierColumnNames())) === [] ? $about->name : null;
+                }
+                if (isset($values[$about->discriminatorColumn['name']])) {
+                    return null;
+                }
+                return $manager->getClassMetadata($about->rootEntityName)->discriminatorValue !== null ? $about->rootEntityName : (reset($about->discriminatorMap) ?: null);
+            }
+        }
+        return null;
     }
 }
 

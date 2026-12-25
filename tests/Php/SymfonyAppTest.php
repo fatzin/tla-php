@@ -207,6 +207,45 @@ final class SymfonyAppTest extends TestCase
         }
     }
 
+    /** An entity with InheritanceType has rows in the tables of its parents, or a column that says which class it is. */
+    public function testFillsInTheRowsOfEntitiesThatInherit(): void
+    {
+        $scenario = <<<'PHP'
+            <?php
+            use App\Entity\{Cat, Credit, Document, Dog, Invoice, Pet};
+            use TlaPhp\Php\{App, Model, Rows};
+            use TlaPhp\Php\Attribute\{AtEnd, Process, Scenario};
+            #[Scenario] final class Family
+            {
+                private array $ids;
+                public function setUp(): void
+                {
+                    $this->ids = [Rows::add(Document::class, ['title' => 'a']), Rows::add(Invoice::class, ['title' => 'b', 'total' => 5]), ...Rows::addMany(2, Credit::class, ['amount' => 7]), Rows::add(Invoice::class, ['id' => 40]),
+                        Rows::add('Invoice', ['total' => 6]), Rows::add(Dog::class), Rows::add('Pet')];
+                }
+                #[Process] public function look(App $app): void
+                {
+                    $manager = $app->service('doctrine')->getManager();
+                    foreach ([Document::class, Pet::class] as $class) {
+                        foreach ($manager->getRepository($class)->findBy([], ['id' => 'ASC']) as $one) {
+                            Model::record('seen', [$one::class, ...array_map(fn ($value) => is_object($value) ? $value->id : $value, array_values(get_object_vars($one)))]);
+                        }
+                    }
+                }
+                #[AtEnd] public function isRight(): bool
+                {
+                    return $this->ids === [1, 2, 3, 4, 40, 41, 2, 3]
+                        && Model::recorded('seen') === [[Document::class, 1, 1, 'a'], [Invoice::class, 2, 1, 'b', 5, 1], [Credit::class, 3, 1, 'title', 3, 1, 7], [Credit::class, 4, 1, 'title', 3, 1, 7], [Invoice::class, 40, 1, 'title', 3, 1], [Invoice::class, 41, 1, 'title', 6, 1],
+                            [Cat::class, 1, 'name', 9], [Dog::class, 2, 'name', true], [Cat::class, 3, 'name', 9]]
+                        && array_column(Model::rows('order'), 'kind') === ['document', 'invoice', 'credit', 'credit', 'invoice', 'invoice']
+                        && array_column(Model::rows('Invoice'), 'id') === [2, 3, 4, 40, 41] && array_column(Model::rows('Credit'), 'given_back', 'id') === [3 => 7, 4 => 7];
+                }
+            }
+            PHP;
+        self::assertStringStartsWith('No error found in Family', $this->run_($scenario));
+        self::assertStringContainsString('Rows::add() got App\Entity\Pet, of which there are no rows: give one of App\Entity\Cat, App\Entity\Dog', $this->run_(str_replace("Rows::add('Pet')", 'Rows::add(Pet::class)', $scenario)));
+    }
+
     /** In an application where nothing but the firewall uses its map, the container has no service for it. */
     public function testLogsInWithoutTheServiceOfTheFirewalls(): void
     {
