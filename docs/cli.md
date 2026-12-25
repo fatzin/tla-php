@@ -80,7 +80,7 @@ Runs the classes with `#[Scenario]` in a file or a directory. A class without on
 | `--class Name` | Only this class |
 | `--project DIR` | The application, when the scenario is not inside of it |
 | `--database mysql\|postgres` | Instead of what the configuration says |
-| `--isolation LEVEL` | `read-committed`, `repeatable-read` or `serializable` |
+| `--isolation LEVEL` | `read-committed`, `repeatable-read` or `serializable`. Without it, the default of the database |
 | `--crashes N` | Processes that may die between two steps |
 | `--redeliveries N` | Jobs that may be delivered twice |
 | `--serial` | Every order has to end [as if one process came after the other](scenarios.md#without-a-rule), also when the scenario has rules |

@@ -291,7 +291,7 @@ A provider that takes the money and does not answer in time is worth trying. Rec
 | `redeliveries: 1` | One job may be delivered twice |
 | `workers: 2` | Two workers take jobs at the same time |
 | `delays: [90]` | 90 seconds may pass at any moment, for locks and keys that expire. Otherwise time only moves when nothing else can |
-| `isolation: 'repeatable read'` | The isolation level: `read committed`, `repeatable read` (the default of MySQL) or `serializable` |
+| `isolation: 'repeatable read'` | The isolation level: `read committed`, `repeatable read` or `serializable`. Without it, the default of the database: `repeatable read` for MySQL, `read committed` for PostgreSQL |
 | `serial: true` | Every order has to end as if one process came after the other: see [Without a rule](#without-a-rule) |
 | `database: 'postgres'` | `mysql` or `postgres`. Without it, what the project's configuration says |
 

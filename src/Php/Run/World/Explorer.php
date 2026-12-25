@@ -87,8 +87,8 @@ final class Explorer
     private array $startExceptions = [];
     /** The first ending that no serial order has, when it is only told and not a failure. */
     private ?int $outOfOrder = null;
-    /** @var array{isolation: string, workers: int, crashes: int, redeliveries: int, delays: list<int>, database: ?string, serial: ?bool} */
-    private array $settings = ['isolation' => Database::READ_COMMITTED, 'workers' => 1, 'crashes' => 0, 'redeliveries' => 0, 'delays' => [], 'database' => null, 'serial' => null];
+    /** @var array{isolation: ?string, workers: int, crashes: int, redeliveries: int, delays: list<int>, database: ?string, serial: ?bool} */
+    private array $settings = ['isolation' => null, 'workers' => 1, 'crashes' => 0, 'redeliveries' => 0, 'delays' => [], 'database' => null, 'serial' => null];
 
     /**
      * @param array<string, mixed> $overrides settings given on the command line
@@ -126,7 +126,7 @@ final class Explorer
         foreach ($overrides as $key => $value) {
             $this->settings[$key] = $value;
         }
-        if (!in_array($this->settings['isolation'], [Database::READ_COMMITTED, Database::REPEATABLE_READ, Database::SERIALIZABLE], true)) {
+        if ($this->settings['isolation'] !== null && !in_array($this->settings['isolation'], [Database::READ_COMMITTED, Database::REPEATABLE_READ, Database::SERIALIZABLE], true)) {
             throw new PhpSourceError("There is no isolation level '{$this->settings['isolation']}': use read committed, repeatable read or serializable", $scenario->file, $scenario->node->getStartLine());
         }
         $this->isDatabaseGiven = $this->settings['database'] !== null;
@@ -134,6 +134,7 @@ final class Explorer
         if (!in_array($this->settings['database'], ['mysql', 'postgres'], true)) {
             throw new PhpSourceError("There is no database '{$this->settings['database']}': use mysql or postgres", $scenario->file, $scenario->node->getStartLine());
         }
+        $this->settings['isolation'] ??= $this->settings['database'] === 'postgres' ? Database::READ_COMMITTED : Database::REPEATABLE_READ;
         $this->world = new World($this->settings['isolation'], $this->settings['database']);
         $this->readMethods();
     }
@@ -1333,7 +1334,7 @@ final class Explorer
             $this->isDatabaseGiven => '',
             default => ' (nothing in the project names another: --database postgres does)',
         };
-        $notes[] = 'Database: ' . ($settings['database'] === 'postgres' ? 'PostgreSQL' : 'MySQL') . "{$where}, {$settings['isolation']} " . ($settings['isolation'] === Database::READ_COMMITTED && $settings['database'] === 'mysql' ? '(the default of MySQL is repeatable read: --isolation repeatable-read tries that). ' : '(--isolation changes it). ')
+        $notes[] = 'Database: ' . ($settings['database'] === 'postgres' ? 'PostgreSQL' : 'MySQL') . "{$where}, {$settings['isolation']} " . ($settings['isolation'] === Database::REPEATABLE_READ && $settings['database'] === 'mysql' ? '(its default; --isolation read-committed tries what many servers are set to). ' : '(--isolation changes it). ')
             . ($settings['crashes'] > 0 ? "Up to {$settings['crashes']} processes may die half-way." : 'No process dies half-way (--crashes 1 tries that).')
             . ($settings['redeliveries'] > 0 ? " Up to {$settings['redeliveries']} jobs are delivered twice." : ' The queue delivers each job once (--redeliveries 1 tries twice).')
             . ($this->takesJobs && $this->settings['workers'] === 1 ? ' One worker takes the jobs (#[Scenario(workers: 2)] has two).' : '');

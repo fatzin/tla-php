@@ -14,7 +14,7 @@ namespace TlaPhp\Php\Attribute;
 final readonly class Scenario
 {
     /**
-     * @param string $isolation read committed, repeatable read or serializable
+     * @param ?string $isolation read committed, repeatable read or serializable; without it, the default of the database
      * @param int $workers how many queue workers run jobs at the same time
      * @param int $crashes how many processes may die half-way, at any step
      * @param int $redeliveries how many times the queue may deliver a job that was already delivered
@@ -24,7 +24,7 @@ final readonly class Scenario
      * @param ?string $database mysql or postgres; without it, what the configuration of the project says, or else mysql
      */
     public function __construct(
-        public string $isolation = 'read committed',
+        public ?string $isolation = null,
         public int $workers = 1,
         public int $crashes = 0,
         public int $redeliveries = 0,
