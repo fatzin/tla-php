@@ -9,6 +9,7 @@ use PHPUnit\Framework\TestCase;
 use TlaPhp\Cli\Application;
 use TlaPhp\Php\ClassChecker;
 use TlaPhp\Php\PhpSourceError;
+use TlaPhp\Php\Run\MemoryGroup;
 use TlaPhp\Php\TranslationFailure;
 use TlaPhp\Php\Run\Objects\ObjectChecker;
 use TlaPhp\Php\Run\Objects\ObjectReport;
@@ -509,6 +510,41 @@ final class ObjectCheckerTest extends TestCase
         }
         self::assertSame(2, $code, implode("\n", $output));
         self::assertMatchesRegularExpression('/^Not finished: \d+ states filled the memory\./m', implode("\n", $output));
+    }
+
+    /** The kernel kills who takes more than the container has, and then there is no report. */
+    public function testKnowsWhatTheContainerMayUse(): void
+    {
+        $directory = sys_get_temp_dir() . '/tla-php-' . bin2hex(random_bytes(6));
+        mkdir("{$directory}/a/b", recursive: true);
+        mkdir("{$directory}/memory/docker/c", recursive: true);
+        $read = static function (string $groups) use ($directory): ?int {
+            file_put_contents("{$directory}/groups", $groups);
+            return MemoryGroup::readLimit("{$directory}/groups", $directory);
+        };
+        try {
+            self::assertNull($read("0::/a/b\n"));
+            file_put_contents("{$directory}/a/b/memory.max", "max\n");
+            self::assertNull($read("0::/a/b\n"));
+            file_put_contents("{$directory}/a/memory.max", "1500\n");
+            self::assertSame(1500, $read("0::/a/b\n"));
+            file_put_contents("{$directory}/a/b/memory.max", "900\n");
+            self::assertSame(900, $read("0::/a/b\n"));
+            file_put_contents("{$directory}/memory.max", "700\n");
+            self::assertSame(700, $read("0::/\n"));
+            // The first version of the groups.
+            file_put_contents("{$directory}/memory/docker/c/memory.limit_in_bytes", "600\n");
+            self::assertSame(600, $read("5:cpu,cpuacct:/docker/x\n4:memory:/docker/c\n"));
+            self::assertNull($read("5:cpu,cpuacct:/docker/x\n"));
+            self::assertNull(MemoryGroup::readLimit("{$directory}/none", $directory));
+        } finally {
+            foreach (['groups', 'memory.max', 'a/memory.max', 'a/b/memory.max', 'memory/docker/c/memory.limit_in_bytes'] as $file) {
+                @unlink("{$directory}/{$file}");
+            }
+            foreach (['a/b', 'a', 'memory/docker/c', 'memory/docker', 'memory', ''] as $inner) {
+                rmdir("{$directory}/{$inner}");
+            }
+        }
     }
 
     public function testKnowsTheInterfacesOfPhp(): void

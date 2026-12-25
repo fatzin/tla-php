@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace TlaPhp\Php\Run\World;
 
+use TlaPhp\Php\Run\Budget;
+
 /**
  * Decides when PHP looks for cycles of objects that nobody uses. By itself it does so after every few thousand
  * objects, and each time it goes through all that is in memory, which took two thirds of the time of a large scenario.
@@ -37,7 +39,7 @@ final class Garbage
     /** Whether what is only kept to be faster should not be kept. */
     public function isNearLimit(): bool
     {
-        $limit = self::readLimit();
+        $limit = Budget::getMemory();
         return $limit !== null && memory_get_usage() > intdiv($limit, 2);
     }
 
@@ -50,14 +52,8 @@ final class Garbage
 
     private function plan(): void
     {
-        $limit = self::readLimit();
+        $limit = Budget::getMemory();
         $used = memory_get_usage();
         $this->next = $used + ($limit === null ? self::STEP : min(self::STEP, max(1024 * 1024, intdiv($limit - $used, 3))));
-    }
-
-    private static function readLimit(): ?int
-    {
-        $limit = (string) ini_get('memory_limit');
-        return $limit === '' || $limit[0] === '-' ? null : ini_parse_quantity($limit);
     }
 }

@@ -86,7 +86,7 @@ Runs the classes with `#[Scenario]` in a file or a directory. A class without on
 | `--serial` | Every order has to end [as if one process came after the other](scenarios.md#without-a-rule), also when the scenario has rules |
 | `--max-states N` | Ends the search after N states: 200,000 |
 | `--max-seconds N` | Ends each search after N seconds, with exit code 2 |
-| `--memory 8G` | Instead of 4 GB |
+| `--memory 8G` | Instead of 4 GB. A container that has less is held to what it has |
 | `--json` | Prints data: see below |
 
 For a class without a scenario: `--write DIR` saves the TLA+ specification instead of checking it, `--stuck` also reports a state where every call throws, and

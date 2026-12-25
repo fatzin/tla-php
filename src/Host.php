@@ -27,7 +27,7 @@ final class Host
 
     /** What a check keeps in static properties while it runs. Another one may start in the middle of it, in an autoloader or a callback. */
     public const array STATE = [
-        Budget::class => ['seconds', 'started'],
+        Budget::class => ['seconds', 'started', 'group'],
         CoverageNode::class => ['isShort'],
         Database::class => ['notes'],
         Deprecations::class => ['tokens'],

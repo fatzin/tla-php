@@ -13,10 +13,26 @@ final class Budget
     /** How long each search may take, if there is a limit. */
     public static ?int $seconds = null;
     private static float $started = 0.0;
+    /** What the container may use, when it has a limit. */
+    private static ?int $group = null;
 
     public static function start(): void
     {
         self::$started = microtime(true);
+        self::$group = MemoryGroup::readLimit();
+    }
+
+    /** The bytes that this process may use, or null when nothing limits it. */
+    public static function getMemory(): ?int
+    {
+        $limits = array_filter([self::readSetting(), self::$group], is_int(...));
+        return $limits === [] ? null : min($limits);
+    }
+
+    private static function readSetting(): ?int
+    {
+        $limit = (string) ini_get('memory_limit');
+        return $limit === '' || $limit[0] === '-' ? null : ini_parse_quantity($limit);
     }
 
     /** What ran out, for the sentence "Not finished: N states ...". */
@@ -28,7 +44,11 @@ final class Budget
     /** What to raise. */
     public static function getOption(): string
     {
-        return self::isLate() ? '--max-seconds' : '--memory';
+        return match (true) {
+            self::isLate() => '--max-seconds',
+            self::$group !== null && self::$group === self::getMemory() => 'the memory of the container or group of processes that TLA-PHP runs in, which is less than --memory',
+            default => '--memory',
+        };
     }
 
     private static function isLate(): bool
@@ -41,7 +61,7 @@ final class Budget
         if (self::isLate()) {
             return true;
         }
-        $limit = ini_parse_quantity((string) ini_get('memory_limit'));
-        return $limit > 0 && memory_get_usage() > self::SHARE * $limit;
+        $limit = self::getMemory();
+        return $limit !== null && memory_get_usage() > self::SHARE * $limit;
     }
 }
