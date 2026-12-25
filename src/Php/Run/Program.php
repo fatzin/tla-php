@@ -820,7 +820,7 @@ final class Program
                 return [$file, ...$this->load($file)['classes'][$key]];
             }
         }
-        return $this->isWhole ? $this->locateIncluded($key) : null;
+        return $this->isWhole || !$this->declares ? $this->locateIncluded($key) : null;
     }
 
     /**
@@ -830,26 +830,40 @@ final class Program
      */
     private function locateIncluded(string $key): ?array
     {
-        foreach ($this->files as $file => $content) {
-            if (isset($this->searched[$file])) {
-                continue;
-            }
-            $this->searched[$file] = true;
-            foreach ($content['statements'] as $statement) {
-                foreach ($statement instanceof Stmt\Namespace_ ? $statement->stmts : [$statement] as $one) {
-                    if (!$one instanceof Stmt\Expression || !$one->expr instanceof Expr\Include_) {
-                        continue;
-                    }
-                    foreach ((new NodeFinder())->findInstanceOf($one->expr, Expr\BinaryOp\Concat::class) as $path) {
-                        $included = $path->left instanceof Node\Scalar\MagicConst\Dir && $path->right instanceof Node\Scalar\String_ ? dirname($file) . $path->right->value : '';
-                        if (str_ends_with($included, '.php') && is_file($included) && isset($this->load($included)['classes'][$key])) {
-                            return [(string) realpath($included), ...$this->load($included)['classes'][$key]];
+        // What is included may include more.
+        while (($files = array_diff_key($this->files, $this->searched)) !== []) {
+            foreach ($files as $file => $content) {
+                $this->searched[$file] = true;
+                foreach ($content['statements'] as $statement) {
+                    foreach ($statement instanceof Stmt\Namespace_ ? $statement->stmts : [$statement] as $one) {
+                        $included = $one instanceof Stmt\Expression && $one->expr instanceof Expr\Include_ ? self::toIncludedPath($one->expr->expr, $file) : null;
+                        if ($included !== null && str_ends_with($included, '.php') && !str_ends_with($included, '/vendor/autoload.php') && is_file($included)) {
+                            $this->load($included);
                         }
                     }
                 }
             }
         }
+        foreach ($this->files as $file => $content) {
+            if (isset($content['classes'][$key])) {
+                return [is_file($file) ? (string) realpath($file) : $file, ...$content['classes'][$key]];
+            }
+        }
         return null;
+    }
+
+    /** The file that `__DIR__ . '/A.php'`, `dirname(__DIR__) . '/A.php'` or `'A.php'` names, or null for something else. */
+    private static function toIncludedPath(Expr $path, string $file): ?string
+    {
+        return match (true) {
+            $path instanceof Expr\BinaryOp\Concat && ($left = self::toIncludedPath($path->left, $file)) !== null && $path->right instanceof Node\Scalar\String_ => $left . $path->right->value,
+            $path instanceof Node\Scalar\MagicConst\Dir => dirname($file),
+            $path instanceof Node\Scalar\MagicConst\File => $file,
+            $path instanceof Node\Scalar\String_ => str_starts_with($path->value, '/') ? $path->value : dirname($file) . "/{$path->value}",
+            $path instanceof Expr\FuncCall && $path->name instanceof Node\Name && strtolower($path->name->toString()) === 'dirname' && isset($path->args[0]) && $path->args[0] instanceof Node\Arg
+                && ($inner = self::toIncludedPath($path->args[0]->value, $file)) !== null => dirname($inner, isset($path->args[1]) && $path->args[1] instanceof Node\Arg && $path->args[1]->value instanceof Node\Scalar\Int_ ? max(1, $path->args[1]->value->value) : 1),
+            default => null,
+        };
     }
 
     /**

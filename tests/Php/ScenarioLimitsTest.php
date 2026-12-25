@@ -207,6 +207,25 @@ final class ScenarioLimitsTest extends TestCase
         self::assertStringContainsString('FakeStripe stands for Stripe\StripeClient, as #[Bind] says', $report->toText());
     }
 
+    /** Both classes are in a file that the scenario loads itself, whose name says nothing about the second one. */
+    public function testFindsTheClassesOfBindInFilesThatTheScenarioIncludes(): void
+    {
+        $this->addFile('lib/names.php', '<?php namespace App; interface Named { public function name(): string; } require_once __DIR__ . "/more.php";');
+        $this->addFile('lib/more.php', '<?php namespace App; class First implements Named { public function name(): string { return "first"; } } final class Second extends First { public function name(): string { return "second"; } }');
+        $this->addFile('other.php', '<?php namespace App; final class Third extends First { public function name(): string { return "third"; } }');
+        foreach (['Second' => 'second', 'Third' => 'third'] as $class => $name) {
+            $report = $this->runCode("require_once __DIR__ . '/lib/names.php'; require_once dirname(__FILE__) . '/other.php'; #[Scenario, Bind(First::class, {$class}::class)] class S { #[Process] public function p(First \$one): void { Model::record('name', \$one->name()); } #[AtEnd] public function ok(): bool { return Model::recorded('name') === ['{$name}']; } }");
+            self::assertSame('ok', $report->status, $report->toText());
+        }
+    }
+
+    public function testSaysWhichClassOfBindIsNotThere(): void
+    {
+        $this->expectException(PhpSourceError::class);
+        $this->expectExceptionMessage('#[Bind] gives App\Nobody for App\Counter, and no class with that name was found');
+        $this->runCode('#[Scenario, Bind(Counter::class, Nobody::class)] class S { #[Process] public function p(Counter $one): void {} }', before: 'class Counter {}');
+    }
+
     public function testRefusesAnAttributeThatMayChangeTheClass(): void
     {
         $this->expectException(PhpSourceError::class);

@@ -2746,6 +2746,7 @@ class Container
                 $given instanceof \Closure => $given($this, $parameters),
                 is_string($given) && $given !== $class && (class_exists($given) || interface_exists($given)) => $this->make($given, $parameters),
                 $given === $class => $this->build($class, $parameters),
+                is_string($given) && (class_exists($class) || interface_exists($class)) => \TlaPhp\invalid("#[Bind] gives {$given} for {$class}, and no class with that name was found"),
                 default => $given,
             };
         } else {
