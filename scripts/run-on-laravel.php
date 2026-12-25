@@ -173,7 +173,7 @@ namespace {
             printf("%-9s %-32s it has #[Bind] or crashes\n", 'skipped', $reflection->getShortName());
             continue;
         }
-        $isolation = $attribute->isolation;
+        $isolation = $attribute->isolation ?? 'repeatable read';
         $having = static fn (string $name) => array_filter($reflection->getMethods(), static fn (ReflectionMethod $method) => $method->getAttributes($name) !== []);
         $failures = [];
         $errors = [];
