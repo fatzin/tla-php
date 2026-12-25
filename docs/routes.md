@@ -100,7 +100,7 @@ Try the other half of the story as well: a second `#[Process]` method with the r
 | `$app->request($method, $uri, $body, $headers)` | Any other method |
 | `$app->as($user)` | Somebody who is logged in. Laravel: the id or the model. Symfony: what the user provider finds the user by, such as the e-mail. Without a framework: what is in the session, `['user_id' => 1]` |
 | `$app->with(['X-Key' => '...'])` | Headers for every request |
-| `$app->command('orders:expire', ['--force' => true])` | A command of the console, such as one from cron. Without a framework it is a file: `$app->command('bin/expire.php')`. The body of the `Answer` is what it wrote to its output, `STDOUT` too, and the status is its exit code |
+| `$app->command('orders:expire', ['--force' => true])` | A command of the console, such as one from cron. Without a framework it is a file: `$app->command('bin/expire.php')`. It gives an `Output`: `text` is what it wrote, to `STDOUT` too, `code` is its exit code, and `isOk()` says whether that is 0 |
 | `$app->http(fn ($method, $url) => [...])` | What other servers answer, in `boot()`. An array is JSON, an `Answer` has a status |
 | `$app->service(Checkout::class)` | A service from the container of the application |
 

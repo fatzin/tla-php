@@ -228,6 +228,25 @@ final class LaravelAppTest extends TestCase
         self::assertStringContainsString('seen [1,2,1,"hello shop",true,false]', $text);
     }
 
+    /** The driver of tests forgets the session: as() was a guest there, and nothing said so. */
+    public function testSomebodyIsLoggedInWithSessionsThatForget(): void
+    {
+        $text = $this->run_(<<<'PHP'
+            <?php
+            use App\Models\User;
+            use TlaPhp\Php\{App, Model, Rows};
+            use TlaPhp\Php\Attribute\{AtEnd, Process, Scenario};
+            #[Scenario] final class ForgetScenario
+            {
+                public function setUp(): void { Rows::add(User::class, ['name' => 'sessions: array']); }
+                #[Process] public function p(App $app): void { Model::record('seen', $app->as(1)->get('/me')->body); }
+                #[AtEnd] public function shows(): bool { throw new \LogicException('seen ' . Model::recorded('seen')[0]); }
+            }
+            PHP);
+        self::assertStringContainsString('seen {"who":"email1"', $text);
+        self::assertStringContainsString("The session driver 'array' keeps no login", $text);
+    }
+
     private function run_(string $scenario): string
     {
         file_put_contents($this->file, $scenario);

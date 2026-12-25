@@ -14,6 +14,9 @@ These hid errors, or showed some that were not there:
 - `once()` of Laravel could give the value of another object, because `debug_backtrace()` had no objects in whole applications.
 - SimpleXML: `(int)` of an element or attribute was always 1, and `children()` of a namespace was empty. The SimpleXML of PHP gives the answers now.
 - A deadlock in a nested transaction ended the tool.
+- With `SESSION_DRIVER=array`, `as()` of a Laravel application was a guest and nothing said so. The user is logged in now, and a note names the driver.
+- A row that is its own parent, such as the root of a tree, was refused by its foreign key.
+- A step could show the answer that another request got.
 - Tables of Doctrine without a `naming_strategy` had other names than in the application.
 
 ## 0.1.1 (23 December 2026)

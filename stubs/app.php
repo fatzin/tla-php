@@ -1348,7 +1348,14 @@ final class Laravel implements Framework
         $has = fn (string $class): bool => array_any($middleware, fn ($one) => is_a($one[0], $class, true));
         $isSession = $has(\Illuminate\Session\Middleware\StartSession::class);
         $user = $user === null ? null : $this->find($user);
-        if ($isSession) {
+        $driver = $this->app['config']->get('session.driver');
+        // These are for tests, or keep nothing on the server: a login could not be put there before the request.
+        $keepsLogin = !in_array($driver, ['array', 'null', 'cookie', null], true);
+        if ($isSession && $user !== null && !$keepsLogin) {
+            $guard = $this->app['auth']->guard();
+            ($guard instanceof \Illuminate\Auth\SessionGuard ? $guard : $this->app['auth']->guard('web'))->setUser($user);
+            \TlaPhp\note("The session driver '{$driver}' keeps no login that as() could make, so the user is given to each request, and what the session would keep between requests is lost. SESSION_DRIVER=database is closer to a server.");
+        } elseif ($isSession) {
             $cookie = $this->app['config']->get('session.cookie');
             $isSafe = in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true);
             if (!isset($cookies->all[$cookie]) && ($user !== null || (!$isSafe && !$hasToken))) {

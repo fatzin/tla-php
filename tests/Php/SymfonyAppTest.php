@@ -334,6 +334,25 @@ final class SymfonyAppTest extends TestCase
         self::assertStringContainsString('seen [true,false,false,1,true,false,false,"617AFFok database()",true]', $text);
     }
 
+    /** Who ends last is written with its own answer, and not with that of the process after it. */
+    public function testEachStepHasItsOwnAnswer(): void
+    {
+        $text = $this->run_(<<<'PHP'
+            <?php
+            use TlaPhp\Php\{App, Model, Rows};
+            use TlaPhp\Php\Attribute\{AtEnd, Process, Scenario};
+            #[Scenario] final class LabelScenario
+            {
+                public function setUp(): void { Rows::add(\App\Entity\Slot::class, ['capacity' => 7]); }
+                #[Process] public function one(App $app): void { $app->with(['Authorization' => 'Bearer ana'])->post('/slots/1/take'); Model::record('end', 'one'); }
+                #[Process] public function two(App $app): void { $app->with(['Authorization' => 'Bearer ana'])->post('/slots/9/take'); Model::record('end', 'two'); }
+                #[AtEnd] public function no(): bool { return Model::recorded('end') !== ['two', 'one']; }
+            }
+            PHP);
+        self::assertSame(1, substr_count($text, '/slots/1/take: 401'), $text);
+        self::assertSame(1, substr_count($text, '/slots/9/take: 401'), $text);
+    }
+
     private function run_(string $scenario): string
     {
         file_put_contents($this->file, $scenario);

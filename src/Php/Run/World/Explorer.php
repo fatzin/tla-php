@@ -1382,7 +1382,13 @@ final class Explorer
                 $changes[] = "{$table}: - " . self::describeRow($row);
             }
         }
-        foreach (array_slice($after['answers'], count($before['answers'])) as $answer) {
+        // They are in the order of the processes, so a new one may be in the middle.
+        $had = array_count_values(array_column($before['answers'], 'by'));
+        $new = array_filter($after['answers'], static function (array $answer) use (&$had): bool {
+            $had[$answer['by']] ??= 0;
+            return $had[$answer['by']]-- <= 0;
+        });
+        foreach ($new as $answer) {
             $changes[] = "{$answer['to']}: {$answer['status']}" . (($answer['text'] ?? '') === '' ? '' : " {$answer['text']}");
         }
         foreach ($after['records'] as $list => $values) {

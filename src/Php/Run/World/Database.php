@@ -834,6 +834,10 @@ class Database
             return;
         }
         $kind = $this->kindOfColumn($foreign['table'], $foreign['on']);
+        // A row may be its own parent, as the root of a tree is.
+        if ($foreign['table'] === $table && static::compare($row[$foreign['on']] ?? null, $value, $kind) === 0) {
+            return;
+        }
         // The parent is locked too: two transactions that add a child and then update the parent are a deadlock.
         foreach ($this->view($foreign['table'], $process, true) as $key => $parent) {
             if (static::compare($parent[$foreign['on']] ?? null, $value, $kind) === 0) {
