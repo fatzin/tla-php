@@ -29,6 +29,8 @@ $words = array_slice($argv, 1);
 $hasPlugins = !in_array('--no-plugins', $words, true);
 $names = array_values(array_diff($words, ['--no-plugins'])) ?: array_keys(APPS);
 $quiet = '--no-scripts --no-plugins --no-interaction --ignore-platform-reqs --quiet';
+// Composer refuses versions with a security advisory, and one more may come any day. These applications are for tests, and nobody can reach them.
+putenv('COMPOSER_NO_SECURITY_BLOCKING=1');
 $run = static function (string $command, string $directory): void {
     passthru('cd ' . escapeshellarg($directory) . " && {$command}", $status);
     if ($status !== 0) {
