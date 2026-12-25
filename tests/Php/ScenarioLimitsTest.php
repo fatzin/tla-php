@@ -207,6 +207,43 @@ final class ScenarioLimitsTest extends TestCase
         self::assertStringContainsString('FakeStripe stands for Stripe\StripeClient, as #[Bind] says', $report->toText());
     }
 
+    /** @return iterable<string, array{list<string>, ?string}> the files of the project, and what App can do there */
+    public static function provideProjects(): iterable
+    {
+        yield 'Symfony' => [['config/bundles.php', 'vendor/symfony/http-kernel/composer.json'], '$app->service(...), $app->command(...) or $app->post(...)'];
+        yield 'Laravel' => [['bootstrap/app.php', 'vendor/laravel/framework/composer.json'], '$app->service(...), $app->command(...) or $app->post(...)'];
+        yield 'another framework' => [['public/index.php', 'vendor/autoload.php'], '$app->post(...) or $app->command(...)'];
+        yield 'a package' => [['vendor/autoload.php', 'vendor/symfony/http-kernel/composer.json'], null];
+        yield 'no packages' => [['config/bundles.php'], null];
+    }
+
+    /** @param list<string> $files */
+    #[DataProvider('provideProjects')]
+    public function testSaysThatTheRealCodeCanRunInstead(array $files, ?string $calls): void
+    {
+        foreach ($files as $file) {
+            $this->addFile($file, str_ends_with($file, '.json') ? '{}' : '<?php');
+        }
+        $entity = 'use Doctrine\ORM\Mapping as ORM; #[ORM\Entity, ORM\InheritanceType("JOINED")] class Doc { #[ORM\Id, ORM\Column] public int $id = 1; }';
+        $services = 'class Sender { public function __construct(private string $url) {} } interface Mailer {}';
+        foreach (['#[InheritanceType] of App\Doc is not modelled' => 'Doctrine\ORM\EntityManagerInterface $em', 'Nothing says what $url of App\Sender is' => 'Sender $sender', 'App\Mailer is an interface' => 'Mailer $mailer'] as $message => $parameter) {
+            try {
+                $this->runCode("#[Scenario] class S { #[Process] public function p({$parameter}): void { isset(\$em) ? \$em->find(Doc::class, 1) : null; } }", before: $parameter === 'Sender $sender' || $parameter === 'Mailer $mailer' ? $services : $entity);
+                self::fail('It was accepted');
+            } catch (PhpSourceError $error) {
+                self::assertStringContainsString($message, $error->getMessage());
+                $calls === null ? self::assertStringNotContainsString('$app', $error->getMessage()) : self::assertStringContainsString("take `App \$app` (TlaPhp\\Php\\App) as a parameter, and call {$calls}", $error->getMessage());
+            }
+        }
+        // In a scenario that is wrong itself, the real code would change nothing.
+        try {
+            $this->runCode('#[Scenario] class S { private $sender; public function setUp(Counter $counter): void { $this->sender = $counter; } #[Process] public function p(): void { echo $this->sender->n; } }', before: 'class Counter { public int $n = 0; }');
+            self::fail('It was accepted');
+        } catch (PhpSourceError $error) {
+            self::assertStringNotContainsString('$app', $error->getMessage());
+        }
+    }
+
     /** Both classes are in a file that the scenario loads itself, whose name says nothing about the second one. */
     public function testFindsTheClassesOfBindInFilesThatTheScenarioIncludes(): void
     {

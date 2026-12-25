@@ -88,7 +88,7 @@ final class ScenarioRunner
             try {
                 $result = (new Explorer($program, $class, $this->settings, $this->maxStates, $this->onProgress))->run();
             } catch (TlaError $error) {
-                $result = $error;
+                $result = $error instanceof PhpSourceError ? RealCode::advise($program, $error) : $error;
             }
             unset($program, $class, $error);
             if ($this->scenarios !== []) {
