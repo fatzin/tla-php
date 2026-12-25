@@ -1,0 +1,275 @@
+{
+ "steps": {
+  "one": [
+   "begin",
+   "lock",
+   "commit"
+  ],
+  "one, back": [
+   "begin",
+   "lock",
+   "rollBack"
+  ],
+  "one, writes": [
+   "begin",
+   "lock",
+   "write",
+   "commit"
+  ],
+  "two, back": [
+   "begin",
+   "begin",
+   "lock",
+   "rollBack",
+   "rollBack"
+  ],
+  "two, commits": [
+   "begin",
+   "begin",
+   "lock",
+   "commit",
+   "commit"
+  ],
+  "two, writes and commits": [
+   "begin",
+   "begin",
+   "lock",
+   "write",
+   "commit",
+   "commit"
+  ],
+  "two, writes and goes back": [
+   "begin",
+   "begin",
+   "lock",
+   "write",
+   "rollBack",
+   "rollBack"
+  ],
+  "begins again": [
+   "begin",
+   "begin",
+   "lock",
+   "begin",
+   "rollBack",
+   "rollBack"
+  ],
+  "closures": "closures",
+  "caught": "caught",
+  "again": "again"
+ },
+ "answers": {
+  "pdo": {
+   "one": [
+    "begin: true, level true",
+    "lock: PDOException \"40P01\" SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level true",
+    "commit: true, level false",
+    "third row: 0"
+   ],
+   "one, back": [
+    "begin: true, level true",
+    "lock: PDOException \"40P01\" SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level true",
+    "rollBack: PDOException \"3B001\" SQLSTATE[3B001]: Invalid savepoint specification: 7 ERROR:  savepoint \"a\" does not exist, level true",
+    "third row: 0"
+   ],
+   "one, writes": [
+    "begin: true, level true",
+    "lock: PDOException \"40P01\" SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level true",
+    "write: PDOException \"25P02\" SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block, level true",
+    "commit: true, level false",
+    "third row: 0"
+   ],
+   "two, back": [
+    "begin: true, level true",
+    "begin: 0, level true",
+    "lock: PDOException \"40P01\" SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level true",
+    "rollBack: 0, level true",
+    "rollBack: 0, level true",
+    "third row: 0"
+   ],
+   "two, commits": [
+    "begin: true, level true",
+    "begin: 0, level true",
+    "lock: PDOException \"40P01\" SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level true",
+    "commit: true, level false",
+    "commit: PDOException 0 There is no active transaction, level false",
+    "third row: 0"
+   ],
+   "two, writes and commits": [
+    "begin: true, level true",
+    "begin: 0, level true",
+    "lock: PDOException \"40P01\" SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level true",
+    "write: PDOException \"25P02\" SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block, level true",
+    "commit: true, level false",
+    "commit: PDOException 0 There is no active transaction, level false",
+    "third row: 0"
+   ],
+   "two, writes and goes back": [
+    "begin: true, level true",
+    "begin: 0, level true",
+    "lock: PDOException \"40P01\" SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level true",
+    "write: PDOException \"25P02\" SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block, level true",
+    "rollBack: 0, level true",
+    "rollBack: 0, level true",
+    "third row: 0"
+   ],
+   "begins again": [
+    "begin: true, level true",
+    "begin: 0, level true",
+    "lock: PDOException \"40P01\" SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level true",
+    "begin: PDOException \"25P02\" SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block, level true",
+    "rollBack: 0, level true",
+    "rollBack: 0, level true",
+    "third row: 0"
+   ]
+  },
+  "doctrine": {
+   "one": [
+    "begin: null, level 1",
+    "lock: Doctrine\\DBAL\\Exception\\DeadlockException 7 An exception occurred while executing a query: SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level 1",
+    "commit: null, level 0",
+    "third row: 0"
+   ],
+   "one, back": [
+    "begin: null, level 1",
+    "lock: Doctrine\\DBAL\\Exception\\DeadlockException 7 An exception occurred while executing a query: SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level 1",
+    "rollBack: null, level 0",
+    "third row: 0"
+   ],
+   "one, writes": [
+    "begin: null, level 1",
+    "lock: Doctrine\\DBAL\\Exception\\DeadlockException 7 An exception occurred while executing a query: SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level 1",
+    "write: Doctrine\\DBAL\\Exception\\DriverException 7 An exception occurred while executing a query: SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block, level 1",
+    "commit: null, level 0",
+    "third row: 0"
+   ],
+   "two, back": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Doctrine\\DBAL\\Exception\\DeadlockException 7 An exception occurred while executing a query: SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level 2",
+    "rollBack: null, level 1",
+    "rollBack: null, level 0",
+    "third row: 0"
+   ],
+   "two, commits": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Doctrine\\DBAL\\Exception\\DeadlockException 7 An exception occurred while executing a query: SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level 2",
+    "commit: Doctrine\\DBAL\\Exception\\DriverException 7 An exception occurred while executing a query: SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block, level 1",
+    "commit: null, level 0",
+    "third row: 0"
+   ],
+   "two, writes and commits": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Doctrine\\DBAL\\Exception\\DeadlockException 7 An exception occurred while executing a query: SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level 2",
+    "write: Doctrine\\DBAL\\Exception\\DriverException 7 An exception occurred while executing a query: SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block, level 2",
+    "commit: Doctrine\\DBAL\\Exception\\DriverException 7 An exception occurred while executing a query: SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block, level 1",
+    "commit: null, level 0",
+    "third row: 0"
+   ],
+   "two, writes and goes back": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Doctrine\\DBAL\\Exception\\DeadlockException 7 An exception occurred while executing a query: SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level 2",
+    "write: Doctrine\\DBAL\\Exception\\DriverException 7 An exception occurred while executing a query: SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block, level 2",
+    "rollBack: null, level 1",
+    "rollBack: null, level 0",
+    "third row: 0"
+   ],
+   "begins again": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Doctrine\\DBAL\\Exception\\DeadlockException 7 An exception occurred while executing a query: SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level 2",
+    "begin: Doctrine\\DBAL\\Exception\\DriverException 7 An exception occurred while executing a query: SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block, level 3",
+    "rollBack: Doctrine\\DBAL\\Exception\\DriverException 7 An exception occurred while executing a query: SQLSTATE[3B001]: Invalid savepoint specification: 7 ERROR:  savepoint \"doctrine_3\" does not exist, level 3",
+    "rollBack: Doctrine\\DBAL\\Exception\\DriverException 7 An exception occurred while executing a query: SQLSTATE[3B001]: Invalid savepoint specification: 7 ERROR:  savepoint \"doctrine_3\" does not exist, level 3",
+    "third row: 0"
+   ],
+   "closures": [
+    "all: Doctrine\\DBAL\\Exception\\DeadlockException 7 An exception occurred while executing a query: SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level 0",
+    "third row: 0"
+   ],
+   "caught": [
+    "all: 5, level 0",
+    "third row: 7"
+   ]
+  },
+  "laravel": {
+   "one": [
+    "begin: null, level 1",
+    "lock: Illuminate\\Database\\QueryException \"40P01\" SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level 1",
+    "commit: null, level 0",
+    "third row: 0"
+   ],
+   "one, back": [
+    "begin: null, level 1",
+    "lock: Illuminate\\Database\\QueryException \"40P01\" SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level 1",
+    "rollBack: null, level 0",
+    "third row: 0"
+   ],
+   "one, writes": [
+    "begin: null, level 1",
+    "lock: Illuminate\\Database\\QueryException \"40P01\" SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level 1",
+    "write: Illuminate\\Database\\QueryException \"25P02\" SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block, level 1",
+    "commit: null, level 0",
+    "third row: 0"
+   ],
+   "two, back": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Illuminate\\Database\\QueryException \"40P01\" SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level 2",
+    "rollBack: null, level 1",
+    "rollBack: null, level 0",
+    "third row: 0"
+   ],
+   "two, commits": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Illuminate\\Database\\QueryException \"40P01\" SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level 2",
+    "commit: null, level 1",
+    "commit: null, level 0",
+    "third row: 0"
+   ],
+   "two, writes and commits": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Illuminate\\Database\\QueryException \"40P01\" SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level 2",
+    "write: Illuminate\\Database\\QueryException \"25P02\" SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block, level 2",
+    "commit: null, level 1",
+    "commit: null, level 0",
+    "third row: 0"
+   ],
+   "two, writes and goes back": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Illuminate\\Database\\QueryException \"40P01\" SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level 2",
+    "write: Illuminate\\Database\\QueryException \"25P02\" SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block, level 2",
+    "rollBack: null, level 1",
+    "rollBack: null, level 0",
+    "third row: 0"
+   ],
+   "begins again": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Illuminate\\Database\\QueryException \"40P01\" SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level 2",
+    "begin: PDOException \"25P02\" SQLSTATE[25P02]: In failed sql transaction: 7 ERROR:  current transaction is aborted, commands ignored until end of transaction block, level 2",
+    "rollBack: null, level 1",
+    "rollBack: null, level 0",
+    "third row: 0"
+   ],
+   "closures": [
+    "all: Illuminate\\Database\\DeadlockException 0 SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected, level 0",
+    "third row: 0"
+   ],
+   "caught": [
+    "all: 5, level 0",
+    "third row: 7"
+   ],
+   "again": [
+    "all: 1, level 0",
+    "third row: 7"
+   ]
+  }
+ }
+}

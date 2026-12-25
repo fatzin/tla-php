@@ -84,7 +84,11 @@ class Connection implements ConnectionInterface
             }
         } catch (\Throwable $error) {
             if ($transaction->isActive() && $transaction->getLevel() === $level) {
-                $transaction->rollBack();
+                try {
+                    $transaction->rollBack();
+                } catch (\Throwable) {
+                    // Yii only logs it.
+                }
             }
             throw $error;
         }
@@ -117,7 +121,7 @@ class Transaction implements TransactionInterface
     private $db;
     private int $level = 0;
     public function __construct($db) { $this->db = $db; }
-    public function isActive(): bool { return $this->level > 0; }
+    public function isActive(): bool { return $this->level > 0 && \TlaPhp\Php\Db::inTransaction(); }
     public function getLevel(): int { return $this->level; }
     public function begin(?string $isolationLevel = null): void
     {
@@ -127,23 +131,23 @@ class Transaction implements TransactionInterface
             }
             $this->db->perform_('begin', $isolationLevel === null ? null : strtolower($isolationLevel));
         } else {
-            $this->db->perform_('savepoint');
+            $this->db->perform_('savepoint', "LEVEL{$this->level}");
         }
         $this->level++;
     }
     public function commit(): void
     {
-        if ($this->level === 0) {
+        if (!$this->isActive()) {
             throw new \Yiisoft\Db\Exception\Exception('Failed to commit transaction: transaction was inactive.');
         }
         $this->level--;
-        $this->db->perform_($this->level === 0 ? 'commit' : 'release');
+        $this->level === 0 ? $this->db->perform_('commit') : $this->db->perform_('release', "LEVEL{$this->level}");
     }
     public function rollBack(): void
     {
-        if ($this->level > 0) {
+        if ($this->isActive()) {
             $this->level--;
-            $this->db->perform_($this->level === 0 ? 'rollback' : 'rollback_to');
+            $this->level === 0 ? $this->db->perform_('rollback') : $this->db->perform_('rollback_to', "LEVEL{$this->level}");
         }
     }
 }

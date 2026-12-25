@@ -1117,7 +1117,7 @@ class PDO
             throw new PDOException('There is no active transaction');
         }
         // One that PostgreSQL refuses, as it may in serializable, is over too.
-        $this->isOpen = false;
+        $this->isOpen = $this->isEnded = false;
         self::$busy = null;
         $this->do_('commit');
         $this->forgetId_();
@@ -1129,12 +1129,21 @@ class PDO
             throw new PDOException('There is no active transaction');
         }
         $this->do_('rollback');
-        $this->isOpen = false;
+        $this->isOpen = $this->isEnded = false;
         self::$busy = null;
         $this->forgetId_();
         return true;
     }
     public function inTransaction(): bool { return $this->isOpen; }
+    /** Whether MySQL ended the transaction, after a deadlock, and no answer has said so yet: that of an error does not. */
+    private bool $isEnded = false;
+    private function hear_(): void
+    {
+        if ($this->isEnded) {
+            $this->isEnded = $this->isOpen = false;
+            self::$busy = null;
+        }
+    }
     /** The process ends, and with it what its connection had begun. */
     public static function leave_(): void { self::$busy?->rollBack(); }
     /** In PostgreSQL it is the last number that this connection took from a sequence, and stays what it is. */
@@ -1237,11 +1246,14 @@ class PDO
         }
         $this->open_();
         if (\TlaPhp\is_catalog($sql)) {
-            return $this->do_('catalog', $sql, $parameters, $this->name);
+            $result = $this->do_('catalog', $sql, $parameters, $this->name);
+            $this->hear_();
+            return $result;
         }
         $this->check_($sql, $parameters);
         $sql = $this->translate_($sql);
         $result = $this->do_('sql', $sql, $parameters, $this->countsFound, $this->isLax, true);
+        $this->hear_();
         if (is_array($result) && isset($result['ids'])) {
             $this->lastId = $result['ids'][$this->driver === 'pgsql' ? count($result['ids']) - 1 : 0] ?? ($this->driver === 'pgsql' ? $this->lastId : 0);
             return $result['rows'] ?? $result['count'];
@@ -1322,24 +1334,29 @@ class PDO
                 $this->driver === 'pgsql' ? throw self::fail_('25P01', 7, 'No active sql transaction', 'ERROR:  SAVEPOINT can only be used in transaction blocks') : null;
                 return;
             }
-            array_unshift($this->points, $name);
-            $this->do_('savepoint');
+            $this->do_('savepoint', $name);
+            $this->hear_();
+            $this->isOpen ? array_unshift($this->points, $name) : null;
             return;
         }
         $at = array_search($name, $this->points, true);
-        if (!$this->isOpen || $at === false) {
+        if ($this->isOpen && $at === false) {
+            // The server says so.
+            $this->do_($operation, $name);
+        }
+        if (!$this->isOpen) {
             throw $this->driver === 'pgsql' ? self::fail_('3B001', 7, 'Invalid savepoint specification', "ERROR:  savepoint \"{$name}\" does not exist") : self::fail_('42000', 1305, 'Syntax error or access violation', "SAVEPOINT {$name} does not exist");
         }
         for (; $at > 0; $at--) {
             array_shift($this->points);
             $this->do_('release');
         }
-        $this->do_($operation);
+        $this->do_($operation, $name);
         if ($operation === 'release') {
             array_shift($this->points);
         } else {
             // It stays, and one can go back to it again.
-            $this->do_('savepoint');
+            $this->do_('savepoint', $name);
         }
     }
 
@@ -1357,6 +1374,9 @@ class PDO
         try {
             return \TlaPhp\op($operation, ...$arguments);
         } catch (\TlaPhp\Php\DatabaseError $error) {
+            if ($error->errno === 1213 && $this->isOpen) {
+                [$this->isEnded, $this->points] = [true, []];
+            }
             $exception = new PDOException($error->getMessage(), 0);
             \TlaPhp\write_property($exception, 'code', $error->sqlState);
             $exception->errorInfo = [$error->sqlState, $error->errno, $error->text];
@@ -2439,6 +2459,8 @@ final class Db
 
     /** The id an INSERT leaves: that of its first row in MySQL, and the last number of the sequence in PostgreSQL. */
     public static function lastId(array $ids, mixed $otherwise = 0): mixed { return $ids[self::isPostgres() ? count($ids) - 1 : 0] ?? $otherwise; }
+    /** What PDO::inTransaction() says, which several frameworks ask before they end one. */
+    public static function inTransaction(): bool { return \TlaPhp\op('in_transaction'); }
     public static function isPostgres(): bool { return \TlaPhp\op('dialect') === 'postgres'; }
     /** A text in SQL, as the driver writes it: with backslashes for MySQL, and with '' for PostgreSQL. */
     public static function quote(string $text): string
@@ -2592,7 +2614,7 @@ final class Rows
         return $known['id'] === null ? null : ($values[$known['id']] ?? $ids[0] ?? null);
     }
 
-    /** @return array{string, array<string, mixed>, array<string, mixed>} the table, the values by column, and what the class starts with */
+    /** @return array{0: string, 1: array<string, mixed>, 2: array<string, mixed>, 3?: list<array>} the table, the values by column, what the class starts with, and the same for the tables of its parents */
     private static function read(string $table, array $values): array
     {
         $class = null;

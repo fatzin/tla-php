@@ -354,7 +354,7 @@ class Connection implements \Cake\Datasource\ConnectionInterface
         }
         $this->level++;
         if ($this->hasSavePoints) {
-            $this->perform_('savepoint');
+            $this->perform_('savepoint', "LEVEL{$this->level}");
         }
     }
     public function commit(): bool
@@ -369,16 +369,17 @@ class Connection implements \Cake\Datasource\ConnectionInterface
                 throw $nested;
             }
             $this->isStarted = false;
-            $this->perform_('commit');
+            $isDone = \TlaPhp\Php\Db::inTransaction();
+            $isDone ? $this->perform_('commit') : null;
             $after = $this->after;
             $this->after = [];
             foreach ($after as $callback) {
                 $callback();
             }
-            return true;
+            return $isDone;
         }
         if ($this->hasSavePoints) {
-            $this->perform_('release');
+            $this->perform_('release', "LEVEL{$this->level}");
         }
         $this->level--;
         return true;
@@ -390,12 +391,12 @@ class Connection implements \Cake\Datasource\ConnectionInterface
         }
         if ($this->level === 0 || ($toBeginning ?? !$this->hasSavePoints)) {
             [$this->level, $this->isStarted, $this->nested, $this->after] = [0, false, null, []];
-            $this->perform_('rollback');
+            \TlaPhp\Php\Db::inTransaction() ? $this->perform_('rollback') : null;
             return true;
         }
         $this->level--;
         if ($this->hasSavePoints) {
-            $this->perform_('rollback_to');
+            $this->perform_('rollback_to', 'LEVEL' . ($this->level + 1));
         } else {
             $this->nested ??= new Exception\NestedTransactionRollbackException();
         }

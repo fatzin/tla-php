@@ -128,25 +128,31 @@ final class PostgresDatabase extends Database
         }
     }
 
-    public function savepoint(int $process): void
+    public function savepoint(int $process, ?string $name = null): void
     {
         $this->needHealthy($process);
         $tx = $this->state['tx'][$process];
-        $this->state['tx'][$process]['saved'][] = [$tx['writes'], $tx['pushes'], $this->getOwnLocks($process)];
+        $this->keep($process, [$tx['writes'], $tx['pushes'], $this->getOwnLocks($process)], $name);
     }
 
-    public function release(int $process): void
+    public function release(int $process, ?string $name = null): void
     {
         $this->needHealthy($process);
-        parent::release($process);
+        parent::release($process, $name);
         $this->state['tx'][$process]['floor'] = null;
     }
 
-    public function rollBackToSavepoint(int $process): void
+    public function rollBackToSavepoint(int $process, ?string $name = null): void
     {
-        $saved = array_pop($this->state['tx'][$process]['saved']) ?? [[], [], []];
+        $saved = $this->take($process, $name);
         $this->restore($process, $saved);
         $this->state['tx'][$process] = ['aborted' => false, 'floor' => $saved] + $this->state['tx'][$process];
+    }
+
+    protected function hasNoSavepoint(int $process, string $name): DatabaseFailure
+    {
+        $this->abort($process);
+        return Postgres::fail('savepoint', '3B001', 'Invalid savepoint specification', 'savepoint "' . strtolower($name) . '" does not exist');
     }
 
     private function needHealthy(int $process): void

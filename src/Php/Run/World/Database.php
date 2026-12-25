@@ -24,9 +24,10 @@ class Database
     /**
      * tables: rows by table and row number; next: the next automatic id of each table;
      * row: the next row number of each table; tx: open transactions by process, whose `gaps`
-     * are the conditions no one else may insert a row for; locks: by "table#row", its mode and who holds it.
+     * are the conditions no one else may insert a row for; locks: by "table#row", its mode and who holds it;
+     * ended: the processes whose transaction MySQL ended after a deadlock, until they begin or end one, and whether their driver still takes it for open.
      *
-     * @var array{tables: array<string, array<int, array<string, mixed>>>, next: array<string, int>, row: array<string, int>, tx: array<int, array{writes: array<string, array<int, array<string, mixed>|null>>, snapshot: array<string, array<int, array<string, mixed>>>|null, gaps: array<string, array{string, string, list<mixed>|null}>, saved: list<array<string, array<int, array<string, mixed>|null>>>, isolation: string}>, locks: array<string, array{string, array<int, true>}>}
+     * @var array{tables: array<string, array<int, array<string, mixed>>>, next: array<string, int>, row: array<string, int>, tx: array<int, array{writes: array<string, array<int, array<string, mixed>|null>>, snapshot: array<string, array<int, array<string, mixed>>>|null, gaps: array<string, array{string, string, list<mixed>|null}>, saved: list<array<string, array<int, array<string, mixed>|null>>>, isolation: string}>, locks: array<string, array{string, array<int, true>}>, ended?: array<int, bool>}
      */
     public array $state = ['tables' => [], 'next' => [], 'row' => [], 'tx' => [], 'locks' => []];
     /**
@@ -65,12 +66,35 @@ class Database
         if (isset($this->state['tx'][$process])) {
             throw new DatabaseFailure('syntax', 'There is already an active transaction', 'HY000');
         }
+        $this->forgetEnd($process);
         $this->state['tx'][$process] = ['writes' => [], 'pushes' => [], 'snapshot' => null, 'gaps' => [], 'saved' => [], 'isolation' => $isolation ?? $this->isolation];
     }
 
     public function isOpen(int $process): bool
     {
         return isset($this->state['tx'][$process]);
+    }
+
+    /** What PDO::inTransaction() says. An error of the server does not tell the driver that the transaction is over; the next statement that works does. */
+    public function isOpenForDriver(int $process): bool
+    {
+        return $this->isOpen($process) || ($this->state['ended'][$process] ?? false);
+    }
+
+    /** What PDO::beginTransaction(), commit() and rollBack() check before they ask the server. */
+    public function needOpen(int $process, bool $isOpen): void
+    {
+        if (isset($this->state['ended'][$process]) && $this->state['ended'][$process] !== $isOpen) {
+            throw new DatabaseFailure('transaction', $isOpen ? 'There is no active transaction' : 'There is already an active transaction', 'HY000');
+        }
+    }
+
+    private function forgetEnd(int $process): void
+    {
+        unset($this->state['ended'][$process]);
+        if (($this->state['ended'] ?? null) === []) {
+            unset($this->state['ended']);
+        }
     }
 
     /** @return list<array<string, mixed>> the jobs that a queue in this database has from now on */
@@ -108,6 +132,7 @@ class Database
 
     protected function close(int $process): void
     {
+        $this->forgetEnd($process);
         unset($this->state['tx'][$process]);
         foreach ($this->state['locks'] as $key => [$mode, $holders]) {
             if (isset($holders[$process]) && $mode !== 'session') {
@@ -124,7 +149,12 @@ class Database
     /** What a process gets that was chosen to end when several wait for each other. */
     public function endForDeadlock(int $process): DatabaseFailure
     {
+        $wasOpen = $this->isOpen($process);
         $this->rollBack($process);
+        if ($wasOpen) {
+            $this->state['ended'][$process] = true;
+            ksort($this->state['ended']);
+        }
         return new DatabaseFailure('deadlock', 'SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction', '40001');
     }
 
@@ -180,20 +210,63 @@ class Database
         return $state;
     }
 
-    public function savepoint(int $process): void
+    /** @param ?string $name what the program calls it, for the error of the server */
+    public function savepoint(int $process, ?string $name = null): void
     {
-        $this->state['tx'][$process]['saved'][] = [$this->state['tx'][$process]['writes'], $this->state['tx'][$process]['pushes']];
+        if (!isset($this->state['tx'][$process])) {
+            // For MySQL it is over with its own statement.
+            $this->tellDriver($process);
+            return;
+        }
+        $this->keep($process, [$this->state['tx'][$process]['writes'], $this->state['tx'][$process]['pushes']], $name);
     }
 
-    public function release(int $process): void
+    public function release(int $process, ?string $name = null): void
     {
-        array_pop($this->state['tx'][$process]['saved']);
+        $this->take($process, $name);
     }
 
-    public function rollBackToSavepoint(int $process): void
+    public function rollBackToSavepoint(int $process, ?string $name = null): void
     {
         // As in real databases, the locks taken since stay.
-        [$this->state['tx'][$process]['writes'], $this->state['tx'][$process]['pushes']] = array_pop($this->state['tx'][$process]['saved']) ?? [[], []];
+        [$this->state['tx'][$process]['writes'], $this->state['tx'][$process]['pushes']] = $this->take($process, $name);
+    }
+
+    /** @param array<int|string, mixed> $saved */
+    protected function keep(int $process, array $saved, ?string $name): void
+    {
+        $this->state['tx'][$process]['saved'][] = $name === null ? $saved : [...$saved, 'name' => $name];
+    }
+
+    /**
+     * What a savepoint kept, without it and those after it from now on: the last one, or the last one of this name.
+     *
+     * @return array<int|string, mixed>
+     */
+    protected function take(int $process, ?string $name): array
+    {
+        $all = $this->state['tx'][$process]['saved'] ?? [];
+        for ($at = count($all) - 1; $at >= 0; $at--) {
+            if ($name === null || !isset($all[$at]['name']) || $all[$at]['name'] === $name) {
+                $this->state['tx'][$process]['saved'] = array_slice($all, 0, $at);
+                return $all[$at];
+            }
+        }
+        throw $this->hasNoSavepoint($process, $name ?? '?');
+    }
+
+    /** After a deadlock MySQL has no transaction any more, and no savepoint. */
+    protected function hasNoSavepoint(int $process, string $name): DatabaseFailure
+    {
+        return new DatabaseFailure('savepoint', "SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT {$name} does not exist", '42000');
+    }
+
+    /** The answer to a statement that worked says that no transaction is open. */
+    private function tellDriver(int $process): void
+    {
+        if (isset($this->state['ended'][$process])) {
+            $this->state['ended'][$process] = false;
+        }
     }
 
     // Statements
@@ -211,7 +284,9 @@ class Database
             $this->changed[$name] = $rows['rows'] ?? (is_array($rows) ? $rows : []);
             $this->sources = [];
         }
-        return $this->perform($statement, $process);
+        $result = $this->perform($statement, $process);
+        $this->tellDriver($process);
+        return $result;
     }
 
     /** @param array<string, mixed> $statement */

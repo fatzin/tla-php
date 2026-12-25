@@ -84,7 +84,7 @@ class Connection
                 'syntax' => Exception\SyntaxErrorException::class,
                 default => Exception\DriverException::class,
             };
-            $exception = new $class('An exception occurred while executing a query: ' . $error->getMessage(), $error->errno, $error);
+            $exception = new $class(($error->kind === 'transaction' ? 'An exception occurred in the driver: ' : 'An exception occurred while executing a query: ') . $error->getMessage(), $error->errno, $error);
             $exception->sqlState_ = $error->sqlState;
             throw $exception;
         }
@@ -170,7 +170,12 @@ class Connection
     public function isTransactionActive(): bool { return $this->level > 0; }
     public function getTransactionNestingLevel(): int { return $this->level; }
     public function isAutoCommit(): bool { return true; }
-    public function beginTransaction(): void { self::perform($this->level === 0 ? 'begin' : 'savepoint'); $this->level++; }
+    public function beginTransaction(): void
+    {
+        $this->level++;
+        $this->level === 1 ? self::perform('begin') : self::perform('savepoint', $this->pointName());
+    }
+    private function pointName(): string { return "DOCTRINE_{$this->level}"; }
     public function commit(): void
     {
         if ($this->level === 0) {
@@ -180,7 +185,7 @@ class Connection
             throw new Exception\CommitFailedRollbackOnly();
         }
         try {
-            self::perform($this->level === 1 ? 'commit' : 'release');
+            $this->level === 1 ? self::perform('commit') : self::perform('release', $this->pointName());
         } finally {
             $this->level--;
         }
@@ -190,13 +195,17 @@ class Connection
         if ($this->level === 0) {
             throw new Exception\NoActiveTransaction();
         }
-        try {
-            self::perform($this->level === 1 ? 'rollback' : 'rollback_to');
-        } finally {
+        if ($this->level > 1) {
+            // When the savepoint is gone, as after a deadlock in MySQL, the level stays what it is.
+            self::perform('rollback_to', $this->pointName());
             $this->level--;
-            if ($this->level === 0) {
-                $this->isRollbackOnly = false;
-            }
+            return;
+        }
+        $this->level = 0;
+        try {
+            self::perform('rollback');
+        } finally {
+            $this->isRollbackOnly = false;
         }
     }
     public function setRollbackOnly(): void
@@ -216,14 +225,29 @@ class Connection
     public function transactional(\Closure $func): mixed
     {
         $this->beginTransaction();
+        $isDone = false;
         try {
             $result = $func($this);
-            $this->commit();
-            return $result;
-        } catch (\Throwable $error) {
-            $this->rollBack();
-            throw $error;
+            $isDone = true;
+        } finally {
+            if (!$isDone) {
+                $this->rollBack();
+            }
         }
+        $mustRollBack = true;
+        try {
+            $this->commit();
+            $mustRollBack = false;
+        } catch (Exception\DriverException $error) {
+            // These say that the database has done it.
+            $mustRollBack = !($error instanceof Exception\UniqueConstraintViolationException || $error instanceof Exception\ForeignKeyConstraintViolationException || $error instanceof Exception\DeadlockException);
+            throw $error;
+        } finally {
+            if ($mustRollBack) {
+                $this->rollBack();
+            }
+        }
+        return $result;
     }
 }
 class ConnectionException extends Exception {}

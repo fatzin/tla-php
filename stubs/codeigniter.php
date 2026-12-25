@@ -761,9 +761,10 @@ class BaseConnection implements ConnectionInterface
         $this->affected = -1;
         if ($this->transDepth_ > 0) {
             $this->status = false;
-            if ($kind === 'deadlock') {
+            if ($kind === 'deadlock' && !\TlaPhp\Php\Db::isPostgres()) {
                 // The server has rolled back; what follows is in a new transaction that is never committed.
                 $this->isLost = true;
+                \TlaPhp\op('rollback');
                 \TlaPhp\op('begin');
             }
         }

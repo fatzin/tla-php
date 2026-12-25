@@ -1262,7 +1262,11 @@ class Connection extends \yii\base\Component
             }
         } catch (\Throwable $error) {
             if ($transaction->getIsActive() && $transaction->getLevel() === $level) {
-                $transaction->rollBack();
+                try {
+                    $transaction->rollBack();
+                } catch (\Exception) {
+                    // Yii only logs it.
+                }
             }
             throw $error;
         }
@@ -1292,7 +1296,8 @@ class Transaction extends \yii\base\BaseObject
             $this->db->trigger(Connection::EVENT_BEGIN_TRANSACTION);
             return;
         }
-        $this->db->perform_('savepoint');
+        // Yii asks PDO first here and below: the database may have ended the transaction.
+        \TlaPhp\Php\Db::inTransaction() ? $this->db->perform_('savepoint', "LEVEL{$this->level_}") : null;
         $this->level_++;
     }
     public function commit()
@@ -1302,10 +1307,10 @@ class Transaction extends \yii\base\BaseObject
         }
         $this->level_--;
         if ($this->level_ > 0) {
-            $this->db->perform_('release');
+            \TlaPhp\Php\Db::inTransaction() ? $this->db->perform_('release', "LEVEL{$this->level_}") : null;
             return;
         }
-        $this->db->perform_('commit');
+        \TlaPhp\Php\Db::inTransaction() ? $this->db->perform_('commit') : null;
         $this->db->trigger(Connection::EVENT_COMMIT_TRANSACTION);
     }
     public function rollBack()
@@ -1315,10 +1320,10 @@ class Transaction extends \yii\base\BaseObject
         }
         $this->level_--;
         if ($this->level_ > 0) {
-            $this->db->perform_('rollback_to');
+            \TlaPhp\Php\Db::inTransaction() ? $this->db->perform_('rollback_to', "LEVEL{$this->level_}") : null;
             return;
         }
-        $this->db->perform_('rollback');
+        \TlaPhp\Php\Db::inTransaction() ? $this->db->perform_('rollback') : null;
         $this->db->trigger(Connection::EVENT_ROLLBACK_TRANSACTION);
     }
 }

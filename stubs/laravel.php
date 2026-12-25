@@ -78,6 +78,13 @@ class Connection implements ConnectionInterface
         try {
             return \TlaPhp\op($operation, ...(self::isStrict() ? $arguments : \TlaPhp\Php\Db::withoutStrict($operation, $arguments)));
         } catch (\TlaPhp\Php\DatabaseError $error) {
+            if (!in_array($operation, ['sql', 'statement'], true)) {
+                // Laravel asks PDO for these itself, and gives its error as it is.
+                $exception = new \PDOException($error->getMessage());
+                \TlaPhp\write_property($exception, 'code', $error->kind === 'transaction' ? 0 : $error->sqlState);
+                $exception->errorInfo = $error->kind === 'transaction' ? null : [$error->sqlState, $error->errno, $error->text];
+                throw $exception;
+            }
             $class = $error->kind === 'unique' ? UniqueConstraintViolationException::class : QueryException::class;
             $exception = new $class($error->getMessage() . ' (Connection: mysql)');
             \TlaPhp\write_property($exception, 'code', $error->sqlState);
@@ -113,7 +120,7 @@ class Connection implements ConnectionInterface
 
     public function beginTransaction()
     {
-        self::run(self::$level === 0 ? 'begin' : 'savepoint');
+        self::$level === 0 ? self::run('begin') : self::run('savepoint', 'trans' . (self::$level + 1));
         self::$level++;
         self::manager()->begin(self::$level);
     }
@@ -123,9 +130,31 @@ class Connection implements ConnectionInterface
         if (self::$level === 0) {
             return;
         }
-        self::run(self::$level === 1 ? 'commit' : 'release');
+        self::end();
         self::$level--;
         self::manager()->commit(self::$level + 1, self::$level);
+    }
+
+    private static function end(): void
+    {
+        if (self::$level === 1) {
+            self::run('commit');
+            return;
+        }
+        try {
+            // Laravel sends nothing for a nested one. Its savepoint is only forgotten here, so nothing goes wrong when there is none any more.
+            \TlaPhp\op('release');
+        } catch (\TlaPhp\Php\DatabaseError) {
+        }
+    }
+
+    private static function goBack(int $toLevel): void
+    {
+        if ($toLevel > 0) {
+            self::run('rollback_to', 'trans' . ($toLevel + 1));
+        } elseif (\TlaPhp\op('in_transaction')) {
+            self::run('rollback');
+        }
     }
 
     public function rollBack($toLevel = null)
@@ -137,7 +166,7 @@ class Connection implements ConnectionInterface
         if ($toLevel !== 0 && $toLevel !== self::$level - 1) {
             \TlaPhp\unsupported('rollBack() to a level between the first and the last is not modelled');
         }
-        self::run($toLevel === 0 ? 'rollback' : 'rollback_to');
+        self::goBack($toLevel);
         self::$level = $toLevel;
         self::manager()->rollback(self::$level);
     }
@@ -151,10 +180,14 @@ class Connection implements ConnectionInterface
             } catch (\Throwable $error) {
                 $isDeadlock = self::isDeadlock($error);
                 if ($isDeadlock && self::$level > 1) {
-                    // The database ended the whole transaction: the outer one must know.
+                    // MySQL ended the whole transaction: the outer one must know.
+                    try {
+                        self::goBack(self::$level - 1);
+                    } catch (\Throwable) {
+                    }
                     self::$level--;
                     self::manager()->rollback(self::$level);
-                    throw new DeadlockException($error->getMessage(), 0, $error);
+                    throw new DeadlockException($error->getMessage(), is_int($error->getCode()) ? $error->getCode() : 0, $error);
                 }
                 $this->rollBack();
                 if ($isDeadlock && $attempt < $attempts) {
@@ -162,14 +195,37 @@ class Connection implements ConnectionInterface
                 }
                 throw $error;
             }
-            $this->commit();
+            $level = self::$level;
+            try {
+                self::end();
+            } catch (\Throwable $error) {
+                self::$level = max(0, self::$level - 1);
+                self::manager()->rollback(self::$level);
+                if (self::isDeadlock($error) && $attempt < $attempts) {
+                    if (\TlaPhp\op('in_transaction')) {
+                        self::run('rollback');
+                    }
+                    continue;
+                }
+                throw $error;
+            }
+            self::$level = max(0, self::$level - 1);
+            self::manager()->commit($level, self::$level);
             return $result;
         }
     }
 
     private static function isDeadlock(\Throwable $error): bool
     {
-        return $error instanceof DeadlockException || ($error instanceof \PDOException && $error->getCode() === '40001');
+        if ($error instanceof \PDOException && ($error->getCode() === '40001' || $error->getCode() === 40001)) {
+            return true;
+        }
+        foreach (['Deadlock found when trying to get lock', 'deadlock detected', 'Lock wait timeout exceeded; try restarting transaction'] as $text) {
+            if (str_contains($error->getMessage(), $text)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public function afterCommit($callback) { self::manager()->addCallback($callback); }

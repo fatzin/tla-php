@@ -151,23 +151,28 @@ final class World
                     'rollback' => $db->rollBack($process),
                     default => $db->run($process, $statement),
                 };
+            case 'in_transaction':
+                return $db->isOpenForDriver($process);
             case 'begin':
+                $db->needOpen($process, false);
                 $db->begin($process, $args[0] ?? null);
                 return null;
             case 'commit':
+                $db->needOpen($process, true);
                 $this->commit($process);
                 return null;
             case 'rollback':
+                $db->needOpen($process, true);
                 $db->rollBack($process);
                 return null;
             case 'savepoint':
-                $db->savepoint($process);
+                $db->savepoint($process, $args[0] ?? null);
                 return null;
             case 'release':
-                $db->release($process);
+                $db->release($process, $args[0] ?? null);
                 return null;
             case 'rollback_to':
-                $db->rollBackToSavepoint($process);
+                $db->rollBackToSavepoint($process, $args[0] ?? null);
                 return null;
             case 'insert':
                 if (!isset($db->schema[$args[0]])) {

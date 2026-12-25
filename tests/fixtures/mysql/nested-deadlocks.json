@@ -1,0 +1,491 @@
+{
+ "steps": {
+  "one": [
+   "begin",
+   "lock",
+   "commit"
+  ],
+  "one, back": [
+   "begin",
+   "lock",
+   "rollBack"
+  ],
+  "one, writes": [
+   "begin",
+   "lock",
+   "write",
+   "commit"
+  ],
+  "two, back": [
+   "begin",
+   "begin",
+   "lock",
+   "rollBack",
+   "rollBack"
+  ],
+  "two, commits": [
+   "begin",
+   "begin",
+   "lock",
+   "commit",
+   "commit"
+  ],
+  "two, writes and commits": [
+   "begin",
+   "begin",
+   "lock",
+   "write",
+   "commit",
+   "commit"
+  ],
+  "two, writes and goes back": [
+   "begin",
+   "begin",
+   "lock",
+   "write",
+   "rollBack",
+   "rollBack"
+  ],
+  "begins again": [
+   "begin",
+   "begin",
+   "lock",
+   "begin",
+   "rollBack",
+   "rollBack"
+  ],
+  "closures": "closures",
+  "caught": "caught",
+  "again": "again"
+ },
+ "answers": {
+  "pdo": {
+   "one": [
+    "begin: true, level true",
+    "lock: PDOException \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level true",
+    "commit: true, level false",
+    "third row: 0"
+   ],
+   "one, back": [
+    "begin: true, level true",
+    "lock: PDOException \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level true",
+    "rollBack: PDOException \"42000\" SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT a does not exist, level true",
+    "third row: 0"
+   ],
+   "one, writes": [
+    "begin: true, level true",
+    "lock: PDOException \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level true",
+    "write: 1, level false",
+    "commit: PDOException 0 There is no active transaction, level false",
+    "third row: 7"
+   ],
+   "two, back": [
+    "begin: true, level true",
+    "begin: 0, level true",
+    "lock: PDOException \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level true",
+    "rollBack: PDOException \"42000\" SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT a does not exist, level true",
+    "rollBack: PDOException \"42000\" SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT a does not exist, level true",
+    "third row: 0"
+   ],
+   "two, commits": [
+    "begin: true, level true",
+    "begin: 0, level true",
+    "lock: PDOException \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level true",
+    "commit: true, level false",
+    "commit: PDOException 0 There is no active transaction, level false",
+    "third row: 0"
+   ],
+   "two, writes and commits": [
+    "begin: true, level true",
+    "begin: 0, level true",
+    "lock: PDOException \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level true",
+    "write: 1, level false",
+    "commit: PDOException 0 There is no active transaction, level false",
+    "commit: PDOException 0 There is no active transaction, level false",
+    "third row: 7"
+   ],
+   "two, writes and goes back": [
+    "begin: true, level true",
+    "begin: 0, level true",
+    "lock: PDOException \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level true",
+    "write: 1, level false",
+    "rollBack: PDOException \"42000\" SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT a does not exist, level false",
+    "rollBack: PDOException \"42000\" SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT a does not exist, level false",
+    "third row: 7"
+   ],
+   "begins again": [
+    "begin: true, level true",
+    "begin: 0, level true",
+    "lock: PDOException \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level true",
+    "begin: 0, level false",
+    "rollBack: PDOException \"42000\" SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT a does not exist, level false",
+    "rollBack: PDOException \"42000\" SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT a does not exist, level false",
+    "third row: 0"
+   ]
+  },
+  "doctrine": {
+   "one": [
+    "begin: null, level 1",
+    "lock: Doctrine\\DBAL\\Exception\\DeadlockException 1213 An exception occurred while executing a query: SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 1",
+    "commit: null, level 0",
+    "third row: 0"
+   ],
+   "one, back": [
+    "begin: null, level 1",
+    "lock: Doctrine\\DBAL\\Exception\\DeadlockException 1213 An exception occurred while executing a query: SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 1",
+    "rollBack: null, level 0",
+    "third row: 0"
+   ],
+   "one, writes": [
+    "begin: null, level 1",
+    "lock: Doctrine\\DBAL\\Exception\\DeadlockException 1213 An exception occurred while executing a query: SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 1",
+    "write: 1, level 1",
+    "commit: Doctrine\\DBAL\\Exception\\DriverException 0 An exception occurred in the driver: There is no active transaction, level 0",
+    "third row: 7"
+   ],
+   "two, back": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Doctrine\\DBAL\\Exception\\DeadlockException 1213 An exception occurred while executing a query: SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 2",
+    "rollBack: Doctrine\\DBAL\\Exception\\DriverException 1305 An exception occurred while executing a query: SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT DOCTRINE_2 does not exist, level 2",
+    "rollBack: Doctrine\\DBAL\\Exception\\DriverException 1305 An exception occurred while executing a query: SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT DOCTRINE_2 does not exist, level 2",
+    "third row: 0"
+   ],
+   "two, commits": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Doctrine\\DBAL\\Exception\\DeadlockException 1213 An exception occurred while executing a query: SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 2",
+    "commit: Doctrine\\DBAL\\Exception\\DriverException 1305 An exception occurred while executing a query: SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT DOCTRINE_2 does not exist, level 1",
+    "commit: null, level 0",
+    "third row: 0"
+   ],
+   "two, writes and commits": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Doctrine\\DBAL\\Exception\\DeadlockException 1213 An exception occurred while executing a query: SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 2",
+    "write: 1, level 2",
+    "commit: Doctrine\\DBAL\\Exception\\DriverException 1305 An exception occurred while executing a query: SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT DOCTRINE_2 does not exist, level 1",
+    "commit: Doctrine\\DBAL\\Exception\\DriverException 0 An exception occurred in the driver: There is no active transaction, level 0",
+    "third row: 7"
+   ],
+   "two, writes and goes back": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Doctrine\\DBAL\\Exception\\DeadlockException 1213 An exception occurred while executing a query: SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 2",
+    "write: 1, level 2",
+    "rollBack: Doctrine\\DBAL\\Exception\\DriverException 1305 An exception occurred while executing a query: SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT DOCTRINE_2 does not exist, level 2",
+    "rollBack: Doctrine\\DBAL\\Exception\\DriverException 1305 An exception occurred while executing a query: SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT DOCTRINE_2 does not exist, level 2",
+    "third row: 7"
+   ],
+   "begins again": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Doctrine\\DBAL\\Exception\\DeadlockException 1213 An exception occurred while executing a query: SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 2",
+    "begin: null, level 3",
+    "rollBack: Doctrine\\DBAL\\Exception\\DriverException 1305 An exception occurred while executing a query: SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT DOCTRINE_3 does not exist, level 3",
+    "rollBack: Doctrine\\DBAL\\Exception\\DriverException 1305 An exception occurred while executing a query: SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT DOCTRINE_3 does not exist, level 3",
+    "third row: 0"
+   ],
+   "closures": [
+    "all: Doctrine\\DBAL\\Exception\\DriverException 1305 An exception occurred while executing a query: SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT DOCTRINE_2 does not exist, level 2",
+    "third row: 0"
+   ],
+   "caught": [
+    "all: Doctrine\\DBAL\\Exception\\DriverException 0 An exception occurred in the driver: There is no active transaction, level 0",
+    "third row: 7"
+   ]
+  },
+  "laravel": {
+   "one": [
+    "begin: null, level 1",
+    "lock: Illuminate\\Database\\QueryException \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 1",
+    "commit: null, level 0",
+    "third row: 0"
+   ],
+   "one, back": [
+    "begin: null, level 1",
+    "lock: Illuminate\\Database\\QueryException \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 1",
+    "rollBack: null, level 0",
+    "third row: 0"
+   ],
+   "one, writes": [
+    "begin: null, level 1",
+    "lock: Illuminate\\Database\\QueryException \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 1",
+    "write: 1, level 1",
+    "commit: PDOException 0 There is no active transaction, level 1",
+    "third row: 7"
+   ],
+   "two, back": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Illuminate\\Database\\QueryException \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 2",
+    "rollBack: PDOException \"42000\" SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT trans2 does not exist, level 2",
+    "rollBack: PDOException \"42000\" SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT trans2 does not exist, level 2",
+    "third row: 0"
+   ],
+   "two, commits": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Illuminate\\Database\\QueryException \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 2",
+    "commit: null, level 1",
+    "commit: null, level 0",
+    "third row: 0"
+   ],
+   "two, writes and commits": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Illuminate\\Database\\QueryException \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 2",
+    "write: 1, level 2",
+    "commit: null, level 1",
+    "commit: PDOException 0 There is no active transaction, level 1",
+    "third row: 7"
+   ],
+   "two, writes and goes back": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Illuminate\\Database\\QueryException \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 2",
+    "write: 1, level 2",
+    "rollBack: PDOException \"42000\" SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT trans2 does not exist, level 2",
+    "rollBack: PDOException \"42000\" SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT trans2 does not exist, level 2",
+    "third row: 7"
+   ],
+   "begins again": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Illuminate\\Database\\QueryException \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 2",
+    "begin: null, level 3",
+    "rollBack: PDOException \"42000\" SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT trans3 does not exist, level 3",
+    "rollBack: PDOException \"42000\" SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT trans3 does not exist, level 3",
+    "third row: 0"
+   ],
+   "closures": [
+    "all: Illuminate\\Database\\DeadlockException 0 SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 0",
+    "third row: 0"
+   ],
+   "caught": [
+    "all: PDOException 0 There is no active transaction, level 0",
+    "third row: 7"
+   ],
+   "again": [
+    "all: 1, level 0",
+    "third row: 7"
+   ]
+  },
+  "cakephp": {
+   "one": [
+    "begin: null, level true",
+    "lock: Cake\\Database\\Exception\\QueryException 40001 SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level true",
+    "commit: true, level false",
+    "third row: 0"
+   ],
+   "one, back": [
+    "begin: null, level true",
+    "lock: Cake\\Database\\Exception\\QueryException 40001 SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level true",
+    "rollBack: true, level false",
+    "third row: 0"
+   ],
+   "one, writes": [
+    "begin: null, level true",
+    "lock: Cake\\Database\\Exception\\QueryException 40001 SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level true",
+    "write: 1, level true",
+    "commit: false, level false",
+    "third row: 7"
+   ],
+   "two, back": [
+    "begin: null, level true",
+    "begin: null, level true",
+    "lock: Cake\\Database\\Exception\\QueryException 40001 SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level true",
+    "rollBack: Cake\\Database\\Exception\\QueryException 42000 SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT LEVEL1 does not exist, level true",
+    "rollBack: true, level false",
+    "third row: 0"
+   ],
+   "two, commits": [
+    "begin: null, level true",
+    "begin: null, level true",
+    "lock: Cake\\Database\\Exception\\QueryException 40001 SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level true",
+    "commit: Cake\\Database\\Exception\\QueryException 42000 SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT LEVEL1 does not exist, level true",
+    "commit: Cake\\Database\\Exception\\QueryException 42000 SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT LEVEL1 does not exist, level true",
+    "third row: 0"
+   ],
+   "two, writes and commits": [
+    "begin: null, level true",
+    "begin: null, level true",
+    "lock: Cake\\Database\\Exception\\QueryException 40001 SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level true",
+    "write: 1, level true",
+    "commit: Cake\\Database\\Exception\\QueryException 42000 SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT LEVEL1 does not exist, level true",
+    "commit: Cake\\Database\\Exception\\QueryException 42000 SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT LEVEL1 does not exist, level true",
+    "third row: 7"
+   ],
+   "two, writes and goes back": [
+    "begin: null, level true",
+    "begin: null, level true",
+    "lock: Cake\\Database\\Exception\\QueryException 40001 SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level true",
+    "write: 1, level true",
+    "rollBack: Cake\\Database\\Exception\\QueryException 42000 SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT LEVEL1 does not exist, level true",
+    "rollBack: true, level false",
+    "third row: 7"
+   ],
+   "begins again": [
+    "begin: null, level true",
+    "begin: null, level true",
+    "lock: Cake\\Database\\Exception\\QueryException 40001 SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level true",
+    "begin: null, level true",
+    "rollBack: Cake\\Database\\Exception\\QueryException 42000 SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT LEVEL2 does not exist, level true",
+    "rollBack: Cake\\Database\\Exception\\QueryException 42000 SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT LEVEL1 does not exist, level true",
+    "third row: 0"
+   ],
+   "closures": [
+    "all: Cake\\Database\\Exception\\QueryException 42000 SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT LEVEL1 does not exist, level false",
+    "third row: 0"
+   ],
+   "caught": [
+    "all: 5, level false",
+    "third row: 7"
+   ]
+  },
+  "yii2": {
+   "one": [
+    "begin: null, level 1",
+    "lock: yii\\db\\Exception \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 1",
+    "commit: null, level 0",
+    "third row: 0"
+   ],
+   "one, back": [
+    "begin: null, level 1",
+    "lock: yii\\db\\Exception \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 1",
+    "rollBack: null, level 0",
+    "third row: 0"
+   ],
+   "one, writes": [
+    "begin: null, level 1",
+    "lock: yii\\db\\Exception \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 1",
+    "write: 1, level 1",
+    "commit: null, level 0",
+    "third row: 7"
+   ],
+   "two, back": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: yii\\db\\Exception \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 2",
+    "rollBack: yii\\db\\Exception \"42000\" SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT LEVEL1 does not exist, level 1",
+    "rollBack: null, level 0",
+    "third row: 0"
+   ],
+   "two, commits": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: yii\\db\\Exception \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 2",
+    "commit: yii\\db\\Exception \"42000\" SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT LEVEL1 does not exist, level 1",
+    "commit: null, level 0",
+    "third row: 0"
+   ],
+   "two, writes and commits": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: yii\\db\\Exception \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 2",
+    "write: 1, level 2",
+    "commit: null, level 1",
+    "commit: null, level 0",
+    "third row: 7"
+   ],
+   "two, writes and goes back": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: yii\\db\\Exception \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 2",
+    "write: 1, level 2",
+    "rollBack: null, level 1",
+    "rollBack: null, level 0",
+    "third row: 7"
+   ],
+   "begins again": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: yii\\db\\Exception \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 2",
+    "begin: null, level 3",
+    "rollBack: null, level 2",
+    "rollBack: null, level 1",
+    "third row: 0"
+   ],
+   "closures": [
+    "all: yii\\db\\Exception \"40001\" SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level null",
+    "third row: 0"
+   ],
+   "caught": [
+    "all: 5, level null",
+    "third row: 7"
+   ]
+  },
+  "yii3": {
+   "one": [
+    "begin: null, level 1",
+    "lock: Yiisoft\\Db\\Exception\\SerializationFailureException 0 SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 1",
+    "commit: null, level 0",
+    "third row: 0"
+   ],
+   "one, back": [
+    "begin: null, level 1",
+    "lock: Yiisoft\\Db\\Exception\\SerializationFailureException 0 SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 1",
+    "rollBack: null, level 0",
+    "third row: 0"
+   ],
+   "one, writes": [
+    "begin: null, level 1",
+    "lock: Yiisoft\\Db\\Exception\\SerializationFailureException 0 SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 1",
+    "write: 1, level 1",
+    "commit: Yiisoft\\Db\\Exception\\Exception 0 Failed to commit transaction: transaction was inactive., level 1",
+    "third row: 7"
+   ],
+   "two, back": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Yiisoft\\Db\\Exception\\SerializationFailureException 0 SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 2",
+    "rollBack: Yiisoft\\Db\\Exception\\Exception 0 SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT LEVEL1 does not exist, level 1",
+    "rollBack: null, level 0",
+    "third row: 0"
+   ],
+   "two, commits": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Yiisoft\\Db\\Exception\\SerializationFailureException 0 SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 2",
+    "commit: Yiisoft\\Db\\Exception\\Exception 0 SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT LEVEL1 does not exist, level 1",
+    "commit: null, level 0",
+    "third row: 0"
+   ],
+   "two, writes and commits": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Yiisoft\\Db\\Exception\\SerializationFailureException 0 SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 2",
+    "write: 1, level 2",
+    "commit: Yiisoft\\Db\\Exception\\Exception 0 Failed to commit transaction: transaction was inactive., level 2",
+    "commit: Yiisoft\\Db\\Exception\\Exception 0 Failed to commit transaction: transaction was inactive., level 2",
+    "third row: 7"
+   ],
+   "two, writes and goes back": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Yiisoft\\Db\\Exception\\SerializationFailureException 0 SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 2",
+    "write: 1, level 2",
+    "rollBack: null, level 2",
+    "rollBack: null, level 2",
+    "third row: 7"
+   ],
+   "begins again": [
+    "begin: null, level 1",
+    "begin: null, level 2",
+    "lock: Yiisoft\\Db\\Exception\\SerializationFailureException 0 SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level 2",
+    "begin: null, level 3",
+    "rollBack: null, level 3",
+    "rollBack: null, level 3",
+    "third row: 0"
+   ],
+   "closures": [
+    "all: Yiisoft\\Db\\Exception\\SerializationFailureException 0 SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction, level null",
+    "third row: 0"
+   ],
+   "caught": [
+    "all: 5, level null",
+    "third row: 7"
+   ]
+  }
+ }
+}
