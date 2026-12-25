@@ -147,7 +147,7 @@
         {
           "title": "A lock says that it still holds after it ended",
           "page": "pull-requests/symfony.md",
-          "patch": "symfony", "pull": {"url": "https://github.com/symfony/symfony/pull/70047", "state": "open"}
+          "patch": "symfony", "pull": {"url": "https://github.com/symfony/symfony/pull/70047", "state": "merged"}
         }
       ]
     },

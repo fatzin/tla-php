@@ -1,6 +1,6 @@
 # The changes for the frameworks
 
-One change for each project, with a test that fails without it. **Three are sent**, on 23 December 2026: [Symfony](https://github.com/symfony/symfony/pull/70047),
+One change for each project, with a test that fails without it. **Three are sent**, on 23 December 2026: [Symfony](https://github.com/symfony/symfony/pull/70047), which merged it the same day,
 [Slim](https://github.com/slimphp/Slim-HttpCache/pull/63) and [yiisoft/cache](https://github.com/yiisoft/cache/pull/168). Eleven more are to be sent, and one is not:
 a maintainer of yiisoft/cache-file has [a change of the same kind](https://github.com/yiisoft/cache-file/pull/114) open.
 Each page has how the bug was found and the text to send, which explains the problem and the change. For Laravel it is only an explanation: they ask

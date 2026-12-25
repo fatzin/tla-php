@@ -164,7 +164,7 @@ $bugs = $root . 'bugs/';
 
     <section class="<?= $section ?>">
         <h2 class="<?= $title ?>">Bugs found</h2>
-        <p>The hunt found <?= $bugCount ?> bugs in <?= $packageCount ?> packages, and <?= $changeCount ?> have a change ready. These five were repeated on the real classes.</p>
+        <p>The hunt found <?= $bugCount ?> bugs in <?= $packageCount ?> packages, and <?= $changeCount ?> have a change ready. <a class="<?= $link ?>" href="https://github.com/symfony/symfony/pull/70047">Symfony has merged the one we sent</a>. These five were repeated on the real classes.</p>
         <ul class="divide-y divide-line border-y border-line leading-6 *:py-3 [&_a]:hover:text-ink [&_a]:hover:underline [&_b]:mr-1 [&_small]:block [&_small]:text-sm [&_small]:text-quiet">
             <li><a href="<?= $bugs ?>pull-requests/laravel.html"><b>Laravel</b> Two processes hold the same file lock</a><small>Found by a model of the lock file</small></li>
             <li><a href="<?= $bugs ?>pull-requests/symfony.html"><b>Symfony</b> A lock says that it still holds after it ended</a><small>Found by a model of the lock on Redis</small></li>
