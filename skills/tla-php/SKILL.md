@@ -10,6 +10,17 @@ scenario: which requests run together, what the rows are, and what must be true.
 
 The command is `vendor/bin/tla`, or `bin/tla` in a clone of TLA-PHP. `tla docs` lists the pages of the manual, and `tla docs common-bugs` prints one.
 
+**Which code runs?** A scenario whose process takes `App $app` runs the real code of `vendor/`. One without it has stand-ins for the framework, and can only find errors of the code that uses
+them. So to look for a bug **in a package, a framework or an ORM**, always use `App`:
+
+```php
+#[Process(times: 2)]
+public function import(App $app): void // TlaPhp\Php\App
+{
+    $app->command('app:import', ['file' => 'orders.csv']); // or $app->service('doctrine'), $app->post('/orders')
+}
+```
+
 ## When it is worth it
 
 Yes: a check and then a write, a counter, "only once", "at most N", a job or webhook that may come twice or in the wrong order, a payment, two different actions on one row (a refund during

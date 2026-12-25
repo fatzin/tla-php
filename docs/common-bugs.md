@@ -4,6 +4,10 @@ Each section has a pattern, the smallest scenario that shows it, and a fix. Ever
 complete: save it to a file and run `tla php file.php`. The tests of TLA-PHP run all of them, the broken
 version and the fixed one, and check the exit code.
 
+These are bugs of an application. To look for one **in a package, a framework or an ORM**, let the processes take `App $app` and use `$app->command(...)`, `$app->service(...)` or
+`$app->post(...)`, which run the real code of `vendor/`. A scenario without `App`, as most of these are, has stand-ins for the framework, and can only find errors of the code that uses them:
+see [Scenarios](scenarios.md).
+
 | You see | Look at |
 | --- | --- |
 | An `if` on something that was read, then a write | [Check, then act](#check-then-act) |

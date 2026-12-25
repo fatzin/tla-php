@@ -9,6 +9,30 @@ The application's code is not changed and not executed. TLA-PHP parses it and in
 - **Services**: a process calls a class of the application. Framework classes are replaced by stand-ins from [stubs/](../stubs), so the framework does not have to be installed. This page is about these;
   processes, rules, rows, crashes and options are the same for both.
 
+**To look for a bug in a package, a framework or an ORM, use `App`.** Only then does the code of `vendor/` run. A scenario without `App` has stand-ins in the place of the
+framework: it can only find errors of the code that uses them, and "No error found" says nothing about the package itself. This one runs a command, with the real console, container and ORM:
+
+```php
+#[Scenario]
+final class ImportTwice
+{
+    #[Process(times: 2)]
+    public function import(App $app): void // TlaPhp\Php\App
+    {
+        $app->command('app:import', ['file' => 'orders.csv']);
+    }
+
+    #[AtEnd]
+    public function everyOrderOnce(): bool
+    {
+        return count(Model::rows('orders')) === 1;
+    }
+}
+```
+
+`$app->service('doctrine')` and `$app->post('/orders')` reach the real code in the same way. The application needs its packages in `vendor/`, and Symfony its container
+(`APP_ENV=prod php bin/console cache:clear`).
+
 `tla new 'App\Service\Checkout::pay'` writes a first scenario for a method. This page explains its parts.
 
 <!-- tla: exit 0 -->
