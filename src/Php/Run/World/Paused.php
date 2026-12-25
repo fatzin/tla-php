@@ -12,6 +12,8 @@ final class Paused
 {
     /** How many are kept. The states are gone through in the order they were found, so the oldest are needed first. */
     public const int MOST = 256;
+    /** How many when little memory is left: running again takes memory too, so that the last ones are kept even then. */
+    public const int FEW = 8;
 
     /**
      * @param \Fiber<null, null, void, null>|null $fiber

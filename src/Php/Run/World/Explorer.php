@@ -242,7 +242,7 @@ final class Explorer
             if (count($this->states) > $this->maxStates) {
                 return $this->report('incomplete', 2, "Not finished: {$this->maxStates} states were not enough to try every order. No error was found in them, which proves nothing about the rest; use fewer or shorter processes, or --max-states", null);
             }
-            if (Budget::isSpent()) {
+            if ($this->isSpent()) {
                 return $this->report('incomplete', 2, 'Not finished: ' . Budget::describe(count($this->states)) . '. No error was found in them, which proves nothing about the rest; use fewer or shorter processes, or raise ' . Budget::getOption(), null);
             }
             $successors = [];
@@ -391,7 +391,7 @@ final class Explorer
         $this->nodes[] = ['spec' => $spec, 'log' => $log, 'seed' => $seed, 'wait' => $wait, 'end' => $wait === null ? $end : null];
         if ($wait !== null && $process instanceof \Fiber) {
             $paused = new Paused($process, $replay, $interpreter->leaveProcess());
-            if (count($this->paused) < Paused::MOST && $this->garbage?->isNearLimit() !== true) {
+            if (count($this->paused) < ($this->garbage?->isNearLimit() === true ? Paused::FEW : Paused::MOST)) {
                 $this->paused[count($this->nodes) - 1] = $paused;
             } else {
                 $this->drop($paused);
@@ -409,12 +409,22 @@ final class Explorer
         $this->interpreter->enterProcess($saved);
     }
 
-    private function dropGarbage(): void
+    /** Whether the time or the memory is used up, and not only by what nobody uses any more. */
+    private function isSpent(): bool
     {
-        if ($this->garbage?->isDue() === true) {
+        if (!Budget::isSpent()) {
+            return false;
+        }
+        $this->dropGarbage(true);
+        return Budget::isSpent();
+    }
+
+    private function dropGarbage(bool $isNeeded = false): void
+    {
+        if ($isNeeded || $this->garbage?->isDue() === true) {
             $saved = $this->interpreter->leaveProcess();
             $this->interpreter->reset();
-            $this->garbage->collect();
+            $this->garbage?->collect();
             $this->interpreter->enterProcess($saved);
         }
     }
@@ -1118,7 +1128,7 @@ final class Explorer
         }
         $seen = $endings = [];
         for ($i = 0; isset($queue[$i]); $i++) {
-            if ($i > $this->maxStates || Budget::isSpent()) {
+            if ($i > $this->maxStates || $this->isSpent()) {
                 [$this->exceptions, $this->finished, $this->notes] = $told;
                 $this->notes['Whether the processes end as they do one after the other was not checked: there are too many orders'] = true;
                 return $this->serial[$key] = null;
