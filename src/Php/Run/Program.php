@@ -836,9 +836,13 @@ final class Program
                 $this->searched[$file] = true;
                 foreach ($content['statements'] as $statement) {
                     foreach ($statement instanceof Stmt\Namespace_ ? $statement->stmts : [$statement] as $one) {
-                        $included = $one instanceof Stmt\Expression && $one->expr instanceof Expr\Include_ ? self::toIncludedPath($one->expr->expr, $file) : null;
-                        if ($included !== null && str_ends_with($included, '.php') && !str_ends_with($included, '/vendor/autoload.php') && is_file($included)) {
-                            $this->load($included);
+                        $path = $one instanceof Stmt\Expression && $one->expr instanceof Expr\Include_ ? $one->expr->expr : null;
+                        // Either of two files, as Carbon has them for two versions of an interface.
+                        foreach ($path instanceof Expr\Ternary ? [$path->if, $path->else] : [$path] as $path) {
+                            $included = $path === null ? null : self::toIncludedPath($path, $file);
+                            if ($included !== null && str_ends_with($included, '.php') && !str_ends_with($included, '/vendor/autoload.php') && is_file($included)) {
+                                $this->load($included);
+                            }
                         }
                     }
                 }

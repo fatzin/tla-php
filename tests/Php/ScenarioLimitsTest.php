@@ -256,6 +256,16 @@ final class ScenarioLimitsTest extends TestCase
         }
     }
 
+    /** Carbon has a class in two files, for two versions of an interface. */
+    public function testFindsAClassInEitherOfTwoFilesThatAreIncluded(): void
+    {
+        $this->addFile('lazy/new.php', '<?php namespace App; if (!class_exists(Lazy::class, false)) { class Lazy { public string $name = "new"; } }');
+        $this->addFile('lazy/old.php', '<?php namespace App; if (!class_exists(Lazy::class, false)) { class Lazy { public string $name = "old"; } }');
+        $this->addFile('lib.php', '<?php namespace App; $isNew = PHP_VERSION_ID > 80000; require $isNew ? __DIR__ . "/lazy/new.php" : __DIR__ . "/lazy/old.php"; class Real extends Lazy {}');
+        $report = $this->runCode("require_once __DIR__ . '/lib.php'; #[Scenario] class S { #[Process] public function p(Real \$one): void { Model::record('name', \$one->name); } #[AtEnd] public function ok(): bool { return Model::recorded('name') === ['new']; } }");
+        self::assertSame('ok', $report->status, $report->toText());
+    }
+
     public function testSaysWhichClassOfBindIsNotThere(): void
     {
         $this->expectException(PhpSourceError::class);
