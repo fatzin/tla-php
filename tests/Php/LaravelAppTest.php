@@ -247,6 +247,92 @@ final class LaravelAppTest extends TestCase
         self::assertStringContainsString("The session driver 'array' keeps no login", $text);
     }
 
+    /** A provider that waits until its service is needed must not put its own over what the scenario gives. */
+    public function testGivesAServiceOfAProviderThatWaits(): void
+    {
+        $text = $this->run_(<<<'PHP'
+            <?php
+            use Illuminate\Contracts\Bus\Dispatcher;
+            use TlaPhp\Php\{App, Model};
+            use TlaPhp\Php\Attribute\{AtEnd, Bind, Process, Scenario};
+            final class MyBus extends \Illuminate\Bus\Dispatcher {}
+            #[Scenario, Bind(Dispatcher::class, MyBus::class)] final class WaitScenario
+            {
+                #[Process] public function p(App $app): void
+                {
+                    $app->service(\Illuminate\Bus\Dispatcher::class);
+                    Model::record('seen', $app->service(Dispatcher::class)::class);
+                }
+                #[AtEnd] public function isTheOther(): bool { return Model::recorded('seen') === [MyBus::class]; }
+            }
+            PHP);
+        self::assertStringStartsWith('No error found in WaitScenario', $text);
+        self::assertStringContainsString('MyBus is used instead of Illuminate\Contracts\Bus\Dispatcher', $text);
+    }
+
+    /** A report without an error says what it did not try. */
+    public function testSaysWhatWasNotTried(): void
+    {
+        $text = $this->run_(<<<'PHP'
+            <?php
+            use Illuminate\Support\Arr;
+            use TlaPhp\Php\App;
+            use TlaPhp\Php\Attribute\{Process, Scenario};
+            #[Scenario] final class QuietScenario
+            {
+                #[Process] public function cron(App $app): void { $app->command('shop:report'); Arr::random(['a', 'b', 'c']); }
+                #[Process] public function page(App $app): void { $app->get('/about'); }
+            }
+            PHP);
+        self::assertStringStartsWith('No error found in QuietScenario', $text);
+        self::assertStringContainsString('cron() changed nothing, in any order', $text);
+        self::assertStringNotContainsString('page() changed nothing', $text);
+        self::assertMatchesRegularExpression('/A random choice of \S+:7 gave one result/', $text);
+    }
+
+    /** The rows are the same in the end, so only the note tells that somebody saw an error. */
+    public function testSaysWhichRequestFailsOnlyWhenTheyOverlap(): void
+    {
+        $text = $this->run_(<<<'PHP'
+            <?php
+            use TlaPhp\Php\{App, Model};
+            use TlaPhp\Php\Attribute\{Process, Scenario};
+            #[Scenario] final class OverlapScenario
+            {
+                public function setUp(): void { Model::table('marks', ['name' => 'string'], [['name']]); }
+                #[Process(times: 2)] public function mark(App $app): void { $app->post('/api/mark'); }
+            }
+            PHP);
+        self::assertStringStartsWith('No error found in OverlapScenario', $text);
+        self::assertStringContainsString('Only when they overlap, and never one after the other, a request fails: POST /api/mark: 500', $text);
+    }
+
+    /** Four statements of each request are about a session that nobody else has: they are done, and make no orders of their own. */
+    public function testSessionsInTheDatabaseMakeNoMoreOrders(): void
+    {
+        $scenario = <<<'PHP'
+            <?php
+            use App\Models\User;
+            use TlaPhp\Php\{App, Model, Rows};
+            use TlaPhp\Php\Attribute\{AtEnd, Bind, Process, Scenario};
+            #[Scenario, Bind('config.session.driver', 'DRIVER')] final class SessionScenario
+            {
+                public function setUp(): void
+                {
+                    Rows::add(User::class);
+                    Model::table('sessions', ['id' => 'string', 'user_id' => '?int', 'ip_address' => '?string', 'user_agent' => '?string', 'payload' => 'text', 'last_activity' => 'int'], [['id']], null);
+                }
+                #[Process(times: 2)] public function p(App $app): void { Model::record('seen', $app->as(1)->get('/me')->status); }
+                #[AtEnd] public function areStored(): bool { return Model::recorded('seen') === [200, 200] && count(Model::rows('sessions')) === ROWS; }
+            }
+            PHP;
+        $text = $this->run_(str_replace(['DRIVER', 'ROWS'], ['database', '2'], $scenario));
+        self::assertStringStartsWith('No error found in SessionScenario', $text);
+        $text = $this->run_(str_replace(['DRIVER', 'ROWS'], ['database', '3'], $scenario));
+        self::assertStringContainsString('sessions: + id', $text);
+        self::assertStringNotContainsString('from sessions', $text);
+    }
+
     private function run_(string $scenario): string
     {
         file_put_contents($this->file, $scenario);

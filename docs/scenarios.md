@@ -171,7 +171,7 @@ rows, random values and the moment make no difference. Whoever ended without hav
 waiting for a lock, may as well not have come.
 
 - With `#[Invariant]`, `#[AtEnd]` or `#[Eventually]` it is only a warning in the notes, and `--serial` or `#[Scenario(serial: true)]` makes it an error. `serial: false` turns it off.
-- An exception that only comes from overlapping, such as a duplicate key that the code had checked before, is in the notes.
+- An exception that only comes from overlapping, such as a duplicate key that the code had checked before, is in the notes. So is a request that then answers with a 500.
 - **What is wrong for one request alone is not found**: an order that is charged twice because the customer sent it twice is the same in a queue. Neither is a wrong answer that
   leaves nothing behind. Write a rule for those.
 - One process is one request. One that does the work of several, with `sleep()` between them, may well be interrupted there: give it a rule and `serial: false`.

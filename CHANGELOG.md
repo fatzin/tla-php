@@ -6,6 +6,8 @@ New:
 
 - Errors inside of packages, frameworks and ORMs: a scenario that takes `App` runs their real code. The documentation says so early now, and a refusal of a scenario without `App` does too.
 - Large applications such as Sylius run in whole. TLA-PHP knows temporary tables, which Doctrine makes for entities that inherit, the lazy objects of PHP 8.4 that Doctrine marks and resets, `Composer\InstalledVersions`, `SET TRANSACTION ISOLATION LEVEL`, and `database()`, `hex()` and `unhex()` of MySQL.
+- Locks of Laravel in the database, and other loops with `usleep()` and a clock, no longer make states without end. Sessions in the database make no orders of their own, so requests have up to 27 times fewer states.
+- The report says more of what was not tried: a process that changed nothing in any order, a random choice through a helper such as `Arr::random()`, and a request that fails only when another comes in between.
 - `Rows::add()` makes all rows of an entity that inherits.
 - A search ends with a report before the memory of its container is full.
 
@@ -16,6 +18,8 @@ These hid errors, or showed some that were not there:
 - A deadlock in a nested transaction ended the tool.
 - The isolation level is the default of the database now: *repeatable read* for MySQL. It was *read committed* for both, which hid errors such as a row that a transaction cannot see. `--isolation read-committed` gives the old one.
 - With `SESSION_DRIVER=array`, `as()` of a Laravel application was a guest and nothing said so. The user is logged in now, and a note names the driver.
+- `#[Bind]` did not reach requests for a service of Laravel whose provider waits until somebody needs it, such as the dispatcher of jobs, and the report said that it did.
+- XML with errors gave no warning, and `libxml_get_errors()` was always empty.
 - A row that is its own parent, such as the root of a tree, was refused by its foreign key.
 - A step could show the answer that another request got.
 - Tables of Doctrine without a `naming_strategy` had other names than in the application.

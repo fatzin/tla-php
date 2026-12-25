@@ -1256,7 +1256,11 @@ final class Laravel implements Framework
             if ($isClass && ltrim($given, '\\') === $wanted) {
                 continue;
             }
-            if (!isset($this->givers[$wanted]) || ($app->getBindings()[$wanted]['concrete'] ?? null) !== $this->givers[$wanted]) {
+            // A provider that waits until somebody needs one of its services would put its own over it later.
+            if ($app->isDeferredService($wanted)) {
+                $app->loadDeferredProvider($wanted);
+            }
+            if ($app->isAlias($wanted) || !isset($this->givers[$wanted]) || ($app->getBindings()[$wanted]['concrete'] ?? null) !== $this->givers[$wanted]) {
                 $this->givers[$wanted] = $given instanceof \Closure ? $given : ($isClass ? function ($app, $parameters) use ($wanted, $given) {
                     \TlaPhp\note(ltrim($given, '\\') . " is used instead of {$wanted}, as #[Bind] says");
                     return $app->make($given, $parameters);

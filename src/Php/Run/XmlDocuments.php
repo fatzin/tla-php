@@ -19,6 +19,19 @@ final class XmlDocuments
     /** @var array<string, \SimpleXMLElement> what was reached, by document and way; none of them is ever changed */
     private array $known = [];
 
+    /** @var array<string, array{list<array<string, int|string>>, list<string>}> what libxml says of a document: as a list, and as the warnings of PHP */
+    private array $errors = [];
+
+    /**
+     * @param array{string, int, string, bool} $document
+     * @return array{list<array<string, int|string>>, list<string>}
+     */
+    public function errorsOf(array $document): array
+    {
+        $this->reach($document, []);
+        return $this->errors[md5(serialize($document))] ?? [[], []];
+    }
+
     /** @param array{string, int, string, bool} $document the text, the options, and the namespace that was asked for */
     public function isWellFormed(array $document): bool
     {
@@ -122,8 +135,25 @@ final class XmlDocuments
             throw new NotModelled('An option of libxml that reads other files is not modelled for a document with a DOCTYPE');
         }
         $before = libxml_use_internal_errors(true);
-        $root = simplexml_load_string($text, \SimpleXMLElement::class, ($options & ~self::READS_FILES) | LIBXML_NONET, $namespace, $isPrefix);
         libxml_clear_errors();
+        $read = static fn () => simplexml_load_string($text, \SimpleXMLElement::class, ($options & ~self::READS_FILES) | LIBXML_NONET, $namespace, $isPrefix);
+        $root = $read();
+        $errors = array_map(get_object_vars(...), libxml_get_errors());
+        libxml_clear_errors();
+        if ($errors !== []) {
+            $warnings = [];
+            libxml_use_internal_errors(false);
+            set_error_handler(static function (int $level, string $message) use (&$warnings): bool {
+                $warnings[] = (string) preg_replace('/^simplexml_load_string\(\): /', '', $message);
+                return true;
+            });
+            try {
+                $read();
+            } finally {
+                restore_error_handler();
+            }
+            $this->errors[md5(serialize([$text, $options, $namespace, $isPrefix]))] = [$errors, $warnings];
+        }
         libxml_use_internal_errors($before);
         return $root === false ? null : $root;
     }

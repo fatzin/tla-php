@@ -1155,6 +1155,44 @@ final class Natives
         return $file;
     }
 
+    /**
+     * @param list<array<string, int|string>> $errors
+     * @param list<string> $warnings
+     */
+    private function tellXmlErrors(string $function, array $errors, array $warnings): void
+    {
+        $this->interpreter->lastXmlError = $errors[count($errors) - 1] ?? $this->interpreter->lastXmlError;
+        if ($this->interpreter->keepsXmlErrors) {
+            array_push($this->interpreter->xmlErrors, ...$errors);
+            return;
+        }
+        foreach ($warnings as $warning) {
+            $this->interpreter->warn("{$function}(): {$warning}");
+        }
+    }
+
+    /** Says which line of the application drew something, through a helper of a framework such as Arr::random() too. */
+    private function noteDraw(string $what): void
+    {
+        for ($scope = $this->interpreter->current; $scope !== null; $scope = $scope->caller) {
+            $file = $scope->function->file;
+            if (!$scope->isStub && ($this->interpreter->program->isOwnFile($file) || $file === $this->interpreter->program->mainFile)) {
+                $this->interpreter->notes["{$what} of " . basename($file) . ":{$scope->line} gave one result, and not each of them: list the interesting ones with Model::choose()"] = true;
+                return;
+            }
+        }
+    }
+
+    /** @param array<string, int|string> $error */
+    private function makeXmlError(array $error): Obj
+    {
+        $object = $this->own('tlaphp\\construct', ['LibXMLError', []], true);
+        foreach ($error as $name => $value) {
+            $object->props[$name] = $value;
+        }
+        return $object;
+    }
+
     /** @param array<int|string, mixed> $args */
     private function own(string $name, array $args, bool $isStrict): mixed
     {
@@ -1692,7 +1730,7 @@ final class Natives
                 if ($interpreter->program->isWhole) {
                     $isOwn = $scope !== null && $interpreter->program->isOwnFile($scope->function->file);
                     if (in_array($name, ['shuffle', 'str_shuffle', 'array_rand', 'lcg_value'], true)) {
-                        $isOwn && $interpreter->notes["{$name}() of " . basename($scope->function->file) . ':' . $scope->line . ' gave one result, and not each of them: list the interesting ones with Model::choose()'] = true;
+                        $this->noteDraw("{$name}()");
                         return $this->drawSome($name, $args);
                     }
                     $args += [0, mt_getrandmax()];
@@ -2205,17 +2243,21 @@ final class Natives
             case 'simplexml_load_string':
                 $text = $name === 'simplexml_load_file' ? (string) @file_get_contents($this->findFile($name, $args[0])) : $args[0];
                 $interpreter->xml ??= new XmlDocuments();
-                return $interpreter->xml->isWellFormed([$text, $args[2] ?? 0, $args[3] ?? '', $args[4] ?? false])
+                $document = [$text, $args[2] ?? 0, $args[3] ?? '', $args[4] ?? false];
+                $this->tellXmlErrors($name, ...$interpreter->xml->errorsOf($document));
+                return $interpreter->xml->isWellFormed($document)
                     ? $this->own('tlaphp\\construct', [ltrim($args[1] ?? 'SimpleXMLElement', '\\'), [$text, $args[2] ?? 0, false, $args[3] ?? '', $args[4] ?? false]], $isStrict)
                     : false;
             case 'tlaphp\\is_xml':
-                return ($interpreter->xml ??= new XmlDocuments())->isWellFormed($args[0]);
+                $interpreter->xml ??= new XmlDocuments();
+                $this->tellXmlErrors('SimpleXMLElement::__construct', ...$interpreter->xml->errorsOf($args[0]));
+                return $interpreter->xml->isWellFormed($args[0]);
             case 'tlaphp\\xml':
                 return ($interpreter->xml ??= new XmlDocuments())->ask(...$args);
             case 'libxml_get_errors':
-                return [];
+                return array_map($this->makeXmlError(...), $interpreter->xmlErrors);
             case 'libxml_get_last_error':
-                return false;
+                return $interpreter->lastXmlError === null ? false : $this->makeXmlError($interpreter->lastXmlError);
             case 'stream_context_get_default':
             case 'stream_context_create':
                 return fopen('php://memory', 'r');
@@ -2336,9 +2378,18 @@ final class Natives
             case 'umask':
                 return 0o022;
             case 'clearstatcache':
+                return null;
             case 'libxml_clear_errors':
+                $interpreter->xmlErrors = [];
+                $interpreter->lastXmlError = null;
                 return null;
             case 'libxml_use_internal_errors':
+                $before = $interpreter->keepsXmlErrors;
+                if (($args[0] ?? null) !== null) {
+                    $interpreter->keepsXmlErrors = (bool) $args[0];
+                    $interpreter->keepsXmlErrors || $interpreter->xmlErrors = [];
+                }
+                return $before;
             case 'is_executable':
             case 'is_link':
             case 'opcache_is_script_cached':
@@ -2623,7 +2674,9 @@ final class Natives
             case 'tlaphp\statements_of':
                 return World\Ddl::split($args[0]);
             case 'tlaphp\dom_read':
-                return Documents::read(...$args);
+                [$tree, $encoding, $texts, $errors] = Documents::read(...$args);
+                $this->tellXmlErrors('', $errors, []);
+                return [$tree, $encoding, $texts];
             case 'tlaphp\dom_write':
                 return Documents::write(...$args);
             case 'tlaphp\dom_query':
@@ -2730,6 +2783,7 @@ final class Natives
                 $interpreter->output .= $text === false ? '' : $text;
                 return $text === false ? false : strlen($text);
             case 'tlaphp\draw':
+                $interpreter->isCommandLine || !$interpreter->program->isWhole || $this->noteDraw('A random choice');
                 return $this->draw($args[0], $args[1]);
             case 'tlaphp\finfo':
                 return (new \finfo($args[1]))->buffer($args[0]);

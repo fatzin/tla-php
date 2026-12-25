@@ -340,7 +340,7 @@ final class Interpreter
     }
 
     /** What belongs to the process that runs, and not to the program. */
-    private const array OF_PROCESS = ['current', 'globals', 'running', 'constantScope', 'errorHandlers', 'reporting', 'exceptionHandlers', 'shutdowns', 'buffers', 'output', 'age', 'mortals', 'orphans', 'unfinished', 'lastError', 'proxies', 'dying', 'fuel', 'statics', 'staticVariables', 'guards', 'cloning', 'unused', 'levels', 'depth', 'silence', 'isShort', 'isWeak', 'returnLine', 'identities', 'identity', 'missed', 'asked', 'watched', 'watchedArguments', 'madeReferences', 'typedReferences', 'returnsReference', 'wantsPlace', 'placeCall', 'place', 'home', 'bridge', 'superglobals', 'defined', 'definedIn', 'declared', 'autoload', 'included', 'reached', 'timezone', 'isPage', 'directory', 'isRequest', 'includePath', 'settings'];
+    private const array OF_PROCESS = ['keepsXmlErrors', 'xmlErrors', 'lastXmlError', 'current', 'globals', 'running', 'constantScope', 'errorHandlers', 'reporting', 'exceptionHandlers', 'shutdowns', 'buffers', 'output', 'age', 'mortals', 'orphans', 'unfinished', 'lastError', 'proxies', 'dying', 'fuel', 'statics', 'staticVariables', 'guards', 'cloning', 'unused', 'levels', 'depth', 'silence', 'isShort', 'isWeak', 'returnLine', 'identities', 'identity', 'missed', 'asked', 'watched', 'watchedArguments', 'madeReferences', 'typedReferences', 'returnsReference', 'wantsPlace', 'placeCall', 'place', 'home', 'bridge', 'superglobals', 'defined', 'definedIn', 'declared', 'autoload', 'included', 'reached', 'timezone', 'isPage', 'directory', 'isRequest', 'includePath', 'settings'];
     /** Whether the process stopped in the middle of an operation, so that all its fibers have to stop. */
     public bool $isPaused = false;
 
@@ -5762,6 +5762,12 @@ final class Interpreter
 
     /** What SimpleXML knows, from the first document on. */
     public ?XmlDocuments $xml = null;
+    /** Whether libxml_use_internal_errors() is on, and what is wrong with the documents since then. */
+    public bool $keepsXmlErrors = false;
+    /** @var list<array<string, int|string>> */
+    public array $xmlErrors = [];
+    /** @var ?array<string, int|string> also when they are not kept */
+    public ?array $lastXmlError = null;
 
     /** Whether it is an element of SimpleXML, which is a text, a number or an array where one is needed. */
     public function isXml(mixed $value): bool

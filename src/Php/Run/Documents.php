@@ -7,17 +7,18 @@ namespace TlaPhp\Php\Run;
 /** Lets the host read, write and search a document of XML or HTML. A node is a list: type, name, value, attributes, children, line. */
 final class Documents
 {
-    /** @return array{?list<mixed>, ?string, list<string>} the document, its encoding and what is wrong with it */
+    /** @return array{?list<mixed>, ?string, list<string>, list<array<string, int|string>>} the document, its encoding and what is wrong with it, as warnings and as libxml says it */
     public static function read(string $source, bool $isHtml, int $options): array
     {
         $kept = libxml_use_internal_errors(true);
         $document = new \DOMDocument();
         // Nothing is read from the network or from other files.
         $isRead = $source !== '' && ($isHtml ? $document->loadHTML($source, $options | LIBXML_NONET) : $document->loadXML($source, ($options | LIBXML_NONET) & ~(LIBXML_NOENT | LIBXML_DTDLOAD | LIBXML_XINCLUDE)));
-        $errors = array_map(static fn (\LibXMLError $error) => trim($error->message) . " in Entity, line: {$error->line}", libxml_get_errors());
+        $raw = libxml_get_errors();
+        $errors = array_map(static fn (\LibXMLError $error) => trim($error->message) . " in Entity, line: {$error->line}", $raw);
         libxml_clear_errors();
         libxml_use_internal_errors($kept);
-        return [$isRead ? self::take($document) : null, $document->encoding, $errors];
+        return [$isRead ? self::take($document) : null, $document->encoding, $errors, array_map(get_object_vars(...), $raw)];
     }
 
     /** @return list<mixed> */

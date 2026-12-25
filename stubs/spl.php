@@ -1409,6 +1409,16 @@ class SessionHandler implements SessionHandlerInterface, SessionIdInterface
  * An element of a document of XML that was read, or several of one name. It only knows the document and the way to
  * the element: PHP's own SimpleXML gives the answers. Writing to it is not modelled.
  */
+class LibXMLError
+{
+    public int $level;
+    public int $code;
+    public int $column;
+    public string $message;
+    public string $file;
+    public int $line;
+}
+
 class SimpleXMLElement implements Stringable, Countable, RecursiveIterator, ArrayAccess
 {
     /** @var array{string, int, string, bool} the text, the options, and the namespace that was asked for */

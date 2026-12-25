@@ -145,7 +145,7 @@ final class Program
     public ?array $encodings = null;
     private readonly string $root;
 
-    private readonly string $mainFile;
+    public readonly string $mainFile;
 
     /** Whether the scenario sends requests, so that the application runs as it is, with the framework of vendor/. */
     public readonly bool $isWhole;

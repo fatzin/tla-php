@@ -85,6 +85,14 @@ final class Explorer
     private ?array $serialExceptions = null;
     /** @var array<string, int> by line, the exceptions of processes that ended at the start */
     private array $startExceptions = [];
+    /** @var array<string, true> the answers that say that the server failed, and those that also come one after the other */
+    private array $broken = [];
+    /** @var ?array<string, true> */
+    private ?array $serialBroken = null;
+    /** @var array<string, int> the process that has the browser with this session */
+    private array $sessions = [];
+    /** @var array<string, bool> by process, whether it changed something in some order */
+    private array $changed = [];
     /** The first ending that no serial order has, when it is only told and not a failure. */
     private ?int $outOfOrder = null;
     /** @var array{isolation: ?string, workers: int, crashes: int, redeliveries: int, delays: list<int>, database: ?string, serial: ?bool} */
@@ -489,15 +497,45 @@ final class Explorer
             return [[$this->finish($state, $process), $chosen]];
         }
         $wait = $node['wait'];
-        if (in_array($wait->operation, World::STEPS, true)) {
+        if (in_array($wait->operation, World::STEPS, true) && !$this->isOwnSession($state, $process, $wait)) {
             return [[$state, $chosen]];
         }
         $settled = [];
         foreach ($this->perform($state, $process, $wait) as $index => [$answer, $after]) {
+            if ($answer[0] === 'fail' && $wait->operation === 'sql') {
+                // A session that cannot be stored has to be seen.
+                return [[$state, $chosen]];
+            }
             $choice = $wait->operation === 'choose' ? [$wait->args[1][$index] ?? 'chooses ' . $this->describeAnswer('choose', $answer)] : [];
             array_push($settled, ...$this->settle($after, $process, [...$chosen, ...$choice]));
         }
         return $settled;
+    }
+
+    /**
+     * Whether a statement of Laravel reads or writes the session of a browser that only this process has. Nobody else
+     * can tell when it does, and each request has four of them: they happen together with the step before.
+     *
+     * @param array<string, mixed> $state
+     */
+    private function isOwnSession(array $state, int $process, Suspended $wait): bool
+    {
+        if (!$this->program->isWhole || $wait->operation !== 'sql' || isset($state['world']['db']['tx'][$process + 1])) {
+            return false;
+        }
+        $sql = str_replace(['`', '"'], '', (string) $wait->args[0]);
+        if (preg_match('/^(?:select \* from sessions where id = \? limit 1|insert into sessions \([\w, ]+, id\) values \([?, ]+\)|update sessions set [\w, =?]+ where id = \?)$/', $sql) !== 1) {
+            return false;
+        }
+        $values = array_filter((array) $wait->args[1], is_string(...));
+        $id = end($values);
+        if (!isset($this->sessions[$id])) {
+            if (in_array($id, array_column($state['world']['db']['tables']['sessions'] ?? [], 'id'), true)) {
+                return false;
+            }
+            $this->sessions[$id] = $process;
+        }
+        return $this->sessions[$id] === $process;
     }
 
     /**
@@ -557,6 +595,14 @@ final class Explorer
         $what = $spec[0] === 'worker' ? 'the job ' . ($state['jobs'][$process]['name'] ?? '') : "{$spec[1]}()";
         $this->finished[$what] = ($this->finished[$what] ?? false) || $node['end'][0] === 'done';
         $answers = array_filter($state['world']['answers'], static fn (array $answer) => $answer['by'] === $process + 1);
+        foreach ($answers as $answer) {
+            if ($answer['status'] >= 500) {
+                $this->broken["{$answer['to']}: {$answer['status']} " . strtok((string) $answer['text'], ':')] = true;
+            }
+        }
+        if ($spec[0] !== 'worker' && $answers === []) {
+            $this->changed[$what] = ($this->changed[$what] ?? false) || ($state['wrote'][$process] ?? false);
+        }
         if ($answers !== [] && ($this->refused[$what] ?? null) !== false) {
             $last = $answers[array_key_last($answers)];
             $this->refused[$what] = array_filter($answers, static fn (array $answer) => $answer['status'] < 400) === [] ? [$last['status'], $last['to'], $last['text']] : false;
@@ -621,7 +667,8 @@ final class Explorer
             return $steps;
         }
         $state['first'] = [];
-        $waits = [];
+        $waits = $polls = [];
+        $isMoving = false;
         foreach ($state['jobs'] as $job) {
             $this->noteLease($job, $state['world']['now']);
         }
@@ -633,8 +680,23 @@ final class Explorer
             if ($at < 0 || $this->nodes[$at]['wait'] === null) {
                 continue;
             }
+            $poll = $this->getPoll($state, $process);
             try {
-                array_push($steps, ...$this->proceed($state, $process));
+                if ($poll !== null && ($state['polls'][$process] ?? null) === $poll) {
+                    // Nothing has changed since it last asked, so it would only be told the same again.
+                    $polls[] = $process;
+                } else {
+                    foreach ($this->proceed($state, $process) as [$after, $label]) {
+                        if ($poll !== null) {
+                            $after['polls'][$process] = $poll;
+                            ksort($after['polls']);
+                        } elseif (isset($after['polls'][$process]) && ($after['at'][$process] < 0 || self::withoutNumbers($after['world']) !== self::withoutNumbers($state['world']))) {
+                            unset($after['polls'][$process]);
+                        }
+                        $steps[] = [$after, $label];
+                        $isMoving = true;
+                    }
+                }
             } catch (Blocked $blocked) {
                 if ($blocked->state !== null && $blocked->state !== $state['world']) {
                     // It has begun: what it saw then is what it goes on with.
@@ -663,6 +725,15 @@ final class Explorer
             $after['left'][2]++;
             $steps[] = [$after, ['process' => 'time', 'file' => null, 'line' => null, 'what' => "{$delay} seconds pass", 'result' => null]];
         }
+        if ($polls !== []) {
+            $this->notes['Whoever waits in a loop, with usleep(), asks again when something has changed, or when nobody else can go on. That it gives up because the others are slow is not tried'] = true;
+        }
+        if (!$isMoving && $polls !== []) {
+            $after = $state;
+            $after['world']['now']++;
+            $after['polls'] = array_diff_key($state['polls'], array_flip($polls));
+            $steps[] = [$after, ['process' => 'time', 'file' => null, 'line' => null, 'what' => '1 second passes', 'result' => null]];
+        }
         $seconds = $steps === [] && $waits !== [] ? World::untilLockExpires($state['world']) : null;
         if ($seconds !== null) {
             $after = $state;
@@ -677,6 +748,39 @@ final class Explorer
             $steps[] = [$after, ['process' => 'time', 'file' => null, 'line' => null, 'what' => "{$seconds} seconds pass", 'result' => null]];
         }
         return $steps;
+    }
+
+    /**
+     * What a process that waits in a loop until some time has passed sees, such as block() of a lock in the database.
+     *
+     * @param array<string, mixed> $state
+     * @return ?list<string> the place and the world, or null when it does not wait so
+     */
+    private function getPoll(array $state, int $process): ?array
+    {
+        $node = $this->nodes[$state['at'][$process]];
+        if ($node['wait']->operation !== 'sleep' || $node['wait']->args[0] !== 0) {
+            return null;
+        }
+        // One that counts how often it asked may give up, and that has to be tried. One that looks at the clock does not, as long as it stands still.
+        for ($at = count($node['log']) - 1; $at >= 0 && count($node['log']) - $at < 40; $at--) {
+            if (($node['log'][$at][2] ?? null) === 'now') {
+                return ["{$node['wait']->phpFile}:{$node['wait']->phpLine}", md5(serialize(self::withoutNumbers($state['world'])))];
+            }
+        }
+        return null;
+    }
+
+    /**
+     * An insert that is ignored uses up a number, which nobody sees.
+     *
+     * @param array<string, mixed> $world
+     * @return array<string, mixed>
+     */
+    private static function withoutNumbers(array $world): array
+    {
+        unset($world['db']['next'], $world['db']['row']);
+        return $world;
     }
 
     /** @param array<string, mixed> $job */
@@ -1108,8 +1212,8 @@ final class Explorer
             return $this->serial[$key];
         }
         // What is only seen here, such as an exception because somebody was left out, is not to be told.
-        $told = [$this->exceptions, $this->finished, $this->notes];
-        $this->exceptions = [];
+        $told = [$this->exceptions, $this->finished, $this->notes, $this->broken, $this->changed];
+        $this->exceptions = $this->broken = [];
         $queue = [];
         foreach ($this->first as $state) {
             $choices = [[$state, $skipped]];
@@ -1130,7 +1234,7 @@ final class Explorer
         $seen = $endings = [];
         for ($i = 0; isset($queue[$i]); $i++) {
             if ($i > $this->maxStates || $this->isSpent()) {
-                [$this->exceptions, $this->finished, $this->notes] = $told;
+                [$this->exceptions, $this->finished, $this->notes, $this->broken, $this->changed] = $told;
                 $this->notes['Whether the processes end as they do one after the other was not checked: there are too many orders'] = true;
                 return $this->serial[$key] = null;
             }
@@ -1185,8 +1289,9 @@ final class Explorer
         }
         if ($skipped === []) {
             $this->serialExceptions = array_fill_keys(array_map(self::classOf(...), array_keys($this->startExceptions + $this->exceptions)), true);
+            $this->serialBroken = $this->broken;
         }
-        [$this->exceptions, $this->finished, $this->notes] = $told;
+        [$this->exceptions, $this->finished, $this->notes, $this->broken, $this->changed] = $told;
         return $this->serial[$key] = $endings;
     }
 
@@ -1201,6 +1306,15 @@ final class Explorer
         $only = $this->serialExceptions === null ? [] : array_diff_key(array_fill_keys(array_map(self::classOf(...), array_keys($this->exceptions)), true), $this->serialExceptions);
         if ($only !== []) {
             $this->notes['Only when they overlap, and never one after the other, processes end with ' . implode(', ', array_keys($only)) . ': whoever gets it sees an error for something that would have worked, or would have had a proper answer. Catch it, or try again'] = true;
+        }
+    }
+
+    /** What answered with an error of the server only because another came in between. */
+    private function noteBroken(): void
+    {
+        $only = $this->serialBroken === null ? [] : array_keys(array_diff_key($this->broken, $this->serialBroken));
+        if ($only !== []) {
+            $this->notes['Only when they overlap, and never one after the other, a request fails: ' . implode('; ', $only) . '. Whoever sent it sees an error for something that would have worked, or would have had a proper answer'] = true;
         }
     }
 
@@ -1299,6 +1413,10 @@ final class Explorer
     {
         if ($status === 'ok') {
             $this->noteExceptions();
+            $this->noteBroken();
+            foreach ($this->program->isWhole ? array_keys($this->changed, false, true) : [] as $what) {
+                $this->notes["{$what} changed nothing, in any order. If it should have, setUp() may not have given it anything to do, and nothing here says that its work is right"] = true;
+            }
         }
         if ($status === 'ok' && $this->outOfOrder !== null) {
             $this->notes['WARNING: what the scenario checks holds, but in some order the processes end as they never do one after the other, so something may be lost or done twice. --serial shows how'] = true;

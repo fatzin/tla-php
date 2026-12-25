@@ -137,7 +137,9 @@ Two of the same webhook, or a webhook and the page that the customer comes back 
 
 ## What to know
 
-- **It has more steps** than a call to one service: sessions, users and caches are read too. Two requests are usually done in seconds. When it takes too long, call [the service](scenarios.md) that has the race.
+- **Sessions in the database** of Laravel are read and written together with the step before: only one browser has each of them.
+- **A lock that asks again and again**, as `block()` does with the cache in the database, asks when something has changed, or when nobody else can go on. That it gives up because the others are slow is not tried.
+- **It has more steps** than a call to one service: users and caches are read too. Two requests are usually done in seconds. When it takes too long, call [the service](scenarios.md) that has the race.
 - **The first run of a large application is slow**, up to a few minutes, because its container, routes and mapping are read. That is kept in `~/.cache/tla-php`, and the runs after it start in seconds. In Symfony,
   warm the cache first: `APP_ENV=prod APP_DEBUG=0 php bin/console cache:warmup`. `tla doctor` says which container there is. That of `dev` works too, with more steps.
 - **`#[Bind]`** reaches the services of Laravel and Symfony, and is refused elsewhere: [what it can do for requests](scenarios.md#for-requests).

@@ -20,3 +20,10 @@ Route::get('/rate', [ToolController::class, 'rate']);
 Route::post('/upload', [ToolController::class, 'upload']);
 Route::get('/tags', [ToolController::class, 'tags']);
 Route::get('/fails', fn () => throw new RuntimeException('secret'));
+// Looks first and then writes: a second request at the same time gets the error of the unique key.
+Route::post('/mark', function () {
+    if (!Illuminate\Support\Facades\DB::table('marks')->where('name', 'a')->exists()) {
+        Illuminate\Support\Facades\DB::table('marks')->insert(['name' => 'a']);
+    }
+    return 'ok';
+})->withoutMiddleware('throttle:api');
