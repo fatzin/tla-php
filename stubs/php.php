@@ -1223,6 +1223,10 @@ class PDO
             $sql = preg_replace('/(\'(?:[^\']|\'\')*\')|"([^"]+)"/', '$1`$2`', $sql);
             $sql = str_replace("'``", "'", $sql);
         }
+        if ($this->driver === 'mysql' && preg_match('/\b(?:database|schema)\s*\(\s*\)/i', $sql) === 1) {
+            // The one that this connection is to, but not inside of a text.
+            $sql = preg_replace_callback('/\'(?:[^\'\\\\]|\\\\.|\'\')*\'|"(?:[^"\\\\]|\\\\.)*"|`[^`]*`|\b(?:database|schema)\s*\(\s*\)/is', fn (array $match) => in_array($match[0][0], ["'", '"', '`'], true) ? $match[0] : $this->quote($this->name), $sql);
+        }
         return $sql;
     }
     public function columnsOf_(string $sql, array $parameters): array { return \TlaPhp\Php\Db::columnsOf('sql', $this->translate_($sql), $parameters, $this->name); }

@@ -877,12 +877,7 @@ class ReflectionClass implements Reflector
             return \TlaPhp\lazies(__FUNCTION__, $this->name, $initializer, $options);
         }
         $this->needOwn_($options);
-        return \TlaPhp\lazy(\TlaPhp\blank($this->name), static function (object $ghost) use ($initializer): void {
-            \TlaPhp\fill_defaults($ghost);
-            if ($initializer($ghost) !== null) {
-                throw new TypeError('Lazy object initializer must return NULL or no value');
-            }
-        }, 'ghost', ($options & self::SKIP_INITIALIZATION_ON_SERIALIZE) !== 0);
+        return \TlaPhp\lazy(\TlaPhp\blank($this->name), self::fillsIn_($initializer), 'ghost', ($options & self::SKIP_INITIALIZATION_ON_SERIALIZE) !== 0);
     }
     private function needOwn_(int $options): void
     {
@@ -901,7 +896,21 @@ class ReflectionClass implements Reflector
             return \TlaPhp\lazies(__FUNCTION__, $this->name, $factory, $options);
         }
         $this->needOwn_($options);
-        return \TlaPhp\lazy(\TlaPhp\blank($this->name), static function (object $proxy) use ($factory): void {
+        return \TlaPhp\lazy(\TlaPhp\blank($this->name), self::standsFor_($factory), 'proxy', ($options & self::SKIP_INITIALIZATION_ON_SERIALIZE) !== 0);
+    }
+    /** What fills in a ghost, for an object that a state can hold. */
+    private static function fillsIn_(callable $initializer): Closure
+    {
+        return static function (object $ghost) use ($initializer): void {
+            \TlaPhp\fill_defaults($ghost);
+            if ($initializer($ghost) !== null) {
+                throw new TypeError('Lazy object initializer must return NULL or no value');
+            }
+        };
+    }
+    private static function standsFor_(callable $factory): Closure
+    {
+        return static function (object $proxy) use ($factory): void {
             // It becomes the object: what could tell which of the two it has is refused.
             $made = $factory($proxy);
             if (!is_object($made) || !$proxy instanceof $made) {
@@ -916,7 +925,7 @@ class ReflectionClass implements Reflector
             foreach (\TlaPhp\values($made) as $name => $value) {
                 \TlaPhp\write_property($proxy, $name, $value);
             }
-        }, 'proxy', ($options & self::SKIP_INITIALIZATION_ON_SERIALIZE) !== 0);
+        };
     }
     public function isUninitializedLazyObject(object $object): bool { return \TlaPhp\is_lazy($object); }
     public function initializeLazyObject(object $object): object
@@ -927,10 +936,10 @@ class ReflectionClass implements Reflector
         \TlaPhp\wake($object);
         return $object;
     }
-    public function markLazyObjectAsInitialized(object $object): object { return $this->askLazy_(__FUNCTION__, $object); }
-    public function getLazyInitializer(object $object): ?callable { return $this->askLazy_(__FUNCTION__, $object); }
-    public function resetAsLazyGhost(object $object, callable $initializer, int $options = 0): void { $this->askLazy_(__FUNCTION__, $object, $initializer, $options); }
-    public function resetAsLazyProxy(object $object, callable $factory, int $options = 0): void { $this->askLazy_(__FUNCTION__, $object, $factory, $options); }
+    public function markLazyObjectAsInitialized(object $object): object { return \TlaPhp\lazies(__FUNCTION__, $this->name, $object); }
+    public function getLazyInitializer(object $object): ?callable { return !\TlaPhp\is_lazy($object) ? null : $this->askLazy_(__FUNCTION__, $object); }
+    public function resetAsLazyGhost(object $object, callable $initializer, int $options = 0): void { \TlaPhp\lazies(__FUNCTION__, $this->name, $object, \TlaPhp\is_command_line() ? $initializer : self::fillsIn_($initializer), $options); }
+    public function resetAsLazyProxy(object $object, callable $factory, int $options = 0): void { \TlaPhp\lazies(__FUNCTION__, $this->name, $object, \TlaPhp\is_command_line() ? $factory : self::standsFor_($factory), $options); }
     private function askLazy_(string $method, mixed ...$args): mixed
     {
         return \TlaPhp\is_command_line() ? \TlaPhp\lazies($method, $this->name, ...$args) : \TlaPhp\unsupported("{$method}() is not modelled");

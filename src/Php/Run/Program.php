@@ -345,7 +345,45 @@ final class Program
         } finally {
             unset($this->loading[$key]);
         }
-        return $this->classes[$key] = $class;
+        $this->classes[$key] = $class;
+        if ($this->isWhole && !$class->isStub && $file !== $this->mainFile) {
+            $this->aliasAsIn($file, $class);
+        }
+        return $class;
+    }
+
+    /** Gives a class the other names that its own file gives it with class_alias(), alone or where no class has that name yet: loading it runs that. */
+    private function aliasAsIn(string $file, ClassDef $class): void
+    {
+        foreach ($this->load($file)['statements'] as $statement) {
+            foreach ($statement instanceof Stmt\Namespace_ ? $statement->stmts : [$statement] as $one) {
+                if ($one instanceof Stmt\If_ && $one->elseifs === [] && $one->else === null && $one->cond instanceof Expr\BooleanNot && $one->cond->expr instanceof Expr\FuncCall
+                    && $one->cond->expr->name instanceof Node\Name && in_array(strtolower($one->cond->expr->name->getLast()), ['class_exists', 'interface_exists'], true)) {
+                    $inner = $one->stmts;
+                }
+                foreach ($inner ?? [$one] as $call) {
+                    $call = $call instanceof Stmt\Expression ? $call->expr : null;
+                    if ($call instanceof Expr\FuncCall && $call->name instanceof Node\Name && strtolower($call->name->getLast()) === 'class_alias' && count($call->args) >= 2) {
+                        [$of, $alias] = array_map(self::toClassName(...), array_slice($call->args, 0, 2));
+                        if ($alias !== null && $of !== null && strcasecmp($of, $class->name) === 0 && ($this->classes[strtolower($alias)] ?? false) === false) {
+                            $this->alias($alias, $class);
+                        }
+                    }
+                }
+                unset($inner);
+            }
+        }
+    }
+
+    /** The class that `A::class` or a text names. */
+    private static function toClassName(Node $argument): ?string
+    {
+        $value = $argument instanceof Node\Arg ? $argument->value : null;
+        return match (true) {
+            $value instanceof Node\Scalar\String_ => ltrim($value->value, '\\'),
+            $value instanceof Expr\ClassConstFetch && $value->class instanceof Node\Name && $value->name instanceof Node\Identifier && $value->name->toLowerString() === 'class' => ltrim($value->class->toString(), '\\'),
+            default => null,
+        };
     }
 
     /** Whether the classes for files are those of a program that has a disk of its own. */
@@ -985,6 +1023,10 @@ final class Program
             if (is_array($package) && isset($package['name'])) {
                 $this->addPackage("{$this->root}/vendor/{$package['name']}", $package, ['autoload']);
             }
+        }
+        if (is_file("{$this->root}/vendor/composer/InstalledVersions.php")) {
+            // Composer writes it beside its autoloader. It belongs to no package.
+            $this->prefixes[] = ['Composer\\', "{$this->root}/vendor/composer"];
         }
         // A package inside a larger repository may use the others there.
         for ($at = dirname($this->root); dirname($at) !== $at; $at = dirname($at)) {

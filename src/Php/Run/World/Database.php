@@ -1724,6 +1724,8 @@ class Database
                 'float', 'double', 'real' => (float) self::toPlain($values[0]),
                 default => throw new NotModelled("CAST AS {$values[1]} is not modelled"),
             },
+            'hex' => $values[0] === null ? null : strtoupper(is_int($values[0]) ? dechex($values[0]) : bin2hex((string) self::toPlain($values[0]))),
+            'unhex' => $values[0] === null || !ctype_xdigit($hex = (string) self::toPlain($values[0])) ? null : hex2bin(strlen($hex) % 2 === 0 ? $hex : "0{$hex}"),
             default => throw new NotModelled("The SQL function {$name}() is not modelled"),
         };
     }
