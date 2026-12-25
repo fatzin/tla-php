@@ -202,6 +202,32 @@ final class LaravelAppTest extends TestCase
         self::assertStringContainsString('Nobody asked the application for App\Models\Line, so Nobody of #[Bind] was not used', $text);
     }
 
+    /** once() finds the object that called it in a trace, and a class has the other names that its own file gives it. */
+    public function testKnowsWhoCalledAndTheOtherNamesOfAClass(): void
+    {
+        $text = $this->run_(<<<'PHP'
+            <?php
+            use App\Names\Shop;
+            use TlaPhp\Php\{App, Model};
+            use TlaPhp\Php\Attribute\{AtEnd, Process, Scenario};
+            final class Memo
+            {
+                public function __construct(private int $number) {}
+                public function get(): int { return once(fn () => $this->number); }
+            }
+            #[Scenario] final class OnceScenario
+            {
+                #[Process] public function p(App $app): void
+                {
+                    [$one, $two] = [new Memo(1), new Memo(2)];
+                    Model::record('seen', [$one->get(), $two->get(), $one->get(), Shop::greet(new Shop()), new Shop() instanceof \App\OldNames\Named, class_exists(false)]);
+                }
+                #[AtEnd] public function shows(): bool { throw new \LogicException('seen ' . json_encode(Model::recorded('seen')[0])); }
+            }
+            PHP);
+        self::assertStringContainsString('seen [1,2,1,"hello shop",true,false]', $text);
+    }
+
     private function run_(string $scenario): string
     {
         file_put_contents($this->file, $scenario);

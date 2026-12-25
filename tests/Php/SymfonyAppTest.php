@@ -6,6 +6,7 @@ namespace TlaPhp\Tests\Php;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\TestCase;
 use TlaPhp\Php\ScenarioRunner;
 use TlaPhp\Scripts\SymfonyAnswers;
@@ -296,6 +297,41 @@ final class SymfonyAppTest extends TestCase
             touch($file, (int) $time);
         }
         self::assertStringStartsWith('No error found in LogsIn', $said);
+    }
+
+    /** What the code of packages asks for on the way: objects that Doctrine marks and resets, the version of a package, the size of a terminal, and the name of the database. */
+    #[RequiresPhp('>= 8.4.0')]
+    public function testKnowsWhatPackagesAskPhpFor(): void
+    {
+        $text = $this->run_(<<<'PHP'
+            <?php
+            use App\Entity\Slot;
+            use Composer\InstalledVersions;
+            use TlaPhp\Php\{App, Model, Rows};
+            use TlaPhp\Php\Attribute\{AtEnd, Process, Scenario};
+            #[Scenario] final class AskScenario
+            {
+                public function setUp(): void { Rows::add(Slot::class, ['capacity' => 7]); }
+                #[Process] public function ask(App $app): void
+                {
+                    $manager = $app->service('doctrine')->getManager();
+                    $slot = $manager->find(Slot::class, 1);
+                    $class = new ReflectionClass(Slot::class);
+                    $made = 0;
+                    $class->resetAsLazyGhost($slot, function (Slot $slot) use (&$made): void { $made++; });
+                    $wasLazy = $class->isUninitializedLazyObject($slot);
+                    $class->initializeLazyObject($slot);
+                    $marked = $class->newLazyGhost(function () use (&$made): void { $made += 10; });
+                    $class->markLazyObjectAsInitialized($marked);
+                    $connection = $manager->getConnection();
+                    Model::record('seen', [$wasLazy, $class->isUninitializedLazyObject($slot), $class->isUninitializedLazyObject($marked), $made,
+                        InstalledVersions::isInstalled('symfony/console'), InstalledVersions::isInstalled('no/such'), @proc_open(['stty', '-a'], [], $pipes),
+                        $connection->fetchOne("SELECT CONCAT(HEX('az'), HEX(255), UNHEX('6F6B'), ' database()')"), $connection->fetchOne('SELECT DATABASE()') === $connection->getDatabase()]);
+                }
+                #[AtEnd] public function shows(): bool { throw new \LogicException('seen ' . json_encode(Model::recorded('seen')[0])); }
+            }
+            PHP);
+        self::assertStringContainsString('seen [true,false,false,1,true,false,false,"617AFFok database()",true]', $text);
     }
 
     private function run_(string $scenario): string

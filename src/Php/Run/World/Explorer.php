@@ -1365,6 +1365,7 @@ final class Explorer
         foreach ($after['db']['tables'] as $table => $rows) {
             $old = $before['db']['tables'][$table] ?? [];
             $id = $this->world->database->schema[$table]['id'] ?? null;
+            $table = TemporaryTables::show($table);
             foreach ($rows as $key => $row) {
                 $name = $table . ($id === null || !isset($row[$id]) ? '' : " {$row[$id]}");
                 if (!isset($old[$key])) {

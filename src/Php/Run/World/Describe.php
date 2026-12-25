@@ -25,6 +25,9 @@ final class Describe
             case 'select':
                 return self::select($s);
             case 'insert':
+                if (isset($s['query']) && !self::$isExact) {
+                    return "insert into {$s['table']} (" . implode(', ', $s['columns'] ?? []) . ') ' . self::select($s['query']);
+                }
                 $first = $s['rows'][0] ?? [];
                 if (!self::$isExact && count($first) > self::WIDE) {
                     $isNull = static fn (string $column): bool => array_filter($s['rows'], static fn (array $row) => ($row[$column] ?? null) !== ['val', null]) === [];

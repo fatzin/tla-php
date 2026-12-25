@@ -1,0 +1,110 @@
+{
+    "rows": 3,
+    "not there": [
+        "42S02",
+        "SQLSTATE[42S02]: Base table or view not found: 1146 Table 'app.ids' doesn't exist",
+        [
+            "42S02",
+            1146,
+            "Table 'app.ids' doesn't exist"
+        ]
+    ],
+    "made": 0,
+    "empty": [],
+    "made again": [
+        "42S01",
+        "SQLSTATE[42S01]: Base table or view already exists: 1050 Table 'ids' already exists",
+        [
+            "42S01",
+            1050,
+            "Table 'ids' already exists"
+        ]
+    ],
+    "made if it is not there": 0,
+    "filled": 2,
+    "shown": [
+        {
+            "id": 1
+        },
+        {
+            "id": 3
+        }
+    ],
+    "twice the same": [
+        "23000",
+        "SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry '1' for key 'ids.PRIMARY'",
+        [
+            "23000",
+            1062,
+            "Duplicate entry '1' for key 'ids.PRIMARY'"
+        ]
+    ],
+    "used": 2,
+    "joined": [
+        "ids",
+        "c"
+    ],
+    "a text with its name": 4,
+    "changed": [
+        {
+            "id": 1,
+            "name": "ids",
+            "stock": 4
+        },
+        {
+            "id": 2,
+            "name": "b",
+            "stock": 0
+        },
+        {
+            "id": 3,
+            "name": "c",
+            "stock": 6
+        }
+    ],
+    "dropped": 0,
+    "gone": [
+        "42S02",
+        "SQLSTATE[42S02]: Base table or view not found: 1146 Table 'app.ids' doesn't exist",
+        [
+            "42S02",
+            1146,
+            "Table 'app.ids' doesn't exist"
+        ]
+    ],
+    "begin": true,
+    "made inside": 0,
+    "filled inside": 1,
+    "still open": true,
+    "back": true,
+    "after going back": [],
+    "made after that": 0,
+    "begin again": true,
+    "filled again": 1,
+    "kept": true,
+    "after the commit": [
+        {
+            "id": 4
+        }
+    ],
+    "dropped at last": 0,
+    "one that hides another": 0,
+    "hidden": [],
+    "not hidden any more": [
+        {
+            "id": 1,
+            "name": "ids",
+            "stock": 4
+        },
+        {
+            "id": 2,
+            "name": "b",
+            "stock": 0
+        },
+        {
+            "id": 3,
+            "name": "c",
+            "stock": 6
+        }
+    ]
+}

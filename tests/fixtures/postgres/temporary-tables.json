@@ -1,0 +1,118 @@
+{
+    "rows": 3,
+    "not there": [
+        "42P01",
+        "SQLSTATE[42P01]: Undefined table: 7 ERROR:  relation \"ids\" does not exist\nLINE 1: SELECT * FROM ids ORDER BY id\n                      ^",
+        [
+            "42P01",
+            7,
+            "ERROR:  relation \"ids\" does not exist\nLINE 1: SELECT * FROM ids ORDER BY id\n                      ^"
+        ]
+    ],
+    "made": 0,
+    "empty": [],
+    "made again": [
+        "42P07",
+        "SQLSTATE[42P07]: Duplicate table: 7 ERROR:  relation \"ids\" already exists",
+        [
+            "42P07",
+            7,
+            "ERROR:  relation \"ids\" already exists"
+        ]
+    ],
+    "made if it is not there": 0,
+    "filled": 2,
+    "shown": [
+        {
+            "id": 1
+        },
+        {
+            "id": 3
+        }
+    ],
+    "twice the same": [
+        "23505",
+        "SQLSTATE[23505]: Unique violation: 7 ERROR:  duplicate key value violates unique constraint \"ids_pkey\"\nDETAIL:  Key (id)=(1) already exists.",
+        [
+            "23505",
+            7,
+            "ERROR:  duplicate key value violates unique constraint \"ids_pkey\"\nDETAIL:  Key (id)=(1) already exists."
+        ]
+    ],
+    "used": 2,
+    "joined": [
+        "ids",
+        "c"
+    ],
+    "a text with its name": 4,
+    "changed": [
+        {
+            "id": 1,
+            "name": "ids",
+            "stock": 4
+        },
+        {
+            "id": 2,
+            "name": "b",
+            "stock": 0
+        },
+        {
+            "id": 3,
+            "name": "c",
+            "stock": 6
+        }
+    ],
+    "dropped": 0,
+    "gone": [
+        "42P01",
+        "SQLSTATE[42P01]: Undefined table: 7 ERROR:  relation \"ids\" does not exist\nLINE 1: SELECT * FROM ids ORDER BY id\n                      ^",
+        [
+            "42P01",
+            7,
+            "ERROR:  relation \"ids\" does not exist\nLINE 1: SELECT * FROM ids ORDER BY id\n                      ^"
+        ]
+    ],
+    "begin": true,
+    "made inside": 0,
+    "filled inside": 1,
+    "still open": true,
+    "back": true,
+    "after going back": [
+        "42P01",
+        "SQLSTATE[42P01]: Undefined table: 7 ERROR:  relation \"ids\" does not exist\nLINE 1: SELECT * FROM ids ORDER BY id\n                      ^",
+        [
+            "42P01",
+            7,
+            "ERROR:  relation \"ids\" does not exist\nLINE 1: SELECT * FROM ids ORDER BY id\n                      ^"
+        ]
+    ],
+    "made after that": 0,
+    "begin again": true,
+    "filled again": 1,
+    "kept": true,
+    "after the commit": [
+        {
+            "id": 4
+        }
+    ],
+    "dropped at last": 0,
+    "one that hides another": 0,
+    "hidden": [],
+    "not hidden any more": [
+        {
+            "id": 1,
+            "name": "ids",
+            "stock": 4
+        },
+        {
+            "id": 2,
+            "name": "b",
+            "stock": 0
+        },
+        {
+            "id": 3,
+            "name": "c",
+            "stock": 6
+        }
+    ]
+}

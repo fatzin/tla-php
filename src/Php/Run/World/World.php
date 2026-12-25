@@ -71,7 +71,7 @@ final class World
             $value = $this->perform($process, $operation, $args);
             $answer = ['ok', $value];
         } catch (DatabaseFailure $failure) {
-            $answer = ['fail', $failure->kind, $failure->getMessage(), $failure->sqlState];
+            $answer = ['fail', $failure->kind, TemporaryTables::show($failure->getMessage()), $failure->sqlState];
         } catch (Blocked $blocked) {
             $this->state = $saved;
             throw $blocked->state === null ? $blocked : new Blocked($blocked->by, $blocked->on, ['db' => $blocked->state] + $saved);
@@ -129,6 +129,17 @@ final class World
         }
     }
 
+    private function endTransaction(int $process, bool $isKept): mixed
+    {
+        try {
+            return $isKept ? $this->commit($process) : $this->database->rollBack($process);
+        } finally {
+            if (isset($this->state['temporary'][$process]) && !$this->database->isOpen($process)) {
+                $this->state = TemporaryTables::endTransaction($this->database, $this->state, $process, $isKept);
+            }
+        }
+    }
+
     /** @param list<mixed> $args */
     private function perform(int $process, string $operation, array $args): mixed
     {
@@ -137,6 +148,9 @@ final class World
         switch ($operation) {
             case 'sql':
             case 'statement':
+                if (isset($state['temporary'][$process]) && $operation === 'sql') {
+                    $args[0] = TemporaryTables::rename($state, $process, $args[0]);
+                }
                 try {
                     $statement = $this->toStatement($operation, $args);
                 } catch (DatabaseFailure $failure) {
@@ -147,8 +161,8 @@ final class World
                 $db->isStrict = !($operation === 'sql' ? ($args[3] ?? false) : ($statement['isLax'] ?? false));
                 return match ($statement['kind']) {
                     'begin' => $db->begin($process),
-                    'commit' => $this->commit($process),
-                    'rollback' => $db->rollBack($process),
+                    'commit' => $this->endTransaction($process, true),
+                    'rollback' => $this->endTransaction($process, false),
                     default => $db->run($process, $statement),
                 };
             case 'isolate':
@@ -164,11 +178,11 @@ final class World
                 return null;
             case 'commit':
                 $db->needOpen($process, true);
-                $this->commit($process);
+                $this->endTransaction($process, true);
                 return null;
             case 'rollback':
                 $db->needOpen($process, true);
-                $db->rollBack($process);
+                $this->endTransaction($process, false);
                 return null;
             case 'savepoint':
                 $db->savepoint($process, $args[0] ?? null);
@@ -185,11 +199,9 @@ final class World
                 }
                 return $db->run($process, ['kind' => 'insert', 'table' => $args[0], 'rows' => [array_map(static fn (mixed $value) => ['val', $value], $args[1])], 'conflict' => null, 'set' => []])['ids'][0];
             case 'ddl':
-                if ($process !== 0) {
-                    throw new NotModelled('A process that changes the tables themselves is not modelled');
-                }
                 try {
-                    return ($this->ddl ??= new Ddl($db, $db instanceof PostgresDatabase))->run($args[0]);
+                    $run = fn (string $sql): array => ($this->ddl ??= new Ddl($db, $db instanceof PostgresDatabase))->run($sql);
+                    return $process === 0 ? $run($args[0]) : TemporaryTables::change($db, $state, $process, $args[0], $run) ?? throw new NotModelled('A process that changes the tables themselves is not modelled');
                 } catch (DatabaseFailure $failure) {
                     throw $db instanceof PostgresDatabase ? Postgres::translate($failure) : $failure;
                 }
@@ -407,6 +419,7 @@ final class World
      */
     public static function withoutLocksOf(array $state, int $process): array
     {
+        $state = isset($state['temporary'][$process]) ? TemporaryTables::leave($state, $process) : $state;
         $state['db'] = Database::disconnect($state['db'], $process);
         $state['cache'] = array_filter($state['cache'], static fn (array $kept) => ($kept[2] ?? null) !== $process);
         return $state;
