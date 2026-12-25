@@ -445,8 +445,8 @@ final class ScenarioLimitsTest extends TestCase
     public function testSaysWhichIsolationWasUsed(): void
     {
         $code = str_replace(['ISOLATION', 'LOCK'], ['', 'FOR UPDATE'], self::COUNTER);
-        self::assertStringContainsString('Database: MySQL (nothing in the project names another: --database postgres does), read committed (the default of MySQL is repeatable read: --isolation repeatable-read tries that).', $this->runCode($code)->toText());
-        self::assertStringContainsString('), repeatable read (--isolation changes it).', $this->runCode($code, ['isolation' => 'repeatable read'])->toText());
+        self::assertStringContainsString('Database: MySQL (nothing in the project names another: --database postgres does), repeatable read (its default; --isolation read-committed tries what many servers are set to).', $this->runCode($code)->toText());
+        self::assertStringContainsString('), read committed (--isolation changes it).', $this->runCode($code, ['isolation' => 'read committed'])->toText());
         self::assertStringContainsString('Database: PostgreSQL, read committed (--isolation changes it).', $this->runCode($code, ['database' => 'postgres'])->toText());
     }
 

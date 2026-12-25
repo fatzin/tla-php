@@ -46,7 +46,7 @@ final class PostgresScenarioTest extends TestCase
     /** What a real MySQL 8.4 was seen to do: the isolation is for the next transaction, and a statement alone that looks at a table is one. */
     public function testTheIsolationOfTheNextTransactionIsForThatOneOnly(): void
     {
-        $code = '#[Scenario] class S { public function setUp(): void { ' . self::ITEMS . ' Model::insert("items", ["name" => "a", "stock" => 1]); }
+        $code = '#[Scenario(isolation: "read committed")] class S { public function setUp(): void { ' . self::ITEMS . ' Model::insert("items", ["name" => "a", "stock" => 1]); }
             #[Process] public function write(\PDO $db): void { $db->exec("UPDATE items SET stock = stock + 1"); }
             #[Process] public function read(\PDO $db): void {
                 $db->exec("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ"); BETWEEN

@@ -85,7 +85,7 @@ use TlaPhp\Php\Model;
     #[AtEnd] public function oneHas(): bool { return Model::recorded('has') === [Seat::find(1)->member_id]; }
 }
 /** BUG: the lock is on rows that do not exist yet; at read committed nothing is locked. */
-#[Scenario] class CouponByLock
+#[Scenario(isolation: 'read committed')] class CouponByLock
 {
     #[Process(times: 2)] public function use(): void { DB::transaction(function () { $c = Coupon::where('code', 'X')->lockForUpdate()->first(); if ($c === null) { Coupon::create(['code' => 'X', 'uses' => 1]); } else { $c->increment('uses'); } }); }
     #[AtEnd] public function oneRow(): bool { return Coupon::count() === 1; }
