@@ -1405,72 +1405,89 @@ class SessionHandler implements SessionHandlerInterface, SessionIdInterface
     public function gc(int $max_lifetime): int|false { return 0; }
     public function create_sid(): string { return bin2hex(random_bytes(16)); }
 }
-/** A document of XML that was read. It is as SimpleXML shows one: writing to it is not modelled. */
-class SimpleXMLElement implements Stringable, Countable, IteratorAggregate, ArrayAccess
+/**
+ * An element of a document of XML that was read, or several of one name. It only knows the document and the way to
+ * the element: PHP's own SimpleXML gives the answers. Writing to it is not modelled.
+ */
+class SimpleXMLElement implements Stringable, Countable, RecursiveIterator, ArrayAccess
 {
-    /** @var list<array{string, array<string, string>, string, list<array>}> elements of one name: the name, attributes, text and children of each */
-    private array $nodes_ = [];
-    /** Whether it stands for all of them, as `$x->name` does, and not for one element. */
-    private bool $isList_ = false;
-    /** The text of an attribute. */
-    private ?string $value_ = null;
-    private string $name_ = '';
+    /** @var array{string, int, string, bool} the text, the options, and the namespace that was asked for */
+    private array $document_;
+    private array $steps_ = [];
+    /** @var list<string>|null the names that a loop goes through */
+    private ?array $keys_ = null;
+    private int $at_ = 0;
 
     public function __construct(string $data, int $options = 0, bool $dataIsURL = false, string $namespaceOrPrefix = '', bool $isPrefix = false)
     {
-        $read = \TlaPhp\xml($dataIsURL ? file_get_contents($data) : $data);
-        if ($read === null) {
+        $this->document_ = [$dataIsURL ? file_get_contents($data) : $data, $options, $namespaceOrPrefix, $isPrefix];
+        if (!\TlaPhp\is_xml($this->document_)) {
             throw new Exception('String could not be parsed as XML');
         }
-        $this->nodes_ = [$read];
     }
-    private static function of_(array $nodes, bool $isList, ?string $value = null, string $name = ''): static
+    private function ask_(string $question, mixed ...$args): mixed { return \TlaPhp\xml($this->document_, $this->steps_, $question, $args); }
+    private function at_(array ...$steps): ?static
     {
+        $all = [...$this->steps_, ...$steps];
+        if (\TlaPhp\xml($this->document_, $all, 'exists', []) === null) {
+            return null;
+        }
         $made = (new ReflectionClass(static::class))->newInstanceWithoutConstructor();
-        [$made->nodes_, $made->isList_, $made->value_, $made->name_] = [$nodes, $isList, $value, $name];
+        [$made->document_, $made->steps_] = [$this->document_, $all];
         return $made;
     }
-    private function named_(string $name): array { return array_values(array_filter($this->nodes_[0][3] ?? [], fn (array $node) => $node[0] === $name)); }
-    public function __get(string $name): mixed { return self::of_($this->named_($name), true, null, $name); }
-    public function __isset(string $name): bool { return $this->named_($name) !== []; }
+    /** What a cast to another type, a number in a sum, and so on, sees. */
+    public function cast_(string $type): mixed { return $this->ask_($type); }
+    public function isEmpty_(string $question, mixed $name): bool { return $this->ask_($question, $name); }
+    public function dump_(): array { return array_map(fn (array $member) => $this->show_($member), $this->ask_('members')); }
+    private function show_(array $member): mixed
+    {
+        return match ($member[0]) {
+            'element' => $this->at_(...$member[1]),
+            'list' => array_map(fn (array $one) => $this->show_($one), $member[1]),
+            'value' => $member[1],
+        };
+    }
+    public function __get(string $name): mixed { return $this->at_(['property', $name]); }
+    public function __isset(string $name): bool { return $this->ask_('has', $name); }
     public function __set(string $name, mixed $value): void { \TlaPhp\unsupported('Writing to a SimpleXMLElement is not modelled'); }
-    public function __toString(): string { return $this->value_ ?? $this->nodes_[0][2] ?? ''; }
-    public function getName(): string { return $this->nodes_[0][0] ?? $this->name_; }
-    public function count(): int { return $this->isList_ ? count($this->nodes_) : count($this->nodes_[0][3] ?? []); }
-    public function getIterator(): Iterator
-    {
-        if ($this->isList_) {
-            foreach ($this->nodes_ as $node) {
-                yield $node[0] => self::of_([$node], false);
-            }
-            return;
-        }
-        foreach ($this->nodes_[0][3] ?? [] as $node) {
-            yield $node[0] => self::of_([$node], false);
-        }
-    }
-    public function children(?string $namespaceOrPrefix = null, bool $isPrefix = false): ?static { return self::of_($this->nodes_[0][3] ?? [], true); }
-    public function attributes(?string $namespaceOrPrefix = null, bool $isPrefix = false): ?SimpleXMLAttributes_ { return new SimpleXMLAttributes_($namespaceOrPrefix === null ? $this->nodes_[0][1] ?? [] : []); }
-    public function offsetExists(mixed $offset): bool { return is_int($offset) ? isset($this->nodes_[$offset]) : isset($this->nodes_[0][1][$offset]); }
-    public function offsetGet(mixed $offset): mixed
-    {
-        if (is_int($offset)) {
-            return isset($this->nodes_[$offset]) ? self::of_([$this->nodes_[$offset]], false) : null;
-        }
-        return isset($this->nodes_[0][1][$offset]) ? self::of_([], false, $this->nodes_[0][1][$offset], $offset) : null;
-    }
+    public function __unset(string $name): void { \TlaPhp\unsupported('Writing to a SimpleXMLElement is not modelled'); }
+    public function __toString(): string { return $this->ask_('text'); }
+    public function getName(): string { return $this->ask_('name'); }
+    public function count(): int { return $this->ask_('count'); }
+    public function getNamespaces(bool $recursive = false): array { return $this->ask_('namespaces', $recursive); }
+    public function getDocNamespaces(bool $recursive = false, bool $fromRoot = true): array|false { return $this->ask_('document_namespaces', $recursive, $fromRoot); }
+    public function children(?string $namespaceOrPrefix = null, bool $isPrefix = false): ?static { return $this->at_(['children', $namespaceOrPrefix, $isPrefix]); }
+    public function attributes(?string $namespaceOrPrefix = null, bool $isPrefix = false): ?static { return $this->at_(['attributes', $namespaceOrPrefix, $isPrefix]); }
+    public function rewind(): void { [$this->keys_, $this->at_] = [$this->ask_('keys'), 0]; }
+    public function valid(): bool { return isset($this->keys_[$this->at_]); }
+    public function key(): string { return $this->keys_[$this->at_] ?? throw new Error('Iterator not initialized or already consumed'); }
+    public function current(): static { return $this->valid() ? $this->at_(['nth', $this->at_]) : throw new Error('Iterator not initialized or already consumed'); }
+    public function next(): void { $this->at_++; }
+    public function hasChildren(): bool { return $this->valid() && $this->current()->children()->ask_('keys') !== []; }
+    public function getChildren(): ?static { return $this->valid() ? $this->current() : null; }
+    public function offsetExists(mixed $offset): bool { return $this->ask_('has_item', $offset); }
+    public function offsetGet(mixed $offset): mixed { return $this->at_(['item', $offset]); }
     public function offsetSet(mixed $offset, mixed $value): void { \TlaPhp\unsupported('Writing to a SimpleXMLElement is not modelled'); }
     public function offsetUnset(mixed $offset): void { \TlaPhp\unsupported('Writing to a SimpleXMLElement is not modelled'); }
-    public function xpath(string $expression): array|null|false { \TlaPhp\unsupported('SimpleXMLElement::xpath() is not modelled'); }
-    public function asXML(?string $filename = null): string|bool { \TlaPhp\unsupported('SimpleXMLElement::asXML() is not modelled'); }
-}
-final class SimpleXMLAttributes_ implements IteratorAggregate, Countable
-{
-    public function __construct(private array $all_) {}
-    public function __get(string $name): mixed { return $this->all_[$name] ?? null; }
-    public function __isset(string $name): bool { return isset($this->all_[$name]); }
-    public function count(): int { return count($this->all_); }
-    public function getIterator(): Iterator { yield from $this->all_; }
+    public function addChild(string $qualifiedName, ?string $value = null, ?string $namespace = null): ?static { \TlaPhp\unsupported('Writing to a SimpleXMLElement is not modelled'); }
+    public function addAttribute(string $qualifiedName, string $value, ?string $namespace = null): void { \TlaPhp\unsupported('Writing to a SimpleXMLElement is not modelled'); }
+    public function registerXPathNamespace(string $prefix, string $namespace): bool
+    {
+        $this->steps_[] = ['prefix', $prefix, $namespace];
+        return true;
+    }
+    public function xpath(string $expression): array|null|false
+    {
+        $found = $this->ask_('xpath', $expression);
+        return is_int($found) ? array_map(fn (int $nth) => $this->at_(['xpath', $expression, $nth]), $found === 0 ? [] : range(0, $found - 1)) : $found;
+    }
+    public function asXML(?string $filename = null): string|bool
+    {
+        $text = $this->ask_('xml');
+        return $filename === null || $text === false ? $text : file_put_contents($filename, $text) !== false;
+    }
+    public function saveXML(?string $filename = null): string|bool { return $this->asXML($filename); }
 }
 }
 

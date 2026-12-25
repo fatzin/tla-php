@@ -22,7 +22,7 @@ final class Natives
     /** Where those take the function they call, if not last. */
     private const array CALLBACKS = ['array_map' => [0], 'array_filter' => [1], 'usort' => [1], 'uasort' => [1], 'uksort' => [1], 'array_reduce' => [1], 'array_walk' => [1], 'preg_replace_callback' => [1], 'mb_ereg_replace_callback' => [1]];
     /** Functions written here. */
-    private const string OWN = 'settype array_combine max min symlink link readlink shell_exec exec pcntl_signal_dispatch cli_set_process_title pcntl_signal_get_handler pcntl_alarm connection_aborted hash_copy hash_final hash_update hash_init filetype get_declared_traits gc_status php_strip_whitespace session_create_id putenv fileinode tlaphp\\shelf tlaphp\\symfony_fingerprint stream_set_chunk_size stream_context_set_option stream_context_set_options stream_context_set_params stream_context_set_default stream_context_get_options stream_context_get_params stream_context_get_default stream_context_create simplexml_load_string simplexml_load_file tlaphp\\xml libxml_get_errors libxml_get_last_error fopen fclose fread fwrite fputs fgets fgetc feof ftell fseek rewind ftruncate fflush fstat fgetcsv fputcsv fpassthru stream_get_contents stream_get_line stream_get_meta_data stream_copy_to_stream stream_set_blocking stream_set_timeout stream_set_write_buffer stream_set_read_buffer stream_is_local flock get_resource_type get_resource_id tmpfile vfprintf fprintf curl_version stream_get_wrappers stream_wrapper_register stream_wrapper_unregister stream_wrapper_restore sys_get_temp_dir getmypid php_uname gethostname getcwd umask clearstatcache gc_mem_caches memory_get_peak_usage memory_reset_peak_usage libxml_use_internal_errors libxml_clear_errors setlocale is_writable is_executable is_link opcache_is_script_cached opcache_invalidate stream_isatty pcntl_async_signals pcntl_signal extract tlaphp\\watch tlaphp\\class_files tlaphp\\track tlaphp\\tracked tlaphp\\watched get_error_handler get_exception_handler tlaphp\\is_whole tlaphp\\forget_statics tlaphp\\symfony_container tlaphp\\stand_in file tlaphp\\kept tlaphp\\keep scandir realpath filemtime filesize get_declared_classes get_declared_interfaces tlaphp\\copy tlaphp\\reflect get_cfg_var array_intersect_assoc ini_get class_alias gettype call_user_func call_user_func_array extension_loaded getenv file_exists is_file is_dir is_readable file_get_contents func_get_args func_num_args func_get_arg function_exists is_callable is_object is_iterable is_countable is_a is_subclass_of get_class get_class_methods get_parent_class get_object_vars get_debug_type class_exists interface_exists enum_exists trait_exists method_exists property_exists iterator_to_array iterator_count json_encode compact strval count array_column array_find array_find_key array_any array_all sort rsort asort arsort array_diff_assoc array_unique in_array array_search time microtime hrtime date gmdate mktime strtotime sleep usleep random_bytes uniqid random_int rand mt_rand array_rand shuffle str_shuffle lcg_value spl_object_id spl_object_hash trigger_error user_error error_log define defined constant printf vprintf print_r var_dump var_export password_hash password_verify set_time_limit ignore_user_abort class_implements class_parents class_uses array_walk_recursive assert clone serialize unserialize tlaphp\\op tlaphp\\date tlaphp\\unsupported tlaphp\\invalid tlaphp\\native_json tlaphp\\param_types tlaphp\\halt tlaphp\\where tlaphp\\attributes tlaphp\\construct tlaphp\\uninitialized tlaphp\\write_property tlaphp\\read_property tlaphp\\properties tlaphp\\call tlaphp\\constant tlaphp\\freeze tlaphp\\thaw tlaphp\\attempt tlaphp\\migrations tlaphp\\returned tlaphp\\classes_in tlaphp\\classes_with tlaphp\\classes_of tlaphp\\methods_with tlaphp\\traits tlaphp\\declared_in tlaphp\\sql tlaphp\\note tlaphp\\method_info tlaphp\\is_stub tlaphp\\token tlaphp\\is_used tlaphp\\caller tlaphp\\oid tlaphp\\lazy tlaphp\\missing tlaphp\\blank tlaphp\\fill_defaults tlaphp\\wake tlaphp\\is_lazy tlaphp\\settle tlaphp\\is_settled tlaphp\\write_raw tlaphp\\yaml tlaphp\\dotenv tlaphp\\render tlaphp\\destroy tlaphp\\run_each tlaphp\\values tlaphp\\file_has tlaphp\\version_of tlaphp\\column_size tlaphp\\placeholders tlaphp\\plural tlaphp\\singular tlaphp\\ascii gc_collect_cycles memory_get_usage error_reporting ini_set register_shutdown_function error_get_last error_clear_last ob_start ob_get_clean ob_get_contents ob_end_clean ob_end_flush ob_get_flush ob_flush ob_clean ob_get_level ob_get_length flush set_error_handler restore_error_handler set_exception_handler restore_exception_handler get_defined_vars get_called_class get_class_vars get_mangled_object_vars forward_static_call forward_static_call_array debug_backtrace debug_print_backtrace iterator_apply gc_enable gc_disable gc_enabled spl_autoload_register spl_autoload_unregister spl_autoload_functions spl_autoload_extensions spl_autoload_call spl_autoload spl_classes preg_replace_callback_array print tlaphp\\trace_text tlaphp\\exception_text tlaphp\\weak tlaphp\\deprecated tlaphp\\warn tlaphp\\plain_property tlaphp\\is_ddl tlaphp\\is_catalog tlaphp\\statements_of tlaphp\\pieces_of tlaphp\\only_migrated tlaphp\\project_file tlaphp\\root tlaphp\\draw tlaphp\\run_page fileowner filegroup tlaphp\\intl highlight_string highlight_file show_source connection_status posix_isatty posix_getpid posix_getuid posix_geteuid posix_getgid ob_implicit_flush php_sapi_name get_include_path set_include_path stream_resolve_include_path get_included_files get_required_files openlog syslog closelog ob_list_handlers tlaphp\\pages tlaphp\\set_input chdir readfile tlaphp\\dom_read tlaphp\\dom_write tlaphp\\dom_query tlaphp\\finfo strtok gettimeofday idate getdate localtime date_default_timezone_get date_default_timezone_set sizeof mb_convert_variables tlaphp\\lazies tlaphp\\is_command_line tlaphp\\instance tlaphp\\fiber tlaphp\\file time_nanosleep time_sleep_until get_browser get_current_user tlaphp\\table tlaphp\\as_properties mt_srand srand ini_restore ini_get_all ini_alter php_ini_loaded_file php_ini_scanned_files assert_options tlaphp\\incomplete tlaphp\\given tlaphp\\serialized tlaphp\\parts ob_get_status array_key_exists key_exists get_defined_constants exit die register_tick_function unregister_tick_function';
+    private const string OWN = 'settype array_combine max min symlink link readlink shell_exec exec pcntl_signal_dispatch cli_set_process_title pcntl_signal_get_handler pcntl_alarm connection_aborted hash_copy hash_final hash_update hash_init filetype get_declared_traits gc_status php_strip_whitespace session_create_id putenv fileinode tlaphp\\shelf tlaphp\\symfony_fingerprint stream_set_chunk_size stream_context_set_option stream_context_set_options stream_context_set_params stream_context_set_default stream_context_get_options stream_context_get_params stream_context_get_default stream_context_create simplexml_load_string simplexml_load_file tlaphp\\xml libxml_get_errors libxml_get_last_error fopen fclose fread fwrite fputs fgets fgetc feof ftell fseek rewind ftruncate fflush fstat fgetcsv fputcsv fpassthru stream_get_contents stream_get_line stream_get_meta_data stream_copy_to_stream stream_set_blocking stream_set_timeout stream_set_write_buffer stream_set_read_buffer stream_is_local flock get_resource_type get_resource_id tmpfile vfprintf fprintf curl_version stream_get_wrappers stream_wrapper_register stream_wrapper_unregister stream_wrapper_restore sys_get_temp_dir getmypid php_uname gethostname getcwd umask clearstatcache gc_mem_caches memory_get_peak_usage memory_reset_peak_usage libxml_use_internal_errors libxml_clear_errors setlocale is_writable is_executable is_link opcache_is_script_cached opcache_invalidate stream_isatty pcntl_async_signals pcntl_signal extract tlaphp\\watch tlaphp\\class_files tlaphp\\track tlaphp\\tracked tlaphp\\watched get_error_handler get_exception_handler tlaphp\\is_whole tlaphp\\forget_statics tlaphp\\symfony_container tlaphp\\stand_in file tlaphp\\kept tlaphp\\keep scandir realpath filemtime filesize get_declared_classes get_declared_interfaces tlaphp\\copy tlaphp\\reflect get_cfg_var array_intersect_assoc ini_get class_alias gettype call_user_func call_user_func_array extension_loaded getenv file_exists is_file is_dir is_readable file_get_contents func_get_args func_num_args func_get_arg function_exists is_callable is_object is_iterable is_countable is_a is_subclass_of get_class get_class_methods get_parent_class get_object_vars get_debug_type class_exists interface_exists enum_exists trait_exists method_exists property_exists iterator_to_array iterator_count json_encode compact strval count array_column array_find array_find_key array_any array_all sort rsort asort arsort array_diff_assoc array_unique in_array array_search time microtime hrtime date gmdate mktime strtotime sleep usleep random_bytes uniqid random_int rand mt_rand array_rand shuffle str_shuffle lcg_value spl_object_id spl_object_hash trigger_error user_error error_log define defined constant printf vprintf print_r var_dump var_export password_hash password_verify set_time_limit ignore_user_abort class_implements class_parents class_uses array_walk_recursive assert clone serialize unserialize tlaphp\\op tlaphp\\date tlaphp\\unsupported tlaphp\\invalid tlaphp\\native_json tlaphp\\param_types tlaphp\\halt tlaphp\\where tlaphp\\attributes tlaphp\\construct tlaphp\\uninitialized tlaphp\\write_property tlaphp\\read_property tlaphp\\properties tlaphp\\call tlaphp\\constant tlaphp\\freeze tlaphp\\thaw tlaphp\\attempt tlaphp\\migrations tlaphp\\returned tlaphp\\classes_in tlaphp\\classes_with tlaphp\\classes_of tlaphp\\methods_with tlaphp\\traits tlaphp\\declared_in tlaphp\\sql tlaphp\\note tlaphp\\method_info tlaphp\\is_stub tlaphp\\token tlaphp\\is_used tlaphp\\caller tlaphp\\oid tlaphp\\lazy tlaphp\\missing tlaphp\\blank tlaphp\\fill_defaults tlaphp\\wake tlaphp\\is_lazy tlaphp\\settle tlaphp\\is_settled tlaphp\\write_raw tlaphp\\yaml tlaphp\\is_xml tlaphp\\dotenv tlaphp\\render tlaphp\\destroy tlaphp\\run_each tlaphp\\values tlaphp\\file_has tlaphp\\version_of tlaphp\\column_size tlaphp\\placeholders tlaphp\\plural tlaphp\\singular tlaphp\\ascii gc_collect_cycles memory_get_usage error_reporting ini_set register_shutdown_function error_get_last error_clear_last ob_start ob_get_clean ob_get_contents ob_end_clean ob_end_flush ob_get_flush ob_flush ob_clean ob_get_level ob_get_length flush set_error_handler restore_error_handler set_exception_handler restore_exception_handler get_defined_vars get_called_class get_class_vars get_mangled_object_vars forward_static_call forward_static_call_array debug_backtrace debug_print_backtrace iterator_apply gc_enable gc_disable gc_enabled spl_autoload_register spl_autoload_unregister spl_autoload_functions spl_autoload_extensions spl_autoload_call spl_autoload spl_classes preg_replace_callback_array print tlaphp\\trace_text tlaphp\\exception_text tlaphp\\weak tlaphp\\deprecated tlaphp\\warn tlaphp\\plain_property tlaphp\\is_ddl tlaphp\\is_catalog tlaphp\\statements_of tlaphp\\pieces_of tlaphp\\only_migrated tlaphp\\project_file tlaphp\\root tlaphp\\draw tlaphp\\run_page fileowner filegroup tlaphp\\intl highlight_string highlight_file show_source connection_status posix_isatty posix_getpid posix_getuid posix_geteuid posix_getgid ob_implicit_flush php_sapi_name get_include_path set_include_path stream_resolve_include_path get_included_files get_required_files openlog syslog closelog ob_list_handlers tlaphp\\pages tlaphp\\set_input chdir readfile tlaphp\\dom_read tlaphp\\dom_write tlaphp\\dom_query tlaphp\\finfo strtok gettimeofday idate getdate localtime date_default_timezone_get date_default_timezone_set sizeof mb_convert_variables tlaphp\\lazies tlaphp\\is_command_line tlaphp\\instance tlaphp\\fiber tlaphp\\file time_nanosleep time_sleep_until get_browser get_current_user tlaphp\\table tlaphp\\as_properties mt_srand srand ini_restore ini_get_all ini_alter php_ini_loaded_file php_ini_scanned_files assert_options tlaphp\\incomplete tlaphp\\given tlaphp\\serialized tlaphp\\parts ob_get_status array_key_exists key_exists get_defined_constants exit die register_tick_function unregister_tick_function';
 
     /** Functions that open streams of their own, and how many. */
     private const array OPENING = ['file_get_contents' => 1, 'file_put_contents' => 1, 'file' => 1, 'readfile' => 1, 'scandir' => 1, 'copy' => 2];
@@ -666,29 +666,6 @@ final class Natives
             $this->files()?->save($args[$name === 'stream_copy_to_stream' ? 1 : 0]);
         }
         return $result;
-    }
-
-    /** @return array{string, array<string, string>, string, list<mixed>}|null the name, attributes, text and children of the root */
-    private static function readXml(string $text): ?array
-    {
-        if (!function_exists('simplexml_load_string')) {
-            throw new World\NotModelled('This PHP has no SimpleXML, which the application uses');
-        }
-        $before = libxml_use_internal_errors(true);
-        $root = simplexml_load_string($text, \SimpleXMLElement::class, LIBXML_NONET);
-        libxml_clear_errors();
-        libxml_use_internal_errors($before);
-        $read = static function (\SimpleXMLElement $element) use (&$read): array {
-            $children = $attributes = [];
-            foreach ($element->attributes() ?? [] as $name => $value) {
-                $attributes[$name] = (string) $value;
-            }
-            foreach ($element->children() ?? [] as $child) {
-                $children[] = $read($child);
-            }
-            return [$element->getName(), $attributes, (string) $element, $children];
-        };
-        return $root === false ? null : $read($root);
     }
 
     /** The value of a key of a WeakMap, by reference: PHP lets it be changed in place. */
@@ -1351,7 +1328,7 @@ final class Natives
             case 'interface_exists':
             case 'enum_exists':
             case 'trait_exists':
-                $class = $args[1] ?? true ? $interpreter->findClass($args[0]) : $interpreter->program->find($args[0]);
+                $class = $args[1] ?? true ? $interpreter->findClass((string) $args[0]) : $interpreter->program->find((string) $args[0]);
                 $kind = $class === null ? '' : match (true) {
                     $class->node instanceof \PhpParser\Node\Stmt\Interface_ => 'interface_exists',
                     $class->node instanceof \PhpParser\Node\Stmt\Trait_ => 'trait_exists',
@@ -1942,7 +1919,8 @@ final class Natives
             case 'debug_backtrace':
             case 'debug_print_backtrace':
                 if ($name === 'debug_backtrace' && $interpreter->program->isWhole && !$interpreter->isCommandLine) {
-                    return $interpreter->trace($args[1] ?? 0, (($args[0] ?? 0) & DEBUG_BACKTRACE_IGNORE_ARGS) === 0);
+                    $options = $args[0] ?? DEBUG_BACKTRACE_PROVIDE_OBJECT;
+                    return $interpreter->trace($args[1] ?? 0, ($options & DEBUG_BACKTRACE_IGNORE_ARGS) === 0, ($options & DEBUG_BACKTRACE_PROVIDE_OBJECT) !== 0);
                 }
                 $this->needCommandLine($name);
                 $options = $args[0] ?? ($name === 'debug_backtrace' ? DEBUG_BACKTRACE_PROVIDE_OBJECT : 0);
@@ -2226,9 +2204,14 @@ final class Natives
             case 'simplexml_load_file':
             case 'simplexml_load_string':
                 $text = $name === 'simplexml_load_file' ? (string) @file_get_contents($this->findFile($name, $args[0])) : $args[0];
-                return self::readXml($text) === null ? false : $this->own('tlaphp\\construct', [ltrim($args[1] ?? 'SimpleXMLElement', '\\'), [$text]], $isStrict);
+                $interpreter->xml ??= new XmlDocuments();
+                return $interpreter->xml->isWellFormed([$text, $args[2] ?? 0, $args[3] ?? '', $args[4] ?? false])
+                    ? $this->own('tlaphp\\construct', [ltrim($args[1] ?? 'SimpleXMLElement', '\\'), [$text, $args[2] ?? 0, false, $args[3] ?? '', $args[4] ?? false]], $isStrict)
+                    : false;
+            case 'tlaphp\\is_xml':
+                return ($interpreter->xml ??= new XmlDocuments())->isWellFormed($args[0]);
             case 'tlaphp\\xml':
-                return self::readXml($args[0]);
+                return ($interpreter->xml ??= new XmlDocuments())->ask(...$args);
             case 'libxml_get_errors':
                 return [];
             case 'libxml_get_last_error':
@@ -3301,6 +3284,10 @@ final class Natives
         if ($this->interpreter->isCommandLine && isset($this->written[spl_object_id($value)])) {
             return $this->written[spl_object_id($value)]; // the host sees that it holds itself
         }
+        if ($this->interpreter->isXml($value)) {
+            $public = $this->toJson($this->interpreter->callMethod($value, 'dump_'), $asArray);
+            return $asArray ? $public : (object) $public;
+        }
         $value = $this->interpreter->realize($value);
         $public = [];
         $made = $this->written[spl_object_id($value)] = new \stdClass();
@@ -3384,6 +3371,9 @@ final class Natives
         }
         if ($class->isEnum()) {
             return $object->props['value'] ?? \Random\IntervalBoundary::ClosedOpen; // the host says that it has no value
+        }
+        if ($this->interpreter->isXml($object)) {
+            return (object) array_map($this->forJson(...), $this->interpreter->callMethod($object, 'dump_'));
         }
         $shown = $class->isA('ArrayObject') || $class->isA('ArrayIterator') ? $this->interpreter->callMethod($object, 'all_') : null;
         if ($shown === null) {

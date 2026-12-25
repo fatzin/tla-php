@@ -5754,7 +5754,19 @@ final class Interpreter
 
     public function isTruthy(mixed $value): bool
     {
+        if ($this->xml !== null && $value instanceof Obj && $this->isXml($value)) {
+            return $this->callMethod($value, 'cast_', ['bool']);
+        }
         return $value instanceof Obj && $value->host !== null ? (bool) $value->host : (bool) $value;
+    }
+
+    /** What SimpleXML knows, from the first document on. */
+    public ?XmlDocuments $xml = null;
+
+    /** Whether it is an element of SimpleXML, which is a text, a number or an array where one is needed. */
+    public function isXml(mixed $value): bool
+    {
+        return $this->xml !== null && $value instanceof Obj && $this->classOf($value)->isA('SimpleXMLElement');
     }
 
     /** @param array<Expr> $exprs */
@@ -6129,10 +6141,17 @@ final class Interpreter
                     if ($object instanceof Obj && HostObjects::isNumber($object)) {
                         return HostObjects::isEmpty($object, $this->memberName($e->expr->name, $s));
                     }
+                    if ($this->isXml($object)) {
+                        return $this->callMethod($object, 'isEmpty_', ['empty', $this->memberName($e->expr->name, $s)]);
+                    }
                     return !$object instanceof Obj || !$this->isTruthy($this->quietProperty($object, $this->memberName($e->expr->name, $s), $s, true));
                 }
                 if ($e->expr instanceof Expr\ArrayDimFetch && $e->expr->dim !== null) {
-                    return !$this->isTruthy($this->quietItem($this->quietOwner($e->expr->var, $s), $e->expr, $s, true));
+                    $owner = $this->quietOwner($e->expr->var, $s);
+                    if ($this->isXml($owner)) {
+                        return $this->callMethod($owner, 'isEmpty_', ['empty_item', $this->eval($e->expr->dim, $s)]);
+                    }
+                    return !$this->isTruthy($this->quietItem($owner, $e->expr, $s, true));
                 }
                 return !$this->isTruthy($this->quiet($e->expr, $s));
             case Expr\Throw_::class:
@@ -8030,6 +8049,9 @@ final class Interpreter
                 }
                 $value = $this->peek($value);
                 $class = $this->classOf($value);
+                if ($this->isXml($value)) {
+                    return $this->callMethod($value, 'dump_');
+                }
                 if ($class->isA('ArrayObject') || $class->isA('ArrayIterator')) {
                     // PHP gives what is in it, and not its properties.
                     return $this->call($class->getMethod('cast_'), [], $value, $class);
@@ -8058,6 +8080,9 @@ final class Interpreter
                     }
                 }
                 return $array;
+            }
+            if ($this->isXml($value)) {
+                return $this->callMethod($value, 'cast_', [$e instanceof Expr\Cast\Int_ ? 'int' : 'float']);
             }
             $this->warn("Object of class {$value->class} could not be converted to " . ($e instanceof Expr\Cast\Int_ ? 'int' : 'float'));
             return $e instanceof Expr\Cast\Int_ ? 1 : 1.0;
@@ -8145,6 +8170,10 @@ final class Interpreter
                 return $this->toString($left) . $this->toString($right);
             case 'xor':
                 return $this->isTruthy($left) xor $this->isTruthy($right);
+        }
+        if ($this->xml !== null) {
+            $left = $this->isXml($left) ? $this->callMethod($left, 'cast_', ['number']) : $left;
+            $right = $this->isXml($right) ? $this->callMethod($right, 'cast_', ['number']) : $right;
         }
         $numbers = $this->hosts?->operate($left, $right);
         foreach ($numbers === null ? [$left, $right] : [] as $value) {
@@ -8359,11 +8388,18 @@ final class Interpreter
             }
             return $isEquality ? [true, false] : ($left instanceof Obj ? [1, 0] : [0, 1]); // the object is always greater
         }
+        if ($other === null && $this->isXml($object)) {
+            return [$left !== null, $right !== null]; // it is never equal to null, not even when nothing is there
+        }
         if ($other === null || is_bool($other)) {
             return [$this->isTruthy($left), $this->isTruthy($right)];
         }
         if (is_array($other)) {
             return $isEquality ? [true, false] : ($left instanceof Obj ? [1, 0] : [0, 1]); // the object is always greater
+        }
+        if ($this->isXml($object)) {
+            $number = $this->callMethod($object, 'cast_', [is_int($other) ? 'int' : 'float']);
+            return $left instanceof Obj ? [$number, $right] : [$left, $number];
         }
         $this->warn('Object of class ' . ($left instanceof Obj ? $left->class : $right->class) . ' could not be converted to ' . get_debug_type($other), E_NOTICE);
         return [$left instanceof Obj ? 1 : $left, $right instanceof Obj ? 1 : $right];
