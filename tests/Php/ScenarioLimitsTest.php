@@ -256,6 +256,47 @@ final class ScenarioLimitsTest extends TestCase
         }
     }
 
+    /** @return iterable<string, array{array<string, string>, string}> configuration files, and what the real bundle calls the tables with them */
+    public static function provideNamingStrategies(): iterable
+    {
+        $kept = '{"PhotoFile":["fileName","id","imageSize_pixelWidth","mainAlbum_id"],"photofile_bigalbum":["bigalbum_id","photofile_id"],"BigAlbum":["id","shortTitle"]}';
+        $changed = '{"photo_file":["file_name","id","image_size_pixel_width","main_album_id"],"photo_file_big_album":["big_album_id","photo_file_id"],"big_album":["id","short_title"]}';
+        $strategy = 'naming_strategy: doctrine.orm.naming_strategy.';
+        yield 'none' => [['doctrine.yaml' => "doctrine:\n    orm:\n        auto_mapping: true\n"], $kept];
+        yield 'the default' => [['doctrine.yaml' => "doctrine:\n    orm:\n        {$strategy}default\n"], $kept];
+        yield 'underscore' => [['doctrine.yaml' => "doctrine:\n    orm:\n        {$strategy}underscore\n"], $changed];
+        yield 'that of Flex' => [['doctrine.yaml' => "doctrine:\n    orm:\n        {$strategy}underscore_number_aware\n"], $changed];
+        yield 'of a manager' => [['doctrine.yaml' => "doctrine:\n    orm:\n        entity_managers:\n            default:\n                {$strategy}underscore\n"], $changed];
+        yield 'in production' => [['doctrine.yaml' => "doctrine:\n    orm:\n        auto_mapping: true\nwhen@prod:\n    doctrine:\n        orm:\n            {$strategy}underscore\n"], $changed];
+        yield 'PHP' => [['doctrine.php' => '<?php return static function ($c) { $c->extension("doctrine", ["orm" => ["auto_mapping" => true]]); };'], $kept];
+        yield 'no configuration' => [[], $changed];
+    }
+
+    /** @param array<string, string> $files */
+    #[DataProvider('provideNamingStrategies')]
+    public function testNamesTablesAndColumnsAsTheBundleOfDoctrineDoes(array $files, string $names): void
+    {
+        foreach ($files as $file => $text) {
+            $this->addFile("config/packages/{$file}", $text);
+        }
+        $entities = 'use Doctrine\ORM\Mapping as ORM; use Symfony\Component\Messenger\MessageBusInterface;
+            #[ORM\Entity] class BigAlbum { #[ORM\Id, ORM\GeneratedValue, ORM\Column] public ?int $id = null; #[ORM\Column] public string $shortTitle = "t"; }
+            #[ORM\Embeddable] class ImageSize { #[ORM\Column] public int $pixelWidth = 1; }
+            #[ORM\Entity] class PhotoFile { #[ORM\Id, ORM\GeneratedValue, ORM\Column] public ?int $id = null; #[ORM\Column] public string $fileName = "a"; #[ORM\ManyToOne] public ?BigAlbum $mainAlbum = null;
+                #[ORM\ManyToMany(targetEntity: BigAlbum::class)] public $otherAlbums; #[ORM\Embedded] public ImageSize $imageSize;
+                public function __construct() { $this->otherAlbums = new \Doctrine\Common\Collections\ArrayCollection(); $this->imageSize = new ImageSize(); } }';
+        $report = $this->runCode('#[Scenario] class S { #[Process] public function p(\Doctrine\ORM\EntityManagerInterface $em, MessageBusInterface $bus): void {
+            $photo = new PhotoFile(); $photo->mainAlbum = new BigAlbum(); $photo->otherAlbums->add($photo->mainAlbum); $em->persist($photo->mainAlbum); $em->persist($photo); $em->flush();
+        } #[AtEnd] public function shows(): bool {
+            $names = [];
+            foreach (["PhotoFile", "photofile_bigalbum", "BigAlbum", "photo_file", "photo_file_big_album", "big_album"] as $table) {
+                try { $columns = array_keys(Model::rows($table)[0]); sort($columns); $names[$table] = array_values(array_diff($columns, str_contains($table, "_big") ? ["id"] : [])); } catch (\Throwable) {}
+            }
+            throw new \LogicException(json_encode($names));
+        } }', before: $entities);
+        self::assertStringContainsString($names, $report->toText());
+    }
+
     /** Carbon has a class in two files, for two versions of an interface. */
     public function testFindsAClassInEitherOfTwoFilesThatAreIncluded(): void
     {

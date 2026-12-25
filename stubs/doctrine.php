@@ -721,7 +721,38 @@ class ModelledMapping
 
     private static function columnName(string $name): string
     {
-        return \TlaPhp\is_used('symfony.php') ? strtolower(preg_replace('/(?<=[a-z0-9])([A-Z])/', '_$1', $name)) : $name;
+        return match (self::$naming ??= self::readNaming()) {
+            'underscore', 'underscore_number_aware' => strtolower(preg_replace('/(?<=[a-z0-9])([A-Z])/', '_$1', $name)),
+            default => $name,
+        };
+    }
+
+    private static ?string $naming = null;
+
+    /** The naming strategy: without one in the configuration, the bundle for Symfony leaves the names as the classes have them. */
+    private static function readNaming(): string
+    {
+        if (!\TlaPhp\is_used('symfony.php')) {
+            return 'default';
+        }
+        $strategy = null;
+        foreach (['config/packages/doctrine.yaml', 'config/packages/prod/doctrine.yaml'] as $file) {
+            $read = \TlaPhp\yaml($file);
+            foreach ([$read['doctrine']['orm'] ?? null, $read['when@prod']['doctrine']['orm'] ?? null] as $orm) {
+                if ($orm === null) {
+                    continue;
+                }
+                $managers = $orm['entity_managers'] ?? [];
+                $manager = $managers[$orm['default_entity_manager'] ?? 'default'] ?? (reset($managers) ?: []);
+                $strategy = $manager['naming_strategy'] ?? $orm['naming_strategy'] ?? $strategy ?? 'doctrine.orm.naming_strategy.default';
+            }
+        }
+        if ($strategy === null && \TlaPhp\file_has('config/packages/doctrine.php', '/\borm\b/')) {
+            $strategy = \TlaPhp\file_has('config/packages/doctrine.php', '/naming_strategy\.underscore/') ? 'underscore' : 'default';
+        }
+        // Without a configuration to read, the names are those of the one that Symfony Flex writes.
+        $name = str_replace('doctrine.orm.naming_strategy.', '', $strategy ?? 'underscore');
+        return in_array($name, ['default', 'underscore', 'underscore_number_aware'], true) ? $name : \TlaPhp\unsupported("The naming strategy {$strategy} of config/packages/doctrine.yaml is not modelled");
     }
 
     private function __construct(string $class)
@@ -1050,7 +1081,7 @@ class ModelledMapping
             [$table, $own, $other] = $target->joinTable($relation['mappedBy']);
             return [$table, $other, $own];
         }
-        $name = fn (self $mapping) => self::columnName(substr($mapping->class, (strrpos($mapping->class, '\\') ?: -1) + 1));
+        $name = fn (self $mapping) => strtolower(self::columnName(substr($mapping->class, (strrpos($mapping->class, '\\') ?: -1) + 1)));
         return [$relation['joinTable'] ?? $name($this) . '_' . $name($target), $relation['joinColumn'] ?? $name($this) . '_id', $relation['inverseColumn'] ?? $name($target) . '_id'];
     }
 
