@@ -1,5 +1,21 @@
 # Changelog
 
+## Not released
+
+New:
+
+- Errors inside of packages, frameworks and ORMs: a scenario that takes `App` runs their real code. The documentation says so early now, and a refusal of a scenario without `App` does too.
+- Large applications such as Sylius run in whole. TLA-PHP knows temporary tables, which Doctrine makes for entities that inherit, the lazy objects of PHP 8.4 that Doctrine marks and resets, `Composer\InstalledVersions`, `SET TRANSACTION ISOLATION LEVEL`, and `database()`, `hex()` and `unhex()` of MySQL.
+- `Rows::add()` makes all rows of an entity that inherits.
+- A search ends with a report before the memory of its container is full.
+
+These hid errors, or showed some that were not there:
+
+- `once()` of Laravel could give the value of another object, because `debug_backtrace()` had no objects in whole applications.
+- SimpleXML: `(int)` of an element or attribute was always 1, and `children()` of a namespace was empty. The SimpleXML of PHP gives the answers now.
+- A deadlock in a nested transaction ended the tool.
+- Tables of Doctrine without a `naming_strategy` had other names than in the application.
+
 ## 0.1.1 (23 December 2026)
 
 New:
