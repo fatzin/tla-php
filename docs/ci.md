@@ -23,7 +23,7 @@ jobs:
           extensions: bcmath
           coverage: none
       - run: composer install --no-interaction --no-progress
-      - uses: fatzin/tla-php@v0.1.1
+      - uses: fatzin/tla-php@v0.1.2
 ```
 
 | Input | Default | Meaning |
