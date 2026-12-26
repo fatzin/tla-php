@@ -1,5 +1,11 @@
 # Changelog
 
+## Not released
+
+These hid errors:
+
+- A transaction that adds a row and deletes it again, or changes its unique key, keeps the old key until it ends, in MySQL and in PostgreSQL. Others that add the same key wait for it, so a lock in the database that is taken inside of a transaction can be a deadlock.
+
 ## 0.1.2 (25 December 2026)
 
 New:

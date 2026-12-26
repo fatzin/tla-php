@@ -67,7 +67,7 @@ class Database
             throw new DatabaseFailure('syntax', 'There is already an active transaction', 'HY000');
         }
         $this->forgetEnd($process);
-        $this->state['tx'][$process] = ['writes' => [], 'pushes' => [], 'snapshot' => null, 'gaps' => [], 'saved' => [], 'isolation' => $isolation ?? $this->isolation];
+        $this->state['tx'][$process] = ['writes' => [], 'left' => [], 'pushes' => [], 'snapshot' => null, 'gaps' => [], 'saved' => [], 'isolation' => $isolation ?? $this->isolation];
     }
 
     public function isOpen(int $process): bool
@@ -218,7 +218,7 @@ class Database
             $this->tellDriver($process);
             return;
         }
-        $this->keep($process, [$this->state['tx'][$process]['writes'], $this->state['tx'][$process]['pushes']], $name);
+        $this->keep($process, [$this->state['tx'][$process]['writes'], $this->state['tx'][$process]['pushes'], $this->state['tx'][$process]['left']], $name);
     }
 
     public function release(int $process, ?string $name = null): void
@@ -229,7 +229,7 @@ class Database
     public function rollBackToSavepoint(int $process, ?string $name = null): void
     {
         // As in real databases, the locks taken since stay.
-        [$this->state['tx'][$process]['writes'], $this->state['tx'][$process]['pushes']] = $this->take($process, $name);
+        [$this->state['tx'][$process]['writes'], $this->state['tx'][$process]['pushes'], $this->state['tx'][$process]['left']] = $this->take($process, $name);
     }
 
     /** @param array<int|string, mixed> $saved */
@@ -404,6 +404,10 @@ class Database
                     $pending[] = [$key, $row, $other];
                 }
             }
+            // PostgreSQL only waits for these to add a row.
+            foreach ($other === $process || Sql::$isPostgres ? [] : $tx['left'][$table] ?? [] as [$key, $row]) {
+                $pending[] = [$key, $row, $other];
+            }
         }
         return $pending;
     }
@@ -506,11 +510,35 @@ class Database
     {
         $this->written++;
         if (isset($this->state['tx'][$process])) {
+            $this->noteLeft($table, $key, $row, $process);
             $this->state['tx'][$process]['writes'][$table][$key] = $row;
         } elseif ($row === null) {
             unset($this->state['tables'][$table][$key]);
         } else {
             $this->state['tables'][$table][$key] = $row;
+        }
+    }
+
+    /**
+     * Keeps a version of a row that this transaction wrote, when a unique key of it is not in the new one.
+     * The record stays until the transaction ends, and others with the same key wait for it.
+     *
+     * @param array<string, mixed>|null $new
+     */
+    protected function noteLeft(string $table, int $key, ?array $new, int $process): void
+    {
+        $old = $this->state['tx'][$process]['writes'][$table][$key] ?? null;
+        if ($old === null) {
+            return;
+        }
+        $id = $this->schema[$table]['id'];
+        foreach ([...($id === null ? [] : [[$id]]), ...$this->schema[$table]['unique']] as $columns) {
+            foreach ($columns as $column) {
+                if ($new === null || ($old[$column] ?? null) !== ($new[$column] ?? null)) {
+                    $this->state['tx'][$process]['left'][$table][] = [$key, $old];
+                    return;
+                }
+            }
         }
     }
 
@@ -737,6 +765,11 @@ class Database
                     $isNew = $pending !== null && $matches($pending);
                     $isOld = isset($visible[$key]) && $matches($visible[$key]);
                     if ($key !== $own && ($isNew || $isOld) && !($isNew && $isOld && $columns !== [$id])) {
+                        throw new Blocked([$other => true], "a unique key of {$table}");
+                    }
+                }
+                foreach ($other === $process ? [] : $tx['left'][$table] ?? [] as [, $left]) {
+                    if ($matches($left)) {
                         throw new Blocked([$other => true], "a unique key of {$table}");
                     }
                 }

@@ -146,7 +146,7 @@ final class PostgresDatabase extends Database
     {
         $this->needHealthy($process);
         $tx = $this->state['tx'][$process];
-        $this->keep($process, [$tx['writes'], $tx['pushes'], $this->getOwnLocks($process)], $name);
+        $this->keep($process, [$tx['writes'], $tx['pushes'], $this->getOwnLocks($process), $tx['left']], $name);
     }
 
     public function release(int $process, ?string $name = null): void
@@ -176,11 +176,11 @@ final class PostgresDatabase extends Database
         }
     }
 
-    /** @param array{array<string, mixed>, list<mixed>, array<string, int>} $saved */
+    /** @param array{array<string, mixed>, list<mixed>, array<string, int>, array<string, list<array{int, array<string, mixed>}>>} $saved */
     private function restore(int $process, array $saved): void
     {
-        [$writes, $pushes, $locks] = $saved;
-        $this->state['tx'][$process] = ['writes' => $writes, 'pushes' => $pushes, 'statement' => null, 'ids' => null, 'free' => null] + $this->state['tx'][$process];
+        [$writes, $pushes, $locks, $left] = $saved;
+        $this->state['tx'][$process] = ['writes' => $writes, 'left' => $left, 'pushes' => $pushes, 'statement' => null, 'ids' => null, 'free' => null] + $this->state['tx'][$process];
         // The locks taken since are given back.
         foreach ($this->state['locks'] as $name => [$mode, $holders]) {
             if ($mode === 'session' || !isset($holders[$process])) {
@@ -214,7 +214,7 @@ final class PostgresDatabase extends Database
             return;
         }
         $saved = $tx['saved'][count($tx['saved']) - 1] ?? $tx['floor'];
-        $this->restore($process, $saved ?? [[], [], []]);
+        $this->restore($process, $saved ?? [[], [], [], []]);
         $this->state['tx'][$process]['aborted'] = true;
         if ($saved === null) {
             // Nothing of it matters any more.
@@ -368,6 +368,7 @@ final class PostgresDatabase extends Database
 
     protected function write(string $table, int $key, ?array $row, int $process): void
     {
+        $this->noteLeft($table, $key, $row, $process);
         if ($row === null && !isset($this->state['tables'][$table][$key])) {
             // It was never there for others.
             unset($this->state['tx'][$process]['writes'][$table][$key]);
@@ -582,6 +583,11 @@ final class PostgresDatabase extends Database
             foreach ($this->state['tx'] as $other => $tx) {
                 foreach ($other === $process ? [] : $tx['writes'][$table] ?? [] as $key => $pending) {
                     if ($key !== $own && ($matches($pending) || $matches($newest[$key] ?? null))) {
+                        throw new Blocked([$other => true], "a unique key of {$table}");
+                    }
+                }
+                foreach ($other === $process ? [] : $tx['left'][$table] ?? [] as [, $left]) {
+                    if ($matches($left)) {
                         throw new Blocked([$other => true], "a unique key of {$table}");
                     }
                 }
