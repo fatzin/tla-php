@@ -247,6 +247,29 @@ final class LaravelAppTest extends TestCase
         self::assertStringContainsString("The session driver 'array' keeps no login", $text);
     }
 
+    /** Libraries look at the address of another server before they send it something. */
+    public function testNamesOfOtherServersAreThere(): void
+    {
+        $text = $this->run_(<<<'PHP'
+            <?php
+            use TlaPhp\Php\App;
+            use TlaPhp\Php\Attribute\{Process, Scenario};
+            #[Scenario] final class NamesScenario
+            {
+                #[Process] public function p(App $app): void
+                {
+                    $app->get('/about');
+                    throw new \LogicException(json_encode([
+                        gethostbynamel('example.com') === [gethostbyname('example.com')], gethostbyname('localhost'), gethostbynamel('shop.invalid'),
+                        array_column(dns_get_record('example.com', DNS_A + DNS_AAAA), 'type'), array_column(dns_get_record('example.com', DNS_MX), 'target'), checkdnsrr('example.com'), checkdnsrr('shop.invalid', 'A'),
+                    ]));
+                }
+            }
+            PHP);
+        self::assertStringContainsString('[true,"127.0.0.1",false,["A"],["mail.example.com"],true,false]', $text);
+        self::assertStringContainsString('A name in the DNS is taken to be there', $text);
+    }
+
     /** A provider that waits until its service is needed must not put its own over what the scenario gives. */
     public function testGivesAServiceOfAProviderThatWaits(): void
     {

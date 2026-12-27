@@ -119,6 +119,7 @@ final class EvaluatorTest extends TestCase
         yield 'outside the domain' => ['<<1, 2>>[3]', 'which is not in the domain of the function'];
         yield 'missing field' => ['[a |-> 1].b', 'nonexistent field `b`'];
         yield 'head of empty' => ['Head(<<>>)', 'Head to the empty sequence'];
+        yield 'division by a negative number' => ['4 \div (0 - 2)', 'The second argument of \div should be a positive number, but instead it is:'];
         yield 'division by zero' => ['1 \div 0', 'The second argument of \div is 0.'];
         yield 'mod of negative' => ['1 % -1', 'The second argument of % should be a positive number'];
         yield 'case without a match' => ['CASE FALSE -> 1', 'CASE with no conditions true'];

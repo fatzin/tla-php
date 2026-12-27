@@ -133,7 +133,10 @@ final class StandardModules
                 if ($right === 0) {
                     throw new TlaEvaluationError('The second argument of \div is 0.');
                 }
-                return IntValue::of(intdiv($left, $right) - (($left % $right !== 0 && ($left < 0) !== ($right < 0)) ? 1 : 0));
+                if ($right < 0) {
+                    throw self::argumentError('second', '\div', 'positive number', $args[1]); // as TLC does since December 2026
+                }
+                return IntValue::of(intdiv($left, $right) - ($left < 0 && $left % $right !== 0 ? 1 : 0));
             }),
             '..' => self::op('..', 2, fn (Evaluator $_evaluator, array $args) => new IntervalValue(
                 self::toInt($args[0], 'first', '..'),

@@ -392,6 +392,48 @@ function readdir($dir_handle = null): string|false { $name = fgets($dir_handle);
 function rewinddir($dir_handle = null): void { rewind($dir_handle); }
 function closedir($dir_handle = null): void { fclose($dir_handle); }
 
+/** Every name of another server is there, and has one address that is nobody's in the network of the application. */
+function gethostbyname(string $hostname): string
+{
+    if (filter_var($hostname, FILTER_VALIDATE_IP) !== false) {
+        return $hostname;
+    }
+    if (preg_match('/(^|\.)localhost$/i', $hostname) === 1) {
+        return '127.0.0.1';
+    }
+    if (preg_match('/\.(invalid|test|local|internal)$/i', $hostname) === 1) {
+        return $hostname;
+    }
+    \TlaPhp\note('A name in the DNS is taken to be there, with the address of a public server');
+    return '93.184.215.14';
+}
+function gethostbynamel(string $hostname): array|false
+{
+    $address = gethostbyname($hostname);
+    return filter_var($address, FILTER_VALIDATE_IP) === false ? false : [$address];
+}
+function dns_get_record(string $hostname, int $type = DNS_ANY, &$authoritative_name_servers = null, &$additional_records = null, bool $raw = false): array|false
+{
+    $authoritative_name_servers = $additional_records = [];
+    $address = gethostbyname($hostname);
+    $records = [];
+    if (filter_var($hostname, FILTER_VALIDATE_IP) === false && $address !== $hostname) {
+        $any = ($type & (DNS_ANY | DNS_ALL)) === $type && $type >= DNS_ANY;
+        if (($type & DNS_A) !== 0 || $any) {
+            $records[] = ['host' => $hostname, 'class' => 'IN', 'ttl' => 300, 'type' => 'A', 'ip' => $address];
+        }
+        if (($type & DNS_MX) !== 0 || $any) {
+            $records[] = ['host' => $hostname, 'class' => 'IN', 'ttl' => 300, 'type' => 'MX', 'pri' => 10, 'target' => "mail.{$hostname}"];
+        }
+    }
+    return $records;
+}
+function checkdnsrr(string $hostname, string $type = 'MX'): bool
+{
+    return in_array(strtoupper($type), ['A', 'MX', 'ANY'], true) && gethostbyname($hostname) !== $hostname;
+}
+function dns_check_record(string $hostname, string $type = 'MX'): bool { return checkdnsrr($hostname, $type); }
+
 /** A picture: the bytes of a PNG, and what was set for drawing. See Pictures. */
 final class GdImage
 {

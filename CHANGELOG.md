@@ -6,7 +6,8 @@ New:
 
 - `tla tests` starts from the feature tests that a Laravel application has. Each test runs up to a request that changes something, and that request is sent twice at the same time. It says first what is different from one after the other. With no time for every order, those with the fewest switches from one request to the other come first, and it says how far it came.
 - Functions of SQL with `OVER`: `ROW_NUMBER()`, `RANK()`, `LAG()`, sums and others, which Laravel uses for `limit()` in an eager load. `SET FOREIGN_KEY_CHECKS`, which `Schema::disableForeignKeyConstraints()` sends.
-- Whole applications: pictures of GD, keys and signatures of OpenSSL, and constants that a library defines beside its class. A program that `proc_open()` starts is not there, and a raw socket connects to nobody.
+- Whole applications: pictures of GD, keys and signatures of OpenSSL, and constants that a library defines beside its class. A program that `proc_open()` starts is not there, and a raw socket connects to nobody. Names in the DNS are there, which libraries look at before they fetch a page.
+- `\div` by a negative number is an error, as in the official TLC since 24 December 2026: TLA+ says only what it is for a positive one.
 - The report starts with a warning when nothing changed in anything that was tried: a class whose methods never got past an `if`, or a scenario whose `setUp()` gives the processes nothing to do. A note names each method that could change its object and never did.
 - `--failures 1`, or `#[Scenario(failures: 1)]`: one call to another system fails, before it did its work or after it, when only the answer got lost. It reaches HTTP, mail and queues of Laravel and Symfony, Guzzle and curl, and `Model::call()` in a fake.
 - What a method returns is compared with its `@return`: `list<int>`, `int<0, 5>` and other types that PHP does not check.
