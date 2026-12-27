@@ -427,6 +427,132 @@ class EsmtpTransport extends \Symfony\Component\Mailer\Transport\AbstractTranspo
 }
 }
 
+namespace PHPUnit\Framework {
+/** A test of the project runs only up to one of its requests: see TlaPhp\Php\App\ProjectTest. What it asserts is real. */
+abstract class TestCase extends Assert
+{
+    private string $name_;
+    public function __construct(?string $name = null, array $data = [], $dataName = '') { $this->name_ = $name ?? ''; }
+    public function name(): string { return $this->name_; }
+    public function getName(bool $withDataSet = true): string { return $this->name_; }
+    public static function setUpBeforeClass(): void {}
+    public static function tearDownAfterClass(): void {}
+    protected function setUp(): void {}
+    protected function tearDown(): void {}
+    public function expectException(string $exception): void {}
+    public function expectExceptionMessage(string $message): void {}
+    public function expectExceptionMessageMatches(string $regularExpression): void {}
+    public function expectExceptionCode($code): void {}
+    public function expectExceptionObject(\Exception $exception): void {}
+    public function expectNotToPerformAssertions(): void {}
+    public function expectOutputString(string $expectedString): void {}
+    protected function createMock(string $type) { \TlaPhp\unsupported("A mock of PHPUnit ({$type}) is not modelled"); }
+    protected function createStub(string $type) { \TlaPhp\unsupported("A stub of PHPUnit ({$type}) is not modelled"); }
+    public function getMockBuilder(string $type) { \TlaPhp\unsupported("A mock of PHPUnit ({$type}) is not modelled"); }
+    public function run_(string $method): void
+    {
+        // What an assertion says when it fails asks the configuration of PHPUnit how long it may be, and nobody has read one.
+        if (property_exists(\PHPUnit\Util\Exporter::class, 'exporter')) {
+            \Closure::bind(static fn () => self::$exporter ??= new \SebastianBergmann\Exporter\Exporter(10), null, \PHPUnit\Util\Exporter::class)();
+        }
+        $data = $this->findData_($method);
+        static::setUpBeforeClass();
+        $this->setUp();
+        \TlaPhp\call($this, $method, $data);
+    }
+    /** The first of the values that a test is run with. */
+    private function findData_(string $method): array
+    {
+        $about = new \ReflectionMethod($this, $method);
+        foreach ($about->getAttributes() as $attribute) {
+            $values = $attribute->getArguments();
+            switch ($attribute->getName()) {
+                case 'PHPUnit\\Framework\\Attributes\\TestWith':
+                    return array_values($values)[0];
+                case 'PHPUnit\\Framework\\Attributes\\TestWithJson':
+                    return json_decode(array_values($values)[0], true);
+                case 'PHPUnit\\Framework\\Attributes\\DataProvider':
+                    return $this->firstOf_(static::class, array_values($values)[0]);
+                case 'PHPUnit\\Framework\\Attributes\\DataProviderExternal':
+                    return $this->firstOf_(...array_slice(array_values($values), 0, 2));
+                case 'PHPUnit\\Framework\\Attributes\\Depends':
+                    \TlaPhp\unsupported('A test that depends on what another one returned is not run');
+            }
+        }
+        return preg_match('/@dataProvider\s+(?:([\w\\\\]+)::)?(\w+)/', (string) $about->getDocComment(), $match) === 1 ? $this->firstOf_($match[1] === '' ? static::class : $match[1], $match[2]) : [];
+    }
+    private function firstOf_(string $class, string $method): array
+    {
+        $about = new \ReflectionMethod($class, $method);
+        foreach ($about->isStatic() ? $class::$method() : \TlaPhp\call($this, $method, []) as $values) {
+            return $values;
+        }
+        return [];
+    }
+}
+}
+
+namespace Illuminate\Foundation\Testing {
+/** The application is the one that every process has, on the model of its database: nothing makes it empty, or keeps it in a transaction. */
+abstract class TestCase extends \PHPUnit\Framework\TestCase
+{
+    use Concerns\InteractsWithContainer, Concerns\MakesHttpRequests, Concerns\InteractsWithAuthentication, Concerns\InteractsWithConsole, Concerns\InteractsWithDatabase, Concerns\InteractsWithExceptionHandling, Concerns\InteractsWithSession, Concerns\InteractsWithTime, Concerns\InteractsWithViews {
+        Concerns\MakesHttpRequests::call as call_;
+    }
+    protected $app;
+    protected $afterApplicationCreatedCallbacks = [];
+    protected $beforeApplicationDestroyedCallbacks = [];
+
+    protected function setUp(): void
+    {
+        $this->mockConsoleOutput = false;
+        if (!$this->app) {
+            $this->refreshApplication();
+        }
+        $uses = array_flip(class_uses_recursive(static::class));
+        $names = array_map(class_basename(...), array_keys($uses));
+        if (array_intersect(['RefreshDatabase', 'LazilyRefreshDatabase', 'DatabaseMigrations', 'DatabaseTruncation'], $names) !== []) {
+            if (property_exists($this, 'seed') && $this->seed) {
+                $this->artisan('db:seed', ['--class' => property_exists($this, 'seeder') && $this->seeder ? $this->seeder : 'Database\\Seeders\\DatabaseSeeder', '--force' => true]);
+            }
+            foreach (['beforeRefreshingDatabase', 'afterRefreshingDatabase'] as $method) {
+                method_exists($this, $method) && $this->{$method}();
+            }
+        }
+        if (in_array('WithoutMiddleware', $names, true)) {
+            method_exists($this, 'disableMiddlewareForAllTests') ? $this->disableMiddlewareForAllTests() : $this->withoutMiddleware();
+        }
+        // How often somebody asks is counted in many steps, which are not what a test is about.
+        $this->withoutMiddleware([\Illuminate\Routing\Middleware\ThrottleRequests::class, \Illuminate\Routing\Middleware\ThrottleRequestsWithRedis::class]);
+        // In a test nobody has the token of a page, nor the files that a bundler makes.
+        foreach ($this->app['router']->getMiddlewareGroups() as $middleware) {
+            foreach ($middleware as $one) {
+                foreach (['PreventRequestForgery', 'ValidateCsrfToken', 'VerifyCsrfToken'] as $name) {
+                    if (is_string($one) && is_a($one, "Illuminate\\Foundation\\Http\\Middleware\\{$name}", true)) {
+                        $this->withoutMiddleware($one);
+                    }
+                }
+            }
+        }
+        method_exists($this, 'withoutVite') && $this->withoutVite();
+        foreach ($names as $name) {
+            method_exists($this, "setUp{$name}") && $this->{"setUp{$name}"}();
+        }
+        foreach ($this->afterApplicationCreatedCallbacks as $callback) {
+            $callback();
+        }
+        \Illuminate\Database\Eloquent\Model::setEventDispatcher($this->app['events']);
+    }
+    protected function refreshApplication() { $this->app = \TlaPhp\Php\App\ProjectTest::getLaravel(); }
+    public function afterApplicationCreated(callable $callback) { $this->app ? $callback() : $this->afterApplicationCreatedCallbacks[] = $callback; }
+    protected function beforeApplicationDestroyed(callable $callback) { $this->beforeApplicationDestroyedCallbacks[] = $callback; }
+    public function call($method, $uri, $parameters = [], $cookies = [], $files = [], $server = [], $content = null)
+    {
+        return \TlaPhp\Php\App\ProjectTest::ask($method, (string) $uri, fn () => $this->call_($method, $uri, $parameters, $cookies, $files, $server, $content));
+    }
+}
+}
+
 namespace Illuminate\Mail\Transport {
 /** What a developer has instead of a server of mail, and stands for one. */
 class LogTransport implements \Stringable, \Symfony\Component\Mailer\Transport\TransportInterface

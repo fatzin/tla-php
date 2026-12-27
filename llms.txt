@@ -13,6 +13,7 @@ This page is enough to write scenarios. The manual has more: `tla docs` lists it
 composer require --dev tla-php/tla          gives vendor/bin/tla
 tla doctor [DIR] [--all] [--json]           can this project be checked, and which methods to look at first (guesses)
 tla routes                                  lists what the application answers to, the risky ones first (needs vendor/)
+tla tests                                   Laravel: runs the feature tests up to each request that writes, and sends that one twice at once
 tla new 'POST /orders/{id}/pay'             writes a scenario that sends the request twice, and says what it answers
 tla new 'App\Service\Checkout::pay'         writes a first scenario into scenarios/ (--stdout prints it)
 tla php scenarios/X.php                     runs it; a directory runs all of them

@@ -64,6 +64,10 @@ final class Installation
 
     private static function inform(Interpreter $interpreter, int $flags): bool
     {
+        if ($interpreter->program->isWhole && !$interpreter->isCommandLine) {
+            $interpreter->notes['phpinfo() says nothing of how PHP was built'] = true;
+            return true;
+        }
         if (($flags & ~(INFO_VARIABLES | INFO_CREDITS | INFO_LICENSE)) !== 0 || $interpreter->isRequest) {
             throw $interpreter->unsupported('phpinfo() about how PHP was built and set up is not modelled');
         }

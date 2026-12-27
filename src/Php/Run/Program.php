@@ -75,7 +75,7 @@ final class Program
         'yiisoft/(db|active-record|yii-.*|queue)' => 'yii3.php',
     ];
     /** What stays modelled when the whole application runs: where it ends, and the world begins. */
-    private const string BORDERS = '/^(TlaPhp\\\\|DebugKit\\\\(DebugKit)?Plugin$|Symfony\\\\(Component|Contracts)\\\\Clock\\\\|Symfony\\\\Component\\\\(Lock\\\\Store\\\\(Flock|Semaphore|Mysql|PostgreSql|DoctrineDbalMysql|DoctrineDbalPostgreSql|Zookeeper|Redis|Memcached|Pdo|DoctrineDbal|MongoDb)Store|Lock\\\\Store\\\\\w+_|Messenger\\\\Transport\\\\TransportFactory|Mailer\\\\Transport|HttpFoundation\\\\Session\\\\Storage\\\\NativeSessionStorage|HttpClient\\\\HttpClient|Cache\\\\Adapter\\\\(PhpArray|PhpFiles|Filesystem|Apcu|Redis|Memcached|Pdo|DoctrineDbal|FilesystemTagAware|RedisTagAware|PdoTagAware)Adapter|Cache\\\\Adapter\\\\(SharedTags|SharedStore|Connection_)|VarExporter\\\\DeepCloner|Mailer\\\\Transport\\\\(Smtp\\\\Esmtp|Sendmail)Transport)$|Illuminate\\\\(Cache\\\\(((File|Redis|Memcached|Apc)Store)|MemcachedConnector|Shared\\w+_)|Mail\\\\Transport\\\\LogTransport|Session\\\\FileSessionHandler|Redis\\\\Connectors\\\\(PhpRedis|Predis)Connector|Queue\\\\Connectors\\\\(Database|Redis|Beanstalkd|Sqs|Shared)Connector_?)$|GuzzleHttp\\\\Handler\\\\(Curl|CurlMulti|Stream)Handler$)/';
+    private const string BORDERS = '/^(TlaPhp\\\\|PHPUnit\\\\Framework\\\\TestCase$|DebugKit\\\\(DebugKit)?Plugin$|Symfony\\\\(Component|Contracts)\\\\Clock\\\\|Symfony\\\\Component\\\\(Lock\\\\Store\\\\(Flock|Semaphore|Mysql|PostgreSql|DoctrineDbalMysql|DoctrineDbalPostgreSql|Zookeeper|Redis|Memcached|Pdo|DoctrineDbal|MongoDb)Store|Lock\\\\Store\\\\\w+_|Messenger\\\\Transport\\\\TransportFactory|Mailer\\\\Transport|HttpFoundation\\\\Session\\\\Storage\\\\NativeSessionStorage|HttpClient\\\\HttpClient|Cache\\\\Adapter\\\\(PhpArray|PhpFiles|Filesystem|Apcu|Redis|Memcached|Pdo|DoctrineDbal|FilesystemTagAware|RedisTagAware|PdoTagAware)Adapter|Cache\\\\Adapter\\\\(SharedTags|SharedStore|Connection_)|VarExporter\\\\DeepCloner|Mailer\\\\Transport\\\\(Smtp\\\\Esmtp|Sendmail)Transport)$|Illuminate\\\\(Cache\\\\(((File|Redis|Memcached|Apc)Store)|MemcachedConnector|Shared\\w+_)|Mail\\\\Transport\\\\LogTransport|Foundation\\\\Testing\\\\TestCase|Session\\\\FileSessionHandler|Redis\\\\Connectors\\\\(PhpRedis|Predis)Connector|Queue\\\\Connectors\\\\(Database|Redis|Beanstalkd|Sqs|Shared)Connector_?)$|GuzzleHttp\\\\Handler\\\\(Curl|CurlMulti|Stream)Handler$)/';
     /** What a stub may use of the model and still do no more than its real class does. */
     private const array NEUTRAL = ['unsupported', 'note', 'write_property', 'read_property', 'properties', 'construct', 'declared_in', 'attributes', 'method_info', 'param_types', 'uninitialized'];
     /** Classes that may be written without their namespace. */
@@ -150,6 +150,9 @@ final class Program
     /** Whether the scenario sends requests, so that the application runs as it is, with the framework of vendor/. */
     public readonly bool $isWhole;
 
+    /** @var array<string, string> what the environment has besides the file .env, or instead of it */
+    public array $environment = [];
+
     /**
      * @param bool $hasScenario whether it is run by a scenario, which may say what to use for a class
      * @param string|null $project the directory of the application, when the file is not inside of it
@@ -157,7 +160,8 @@ final class Program
      */
     public function __construct(string $mainFile, private readonly bool $prefersRealCode = false, public readonly bool $hasScenario = false, ?string $project = null, private readonly ?string $source = null)
     {
-        $this->isWhole = $hasScenario && preg_match('/\bTlaPhp\\\\Php\\\\(App\b|\{[^}]*\bApp\b)/', (string) @file_get_contents($mainFile)) === 1;
+        $written = $source ?? (string) @file_get_contents($mainFile);
+        $this->isWhole = $hasScenario && preg_match('/\bTlaPhp\\\\Php\\\\(App\b|\{[^}]*\bApp\b)/', $written) === 1;
         // As __DIR__ and __FILE__ show it.
         $path = realpath($mainFile);
         $this->mainFile = $path === false ? $mainFile : $path;
@@ -176,9 +180,8 @@ final class Program
         }
         $this->root = $root;
         $needs = (self::readJson("{$root}/composer.json")['require'] ?? []);
-        $source ??= (string) @file_get_contents($mainFile);
         foreach (self::STUBS as $prefix => $stub) {
-            if (preg_match('~(?<![\w\\\\])\\\\?' . preg_quote($prefix, '~') . (str_ends_with($prefix, '\\') ? '~' : '\b(?!\\\\)~'), $source) === 1) {
+            if (preg_match('~(?<![\w\\\\])\\\\?' . preg_quote($prefix, '~') . (str_ends_with($prefix, '\\') ? '~' : '\b(?!\\\\)~'), $written) === 1) {
                 $this->useStubs($stub);
             }
         }
@@ -227,6 +230,12 @@ final class Program
     public static function getStubDirectory(): string
     {
         return dirname(__DIR__, 3) . '/stubs';
+    }
+
+    /** Whether the project says that PHP has to have an extension. */
+    public function needsExtension(string $name): bool
+    {
+        return array_key_exists('ext-' . strtolower($name), array_change_key_case(self::readJson("{$this->root}/composer.json")['require'] ?? []));
     }
 
     /** The version of a package that is installed, or else the first one that composer.json allows, or null when that says nothing. */
@@ -731,6 +740,39 @@ final class Program
         }
     }
 
+    /** @var array<string, string> the file whose own code defines a constant */
+    private array $defining = [];
+
+    /** The file of a library that defines a constant beside its class, as it does when PHP loads the class. */
+    public function findDefining(string $name): ?string
+    {
+        return $this->defining[$name] ?? null;
+    }
+
+    /**
+     * @param array<Node> $statements
+     * @return list<string> what define() is called with, outside of functions
+     */
+    private static function findDefines(array $statements): array
+    {
+        $names = [];
+        foreach ($statements as $statement) {
+            if ($statement instanceof Stmt\Namespace_ || $statement instanceof Stmt\If_ || $statement instanceof Stmt\ElseIf_ || $statement instanceof Stmt\Else_) {
+                array_push($names, ...self::findDefines([...$statement->stmts, ...($statement instanceof Stmt\If_ ? array_filter([...$statement->elseifs, $statement->else]) : [])]));
+                continue;
+            }
+            $call = $statement instanceof Stmt\Expression ? $statement->expr : null;
+            while ($call instanceof Expr\BinaryOp) {
+                $call = $call->right; // defined('A') or define('A', 1)
+            }
+            $name = $call instanceof Expr\FuncCall && $call->name instanceof Node\Name && $call->name->toLowerString() === 'define' ? $call->args[0] ?? null : null;
+            if ($name instanceof Node\Arg && $name->value instanceof Node\Scalar\String_) {
+                $names[] = $name->value->value;
+            }
+        }
+        return $names;
+    }
+
     /** @var array<string, Expr> */
     private array $constants = [];
     /** @var array<string, int> those that were not found, and how many files there were */
@@ -831,7 +873,7 @@ final class Program
             return [$file, ...$this->load($file)['classes'][$key]];
         }
         foreach (['php.php' => '', 'spl.php' => '', 'reflection.php' => '', 'dates.php' => '', 'dom.php' => '', 'web.php' => '', 'mysqli.php' => '', 'intl.php' => '', 'uri.php' => ''] + array_flip(array_unique(array_values(self::STUBS))) as $file => $_) {
-            $prefix = $file === 'php.php' || ($file === 'spl.php' && str_contains(self::SPL, " {$key} ")) || ($file === 'dates.php' && (str_starts_with($key, 'date') || str_starts_with($key, 'tlaphp\\php\\'))) || ($file === 'dom.php' && str_starts_with($key, 'dom')) || ($file === 'mysqli.php' && str_starts_with($key, 'mysqli')) || ($file === 'uri.php' && PHP_VERSION_ID >= 80500 && str_starts_with($key, 'uri\\')) || ($file === 'web.php' && in_array($key, ['tlaphp\\php\\app\\page', 'curlhandle'], true)) || ($file === 'intl.php' && in_array($key, ['locale', 'numberformatter', 'intldateformatter', 'messageformatter', 'collator', 'transliterator', 'intlexception', 'tlaphp\\php\\intlobject'], true)) || ($file === 'reflection.php' && (str_starts_with($key, 'reflect') || $key === 'propertyhooktype'));
+            $prefix = $file === 'php.php' || ($file === 'spl.php' && str_contains(self::SPL, " {$key} ")) || ($file === 'dates.php' && (str_starts_with($key, 'date') || str_starts_with($key, 'tlaphp\\php\\'))) || ($file === 'dom.php' && str_starts_with($key, 'dom')) || ($file === 'mysqli.php' && str_starts_with($key, 'mysqli')) || ($file === 'uri.php' && PHP_VERSION_ID >= 80500 && str_starts_with($key, 'uri\\')) || ($file === 'web.php' && in_array($key, ['tlaphp\\php\\app\\page', 'curlhandle', 'gdimage', 'opensslasymmetrickey'], true)) || ($file === 'intl.php' && in_array($key, ['locale', 'numberformatter', 'intldateformatter', 'messageformatter', 'collator', 'transliterator', 'intlexception', 'tlaphp\\php\\intlobject'], true)) || ($file === 'reflection.php' && (str_starts_with($key, 'reflect') || $key === 'propertyhooktype'));
             foreach (self::STUBS as $candidate => $stub) {
                 $prefix = $prefix || ($stub === $file && self::isNamed($name, $candidate));
             }
@@ -1166,6 +1208,18 @@ final class Program
                 $content['constants'][$constant->namespacedName?->toString() ?? $constant->name->toString()] = $constant->value;
             }
         }
+        // It defines them only when PHP does not have them, and its functions are found without running the file.
+        foreach (str_contains($file, '/polyfill-') ? $finder->findInstanceOf($statements, Expr\FuncCall::class) : [] as $call) {
+            $arguments = $call->name instanceof Node\Name && $call->name->toLowerString() === 'define' ? $call->args : [];
+            if (($arguments[0] ?? null) instanceof Node\Arg && $arguments[0]->value instanceof Node\Scalar\String_ && ($arguments[1] ?? null) instanceof Node\Arg) {
+                $content['constants'][$arguments[0]->value->value] ??= $arguments[1]->value;
+            }
+        }
+        if ($this->isWhole) {
+            foreach (self::findDefines($statements) as $name) {
+                $this->defining[$name] ??= $file;
+            }
+        }
         if ($this->findsDeprecated && !str_starts_with($file, self::getStubDirectory() . '/')) {
             $content['deprecated'] = Deprecations::find($statements, $parser->getTokens(), $file);
         }
@@ -1392,6 +1446,9 @@ final class Program
             $interfaces[] = new Node\Name\FullyQualified($node->scalarType === null ? 'UnitEnum' : 'BackedEnum');
         }
         foreach ($interfaces as $interface) {
+            if ($this->isWhole && $class->isStub && !isset($this->nearly[$interface->toLowerString()]) && $this->find($interface->toString()) === null) {
+                continue; // it came with a later version of the framework than the one that is installed
+            }
             $other = $need($interface);
             $class->ancestors += $other->ancestors;
             $class->constants += $other->constants;

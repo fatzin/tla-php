@@ -71,6 +71,15 @@ final class App
         self::$web_ = $answers;
         return $this;
     }
+    /** In a test of the project no other server is there, but for those that the test plays itself. */
+    public static function closeWeb_(): void
+    {
+        self::$web_ ??= static function (string $method, string $url): never {
+            \TlaPhp\note('No other server answers: a request to ' . (parse_url($url, PHP_URL_HOST) ?: $url) . ' cannot connect');
+            throw new App\NoAnswer(false, $url);
+        };
+    }
+
     /** @return array{int, string, array<string, string>} */
     public static function web_(string $method, string $url, array $options): array
     {
@@ -121,6 +130,7 @@ final class App
             (self::$framework_ = App\Frameworks::find())->app($isFirst);
         }
     }
+    public static function laravel_(): object { return (self::$framework_ ??= App\Frameworks::find())->app(); }
     /** Why tables may be missing, for whoever does not find one. */
     public static string $unmade_ = '';
     public static function prepare_(): void
@@ -1579,6 +1589,61 @@ final class LaravelJob extends \Illuminate\Queue\Jobs\Job implements \Illuminate
     {
         parent::release($delay);
         \TlaPhp\op('job_release', $this->entry, (int) $delay);
+    }
+}
+
+/** The test has come to the request that the scenario is about. */
+final class RequestReached extends \Error {}
+
+/** A test of the project, which gets an application ready and asks it something. */
+final class ProjectTest
+{
+    /** @var array{string, \Closure}|null the request that the scenario is about, and what sends it */
+    private static ?array $request = null;
+
+    public static function arrange(string $class, string $method): bool
+    {
+        \TlaPhp\Php\App::closeWeb_();
+        $test = new $class($method);
+        try {
+            $test->run_($method);
+        } catch (RequestReached) {
+            return true;
+        }
+        return false;
+    }
+
+    /** A request that a test makes. The closure sends it, and gives what the application answers. */
+    public static function ask(string $method, string $uri, \Closure $send): mixed
+    {
+        $method = strtoupper($method);
+        $what = "{$method} /" . ltrim((string) (preg_replace('~^https?://[^/]+~', '', $uri)), '/');
+        if (!in_array($method, ['GET', 'HEAD', 'OPTIONS'], true) && \TlaPhp\op('take_request', $what)) {
+            self::$request = [$what, $send];
+            throw new RequestReached();
+        }
+        return $send();
+    }
+
+    /** What makes ids that grow goes on from its last one, which each process of a server has of its own. */
+    private const array GENERATORS = ['Symfony\Component\Uid\Ulid', 'Symfony\Component\Uid\UuidV1', 'Symfony\Component\Uid\UuidV6', 'Symfony\Component\Uid\UuidV7', 'Ramsey\Uuid\Generator\UnixTimeGenerator', 'Ulid\Ulid'];
+
+    public static function send(): void
+    {
+        \TlaPhp\forget_statics(self::GENERATORS);
+        [[$what, $send], self::$request] = [self::$request, null];
+        $answer = $send();
+        $status = $answer->getStatusCode();
+        \TlaPhp\op('answer', $what, $status, $status < 400 ? null : (new \TlaPhp\Php\Answer($status, (string) $answer->getContent(), [], $answer->exception ?? null))->summary_());
+    }
+
+    /** The application as each process has it, for tests that ask for one of their own. */
+    public static function getLaravel(): object
+    {
+        $app = \TlaPhp\Php\App::laravel_();
+        // What Laravel asks to know whether it is tested: then no request needs the token of a page.
+        $app->instance('env', 'testing');
+        return $app;
     }
 }
 

@@ -44,6 +44,8 @@ class Database
     public int $written = 0;
     /** Whether a value that does not fit is an error, as in the strict mode of MySQL. The World sets it for each statement. */
     public bool $isStrict = true;
+    /** Whether foreign keys count, which a connection of MySQL can turn off. */
+    public bool $checksKeys = true;
     /** Whether two columns of one name are both in a row, the later one with a number after a NUL: for a client that reads them by their position. */
     public bool $keepsSame = false;
     /** Where the rows without a value go in ORDER BY: 1 when they are first, and -1 when they are last. */
@@ -863,7 +865,7 @@ class Database
     protected function checkParent(string $table, array $foreign, array $row, int $process): void
     {
         $value = $row[$foreign['column']] ?? null;
-        if ($value === null || !isset($this->schema[$foreign['table']])) {
+        if ($value === null || !$this->checksKeys || !isset($this->schema[$foreign['table']])) {
             return;
         }
         $kind = $this->kindOfColumn($foreign['table'], $foreign['on']);
@@ -1026,7 +1028,7 @@ class Database
     protected function remove(string $table, int $key, array $row, int $process): void
     {
         $this->write($table, $key, null, $process);
-        foreach ($this->schema as $child => $schema) {
+        foreach ($this->checksKeys ? $this->schema : [] as $child => $schema) {
             foreach ($schema['foreign'] as $foreign) {
                 if ($foreign['table'] !== $table) {
                     continue;
@@ -1205,6 +1207,13 @@ class Database
         }
         if (($query['having'] ?? null) !== null) {
             $envs = array_values(array_filter($envs, fn (array $env) => self::isTrue($this->evaluate($query['having'], $this->withAliases($env, $query['columns'], $process), $process))));
+        }
+        if (array_filter([...array_column($query['columns'], 0), ...array_column($query['order'] ?? [], 0)], self::hasWindow(...)) !== []) {
+            $peers = [];
+            foreach (array_values($envs) as $at => $env) {
+                $peers[] = ['at' => $at] + $env;
+            }
+            $envs = array_map(static fn (array $env) => ['peers' => $peers] + $env, $peers);
         }
         if (($query['order'] ?? []) !== []) {
             $envs = array_values($this->sort(array_map(fn (array $env) => $this->withAliases($env, $query['columns'], $process), $envs), array_map(fn (array $by) => [Names::resolve($by[0], $query, $this->schema, false), $by[1]], $query['order']), $process));
@@ -1401,6 +1410,42 @@ class Database
         return ($query['group'] ?? []) !== [] || self::hasAggregate($query['columns']) || (($query['having'] ?? null) !== null && self::hasAggregate([[$query['having'], null]]));
     }
 
+    /** @param array<mixed> $expression */
+    private static function hasWindow(array $expression): bool
+    {
+        return (($expression[0] ?? null) === 'fn' && isset($expression[5]))
+            || (!in_array($expression[0] ?? null, ['sub', 'exists', 'val'], true) && array_filter($expression, static fn (mixed $part) => is_array($part) && self::hasWindow($part)) !== []);
+    }
+
+    /**
+     * A function with OVER: what it is for this row among those of its partition.
+     *
+     * @param array<mixed> $e
+     * @param array<string, mixed> $env
+     */
+    private function callOver(array $e, array $env, int $process): mixed
+    {
+        $peers = $env['peers'] ?? throw new NotModelled("{$e[1]}() with OVER is not modelled here");
+        $write = fn (array $by, array $one): string => serialize(array_map(fn (array $expression) => static::keyOf($this->evaluate($expression, $one, $process), $this->kindOf($expression, $one)), $by));
+        $mine = $write($e[5]['partition'], $env);
+        $rows = array_values($this->sort(array_filter($peers, static fn (array $one) => $write($e[5]['partition'], $one) === $mine), $e[5]['order'], $process));
+        $at = (int) array_search($env['at'], array_column($rows, 'at'), true);
+        $keys = array_map(static fn (array $one) => $write(array_column($e[5]['order'], 0), $one), $rows);
+        $read = fn (array $expression, ?array $one): mixed => $one === null ? null : $this->evaluate($expression, $one, $process);
+        $last = (int) array_key_last(array_keys($keys, $keys[$at], true)) + (int) array_search($keys[$at], $keys, true);
+        return match (true) {
+            $e[1] === 'row_number' => $at + 1,
+            $e[1] === 'rank' => (int) array_search($keys[$at], $keys, true) + 1,
+            $e[1] === 'dense_rank' => count(array_unique(array_slice($keys, 0, $at + 1))),
+            $e[1] === 'lag' || $e[1] === 'lead' => $read(...(isset($rows[$to = $at + ($e[1] === 'lag' ? -1 : 1) * (int) $this->evaluate($e[2][1] ?? ['val', 1], $env, $process)]) ? [$e[2][0], $rows[$to]] : [$e[2][2] ?? ['val', null], $env])),
+            $e[1] === 'first_value' => $read($e[2][0], $rows[0]),
+            $e[1] === 'last_value' => $read($e[2][0], $rows[$last]),
+            // With an order, those that come later do not count yet.
+            in_array($e[1], self::AGGREGATES, true) => $this->callFunction($e[1], $e[2], $e[3] ?? false, ['group' => array_slice($rows, 0, $last + 1)] + $env, $process),
+            default => throw new NotModelled("{$e[1]}() with OVER is not modelled"),
+        };
+    }
+
     /** @param list<array{mixed, ?string}> $columns */
     public static function hasAggregate(array $columns): bool
     {
@@ -1415,6 +1460,9 @@ class Database
     /** @param array<mixed> $expression */
     protected static function contains(array $expression): bool
     {
+        if (($expression[0] ?? null) === 'fn' && isset($expression[5])) {
+            return false; // it leaves the rows as they are
+        }
         if (($expression[0] ?? null) === 'fn' && in_array($expression[1], self::AGGREGATES, true)) {
             return true;
         }
@@ -1524,6 +1572,9 @@ class Database
             case 'exists':
                 return (int) ($this->select($e[1], $process, $env) !== []);
             case 'fn':
+                if (isset($e[5])) {
+                    return $this->callOver($e, $env, $process);
+                }
                 if (isset($e[4], $env['group'])) {
                     $env['group'] = array_values($this->sort($env['group'], $e[4], $process));
                 }

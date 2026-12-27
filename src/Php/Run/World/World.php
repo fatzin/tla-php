@@ -27,6 +27,11 @@ final class World
      */
     public array $state;
 
+    public function __clone()
+    {
+        $this->database = clone $this->database;
+    }
+
     /** @param string $dialect mysql or postgres */
     public function __construct(string $isolation, string $dialect = 'mysql')
     {
@@ -163,6 +168,7 @@ final class World
                 $db->countsFound = $operation === 'sql' ? ($args[2] ?? false) : ($statement['countsFound'] ?? false);
                 $db->keepsSame = $operation === 'sql' && ($args[4] ?? false);
                 $db->isStrict = !($operation === 'sql' ? ($args[3] ?? false) : ($statement['isLax'] ?? false));
+                $db->checksKeys = $operation !== 'sql' || !($args[5] ?? false);
                 return match ($statement['kind']) {
                     'begin' => $db->begin($process),
                     'commit' => $this->endTransaction($process, true),

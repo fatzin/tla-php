@@ -5,6 +5,7 @@ tla doctor [DIR] [--all] [--json]
 tla routes [TEXT] [--project DIR] [--all] [--json]
 tla new 'POST /coupons/{code}/redeem' [--project DIR] [--output FILE | --stdout]
 tla new 'App\Service\Checkout::pay' [--project DIR] [--output FILE | --stdout]
+tla tests [PATH] [--filter TEXT] [--all] [options]
 tla skill [DIR] [--force] [--stdout]
 tla docs [page]
 tla php <File.php | directory> [options]
@@ -61,6 +62,31 @@ processor of API Platform. A short name will do when only one class has it: `tla
 `holds()` returns false until you write the property, so the first run shows what the processes do.
 
 `--project DIR` names another project, `--output FILE` another file, and `--stdout` prints it.
+
+## tla tests
+
+Reads the feature tests of a Laravel application, and runs each one up to a request that changes something (`POST`, `PUT`, `PATCH` or `DELETE`). That request is then sent twice at the
+same time, in every order, and two must end [as if one came after the other](scenarios.md#without-a-rule). [From the tests you have](routes.md#from-the-tests-you-have) shows it.
+`PATH` is a test or a directory of them.
+
+| Option | What it does |
+| --- | --- |
+| `--filter TEXT` | Only tests with that text in `Class::method` |
+| `--all` | Every test. Otherwise `POST /orders/7/pay` is not tried again when another test sent `POST /orders/3/pay` |
+| `--isolation LEVEL`, `--database mysql\|postgres` | As for `tla php` |
+| `--max-states N`, `--max-seconds N` | For each request: 20000 and 60. The orders with the fewest switches from one request to the other come first |
+| `--memory SIZE` | For all of it: `4G` |
+| `--project DIR`, `--json` | Another project, and data instead of text |
+
+| It says | It means |
+| --- | --- |
+| `LOOK` | Two at once ended as they never do one after the other. The lines below it say what is different, and then come the steps |
+| `ok` | Every order was tried, and all of them end like that |
+| `partly` | There was no time for every order. It says with how many switches from one request to the other all of them were tried |
+| `refused` | The application answered 400 or more every time, so nothing was checked |
+| `not run` | Something is not modelled, or the test failed before its request |
+
+Exit codes: 0, also when there is something to look at, since only you know whether it is wrong. 255 when the application does not start or nothing could be run, 1 for a wrong command line.
 
 ## tla skill
 
@@ -124,6 +150,7 @@ the report to the summary of the job. The [GitHub Action](ci.md) uses it.
 | `problem` | `message`, `file` and `line` of the property that is false |
 | `trace` | The steps: `process`, `what`, `result`, `file`, `line`, `changes` |
 | `neverFinished` | Processes that threw in every order |
+| `differences` | For two that got in each other's way: what is only in this ending (`here`), and only in the one that is most like it when one comes after the other (`there`) |
 | `nothingChanged` | `true` when no process changed anything, so that only the start was looked at |
 | `alwaysRefused` | Processes whose requests were answered with 400 or more in every order: `status`, `request` and `why`. They checked nothing |
 | `notes` | What was assumed |

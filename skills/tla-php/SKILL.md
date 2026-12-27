@@ -34,7 +34,8 @@ No: a pure function, a page that only reads, validation, layout. Write a normal 
    before you believe one, and look for others, above all where money, stock or a limit changes: a method that is not in the list may have a bug too.
 2. **Say the rule in one sentence** before you write anything: "a coupon is used at most `max_uses` times". It has to be a promise that somebody made: find it in the docs, a
    comment, a test or the names of the columns. What you expect of code in general is not a rule of this code. If you cannot tell, ask the user.
-3. **Write the first scenario**. When the packages are installed (`vendor/`), start from the request, through the whole application: `tla routes`, then `tla new 'POST /orders/{id}/pay'`. It fills in
+3. **Write the first scenario**. In a Laravel application with feature tests in PHPUnit, run `tla tests --filter SomeTest` first: it sends each request of theirs that writes twice at once, and nothing
+   has to be written. `LOOK` is a question and not a bug yet: read what is different, and whether it breaks the rule. When the packages are installed (`vendor/`), start from the request, through the whole application: `tla routes`, then `tla new 'POST /orders/{id}/pay'`. It fills in
    rows, fields and the login, sends the request once, and says what it answered. Correct the rows and fields until it answers 2xx and changes the tables it should, and go to step 6.
    The clock starts at 2026-01-01, so what is still to come needs a later date. With an amount of 0 nothing can be lost.
    For a method alone, which has fewer steps: `tla new 'App\Service\Checkout::pay'`. It fills in the services, the rows and the fakes. Its `holds()` returns false on purpose.

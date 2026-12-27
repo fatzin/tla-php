@@ -626,6 +626,25 @@ final class Sql
         return $columns;
     }
 
+    /**
+     * What is in the parentheses after OVER.
+     *
+     * @return array{partition: list<list<mixed>>, order: list<array{list<mixed>, string}>}
+     */
+    private function window(): array
+    {
+        $this->expect('(');
+        $partition = [];
+        if ($this->accept('partition', 'by')) {
+            do {
+                $partition[] = $this->expression();
+            } while ($this->accept(','));
+        }
+        $order = $this->accept('order', 'by') ? $this->order() : [];
+        $this->expect(')');
+        return ['partition' => $partition, 'order' => $order];
+    }
+
     /** @return list<array{list<mixed>, string}> */
     private function order(): array
     {
@@ -953,6 +972,9 @@ final class Sql
                     $this->expect(')');
                     // An aggregate leaves out the rows without a value.
                     $arguments = [['case', null, [[$condition, $arguments === [['*']] ? ['val', 1] : $arguments[0]]], ['val', null]]];
+                }
+                if ($this->accept('over')) {
+                    return $this->castSuffix(['fn', strtolower((string) $value), $arguments, $isDistinct, $order, $this->window()]);
                 }
                 if ($order !== null && !in_array(strtolower((string) $value), Database::AGGREGATES, true)) {
                     throw new NotModelled('ORDER BY inside of a function of SQL that is not an aggregate is not modelled');

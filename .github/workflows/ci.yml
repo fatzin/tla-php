@@ -260,6 +260,7 @@ jobs:
       - run: echo '127.0.0.1 db' | sudo tee -a /etc/hosts
       - run: php scripts/run-on-laravel-app.php
       - run: vendor/bin/phpunit tests/Php/LaravelAppTest.php
+      - run: vendor/bin/phpunit tests/Php/ProjectTestsTest.php
       - run: vendor/bin/phpunit tests/Php/RoutesTest.php
 
   plain:

@@ -14,7 +14,7 @@ use PhpParser\Node;
 final class Natives
 {
     /** Functions of strings and numbers. Objects are only accepted where PHP turns them into strings. */
-    private const string SCALAR = 'zend_version password_algos mhash mhash_count mhash_get_block_size mhash_get_hash_name mhash_keygen_s2k image_type_to_mime_type image_type_to_extension iptcparse escapeshellcmd getservbyname getservbyport getprotobyname getprotobynumber openssl_encrypt openssl_decrypt openssl_error_string openssl_digest openssl_cipher_key_length preg_filter mb_substitute_character localeconv iconv_substr iconv_strrpos ini_parse_quantity getimagesizefromstring convert_uuencode convert_uudecode token_get_all token_name fnmatch gmmktime date_parse_from_format gzencode gzdecode gzdeflate gzinflate gzcompress gzuncompress zlib_encode zlib_decode zlib_get_coding_type hash_algos hash_hkdf hash_pbkdf2 hash_hmac_algos preg_grep count_chars quoted_printable_encode quoted_printable_decode parse_ini_string escapeshellarg password_needs_rehash mb_strripos mb_strcut mb_ltrim mb_rtrim mb_encode_mimeheader mb_encode_numericentity mb_decode_numericentity grapheme_extract grapheme_strpos grapheme_stripos grapheme_strrpos grapheme_strripos grapheme_str_split idn_to_ascii idn_to_utf8 str_increment str_decrement sodium_bin2base64 sodium_base642bin sodium_crypto_generichash sodium_crypto_sign_verify_detached sodium_crypto_shorthash openssl_cipher_iv_length locale_parse locale_compose timezone_identifiers_list date_parse checkdate strlen strspn strcspn strtolower strtoupper ucfirst lcfirst ucwords trim ltrim rtrim chop str_contains str_starts_with str_ends_with strpos stripos strrpos strripos substr substr_count substr_replace str_replace str_ireplace str_repeat str_pad str_split explode implode join strrev strcmp strcasecmp strncmp strncasecmp strnatcmp strnatcasecmp strstr stristr strrchr strtr sprintf vsprintf number_format nl2br htmlspecialchars htmlspecialchars_decode html_entity_decode htmlentities strip_tags addslashes stripslashes wordwrap chunk_split similar_text levenshtein soundex metaphone nl_langinfo quotemeta addcslashes sscanf str_word_count strpbrk substr_compare ctype_digit ctype_alpha ctype_alnum ctype_upper ctype_lower ctype_space ctype_punct ctype_xdigit mb_strlen mb_substr mb_strtolower mb_strtoupper mb_strpos mb_strrpos mb_str_split mb_convert_case mb_strwidth mb_strimwidth mb_substr_count mb_internal_encoding mb_convert_encoding mb_check_encoding mb_str_pad mb_trim mb_ucfirst mb_lcfirst iconv iconv_strlen utf8_encode utf8_decode ord chr bin2hex hex2bin dechex hexdec decbin bindec base_convert octdec decoct md5 sha1 crc32 hash hash_hmac hash_equals base64_encode base64_decode urlencode rawurlencode urldecode rawurldecode http_build_query parse_str parse_url preg_match preg_match_all preg_replace preg_split preg_quote preg_last_error preg_last_error_msg json_decode json_last_error json_last_error_msg json_validate intval floatval doubleval boolval is_numeric abs ceil floor round sqrt pow intdiv fmod fdiv exp log log10 log2 log1p sin cos tan asin acos atan atan2 pi hypot deg2rad rad2deg is_nan is_finite is_infinite array_sum array_product range bcadd bcsub bcmul bcdiv bcmod bccomp bcpow bcsqrt bcscale bcround bcfloor bcceil filter_var filter_var_array ip2long long2ip inet_pton inet_ntop version_compare basename dirname pathinfo str_getcsv ctype_graph ctype_print ctype_cntrl array_diff array_intersect array_fill_keys array_flip array_count_values natsort natcasesort array_multisort array_change_key_case pack unpack crypt password_get_info phpversion mb_detect_encoding strcoll stripcslashes convert_uuencode mb_strstr mb_stripos mb_strrchr mb_ord mb_chr mb_scrub grapheme_strlen grapheme_substr normalizer_normalize normalizer_is_normalized str_rot13 strchr hebrev sinh cosh tanh asinh acosh atanh expm1 fpow convert_uudecode get_html_translation_table mb_stristr mb_strrichr mb_list_encodings mb_encoding_aliases mb_preferred_mime_name mb_decode_mimeheader mb_convert_kana bcdivmod bcpowmod mt_getrandmax getrandmax';
+    private const string SCALAR = 'imagetypes gd_info zend_version password_algos mhash mhash_count mhash_get_block_size mhash_get_hash_name mhash_keygen_s2k image_type_to_mime_type image_type_to_extension iptcparse escapeshellcmd getservbyname getservbyport getprotobyname getprotobynumber openssl_encrypt openssl_decrypt openssl_error_string openssl_digest openssl_cipher_key_length preg_filter mb_substitute_character localeconv iconv_substr iconv_strrpos ini_parse_quantity getimagesizefromstring convert_uuencode convert_uudecode token_get_all token_name fnmatch gmmktime date_parse_from_format gzencode gzdecode gzdeflate gzinflate gzcompress gzuncompress zlib_encode zlib_decode zlib_get_coding_type hash_algos hash_hkdf hash_pbkdf2 hash_hmac_algos preg_grep count_chars quoted_printable_encode quoted_printable_decode parse_ini_string escapeshellarg password_needs_rehash mb_strripos mb_strcut mb_ltrim mb_rtrim mb_encode_mimeheader mb_encode_numericentity mb_decode_numericentity grapheme_extract grapheme_strpos grapheme_stripos grapheme_strrpos grapheme_strripos grapheme_str_split idn_to_ascii idn_to_utf8 str_increment str_decrement sodium_bin2base64 sodium_base642bin sodium_crypto_generichash sodium_crypto_sign_verify_detached sodium_crypto_shorthash openssl_cipher_iv_length locale_parse locale_compose timezone_identifiers_list date_parse checkdate strlen strspn strcspn strtolower strtoupper ucfirst lcfirst ucwords trim ltrim rtrim chop str_contains str_starts_with str_ends_with strpos stripos strrpos strripos substr substr_count substr_replace str_replace str_ireplace str_repeat str_pad str_split explode implode join strrev strcmp strcasecmp strncmp strncasecmp strnatcmp strnatcasecmp strstr stristr strrchr strtr sprintf vsprintf number_format nl2br htmlspecialchars htmlspecialchars_decode html_entity_decode htmlentities strip_tags addslashes stripslashes wordwrap chunk_split similar_text levenshtein soundex metaphone nl_langinfo quotemeta addcslashes sscanf str_word_count strpbrk substr_compare ctype_digit ctype_alpha ctype_alnum ctype_upper ctype_lower ctype_space ctype_punct ctype_xdigit mb_strlen mb_substr mb_strtolower mb_strtoupper mb_strpos mb_strrpos mb_str_split mb_convert_case mb_strwidth mb_strimwidth mb_substr_count mb_internal_encoding mb_convert_encoding mb_check_encoding mb_str_pad mb_trim mb_ucfirst mb_lcfirst iconv iconv_strlen utf8_encode utf8_decode ord chr bin2hex hex2bin dechex hexdec decbin bindec base_convert octdec decoct md5 sha1 crc32 hash hash_hmac hash_equals base64_encode base64_decode urlencode rawurlencode urldecode rawurldecode http_build_query parse_str parse_url preg_match preg_match_all preg_replace preg_split preg_quote preg_last_error preg_last_error_msg json_decode json_last_error json_last_error_msg json_validate intval floatval doubleval boolval is_numeric abs ceil floor round sqrt pow intdiv fmod fdiv exp log log10 log2 log1p sin cos tan asin acos atan atan2 pi hypot deg2rad rad2deg is_nan is_finite is_infinite array_sum array_product range bcadd bcsub bcmul bcdiv bcmod bccomp bcpow bcsqrt bcscale bcround bcfloor bcceil filter_var filter_var_array ip2long long2ip inet_pton inet_ntop version_compare basename dirname pathinfo str_getcsv ctype_graph ctype_print ctype_cntrl array_diff array_intersect array_fill_keys array_flip array_count_values natsort natcasesort array_multisort array_change_key_case pack unpack crypt password_get_info phpversion mb_detect_encoding strcoll stripcslashes convert_uuencode mb_strstr mb_stripos mb_strrchr mb_ord mb_chr mb_scrub grapheme_strlen grapheme_substr normalizer_normalize normalizer_is_normalized str_rot13 strchr hebrev sinh cosh tanh asinh acosh atanh expm1 fpow convert_uudecode get_html_translation_table mb_stristr mb_strrichr mb_list_encodings mb_encoding_aliases mb_preferred_mime_name mb_decode_mimeheader mb_convert_kana bcdivmod bcpowmod mt_getrandmax getrandmax';
     /** Functions that move values around without looking inside objects. */
     private const string MOVING = 'count in_array array_search array_keys array_values array_merge array_merge_recursive array_replace array_replace_recursive array_slice array_splice array_push array_pop array_shift array_unshift array_reverse array_key_first array_key_last array_first array_last array_fill array_pad array_chunk array_diff_key array_intersect_key array_is_list end reset current pos key next prev ksort krsort is_array is_string is_int is_integer is_long is_float is_double is_bool is_null is_scalar is_resource';
     /** Functions that call one of the program's own. */
@@ -22,7 +22,7 @@ final class Natives
     /** Where those take the function they call, if not last. */
     private const array CALLBACKS = ['array_map' => [0], 'array_filter' => [1], 'usort' => [1], 'uasort' => [1], 'uksort' => [1], 'array_reduce' => [1], 'array_walk' => [1], 'preg_replace_callback' => [1], 'mb_ereg_replace_callback' => [1]];
     /** Functions written here. */
-    private const string OWN = 'settype proc_open array_combine max min symlink link readlink shell_exec exec pcntl_signal_dispatch cli_set_process_title pcntl_signal_get_handler pcntl_alarm connection_aborted hash_copy hash_final hash_update hash_init filetype get_declared_traits gc_status php_strip_whitespace session_create_id putenv fileinode tlaphp\\shelf tlaphp\\symfony_fingerprint stream_set_chunk_size stream_context_set_option stream_context_set_options stream_context_set_params stream_context_set_default stream_context_get_options stream_context_get_params stream_context_get_default stream_context_create simplexml_load_string simplexml_load_file tlaphp\\xml libxml_get_errors libxml_get_last_error fopen fclose fread fwrite fputs fgets fgetc feof ftell fseek rewind ftruncate fflush fstat fgetcsv fputcsv fpassthru stream_get_contents stream_get_line stream_get_meta_data stream_copy_to_stream stream_set_blocking stream_set_timeout stream_set_write_buffer stream_set_read_buffer stream_is_local flock get_resource_type get_resource_id tmpfile vfprintf fprintf curl_version stream_get_wrappers stream_wrapper_register stream_wrapper_unregister stream_wrapper_restore sys_get_temp_dir getmypid php_uname gethostname getcwd umask clearstatcache gc_mem_caches memory_get_peak_usage memory_reset_peak_usage libxml_use_internal_errors libxml_clear_errors setlocale is_writable is_executable is_link opcache_is_script_cached opcache_invalidate stream_isatty pcntl_async_signals pcntl_signal extract tlaphp\\watch tlaphp\\class_files tlaphp\\track tlaphp\\tracked tlaphp\\watched get_error_handler get_exception_handler tlaphp\\is_whole tlaphp\\has_failures tlaphp\\forget_statics tlaphp\\symfony_container tlaphp\\stand_in file tlaphp\\kept tlaphp\\keep scandir realpath filemtime filesize get_declared_classes get_declared_interfaces tlaphp\\copy tlaphp\\reflect get_cfg_var array_intersect_assoc ini_get class_alias gettype call_user_func call_user_func_array extension_loaded getenv file_exists is_file is_dir is_readable file_get_contents func_get_args func_num_args func_get_arg function_exists is_callable is_object is_iterable is_countable is_a is_subclass_of get_class get_class_methods get_parent_class get_object_vars get_debug_type class_exists interface_exists enum_exists trait_exists method_exists property_exists iterator_to_array iterator_count json_encode compact strval count array_column array_find array_find_key array_any array_all sort rsort asort arsort array_diff_assoc array_unique in_array array_search time microtime hrtime date gmdate mktime strtotime sleep usleep random_bytes uniqid random_int rand mt_rand array_rand shuffle str_shuffle lcg_value spl_object_id spl_object_hash trigger_error user_error error_log define defined constant printf vprintf print_r var_dump var_export password_hash password_verify set_time_limit ignore_user_abort class_implements class_parents class_uses array_walk_recursive assert clone serialize unserialize tlaphp\\op tlaphp\\date tlaphp\\unsupported tlaphp\\invalid tlaphp\\native_json tlaphp\\param_types tlaphp\\halt tlaphp\\where tlaphp\\attributes tlaphp\\construct tlaphp\\uninitialized tlaphp\\write_property tlaphp\\read_property tlaphp\\properties tlaphp\\call tlaphp\\constant tlaphp\\freeze tlaphp\\thaw tlaphp\\attempt tlaphp\\migrations tlaphp\\returned tlaphp\\classes_in tlaphp\\classes_with tlaphp\\classes_of tlaphp\\methods_with tlaphp\\traits tlaphp\\declared_in tlaphp\\sql tlaphp\\note tlaphp\\method_info tlaphp\\is_stub tlaphp\\token tlaphp\\is_used tlaphp\\caller tlaphp\\oid tlaphp\\lazy tlaphp\\missing tlaphp\\blank tlaphp\\fill_defaults tlaphp\\wake tlaphp\\is_lazy tlaphp\\settle tlaphp\\is_settled tlaphp\\write_raw tlaphp\\yaml tlaphp\\is_xml tlaphp\\dotenv tlaphp\\render tlaphp\\destroy tlaphp\\run_each tlaphp\\values tlaphp\\file_has tlaphp\\version_of tlaphp\\column_size tlaphp\\placeholders tlaphp\\plural tlaphp\\singular tlaphp\\ascii gc_collect_cycles memory_get_usage error_reporting ini_set register_shutdown_function error_get_last error_clear_last ob_start ob_get_clean ob_get_contents ob_end_clean ob_end_flush ob_get_flush ob_flush ob_clean ob_get_level ob_get_length flush set_error_handler restore_error_handler set_exception_handler restore_exception_handler get_defined_vars get_called_class get_class_vars get_mangled_object_vars forward_static_call forward_static_call_array debug_backtrace debug_print_backtrace iterator_apply gc_enable gc_disable gc_enabled spl_autoload_register spl_autoload_unregister spl_autoload_functions spl_autoload_extensions spl_autoload_call spl_autoload spl_classes preg_replace_callback_array print tlaphp\\trace_text tlaphp\\exception_text tlaphp\\weak tlaphp\\deprecated tlaphp\\warn tlaphp\\plain_property tlaphp\\is_ddl tlaphp\\is_catalog tlaphp\\statements_of tlaphp\\pieces_of tlaphp\\only_migrated tlaphp\\project_file tlaphp\\root tlaphp\\draw tlaphp\\run_page fileowner filegroup tlaphp\\intl highlight_string highlight_file show_source connection_status posix_isatty posix_getpid posix_getuid posix_geteuid posix_getgid ob_implicit_flush php_sapi_name get_include_path set_include_path stream_resolve_include_path get_included_files get_required_files openlog syslog closelog ob_list_handlers tlaphp\\pages tlaphp\\set_input chdir readfile tlaphp\\dom_read tlaphp\\dom_write tlaphp\\dom_query tlaphp\\finfo strtok gettimeofday idate getdate localtime date_default_timezone_get date_default_timezone_set sizeof mb_convert_variables tlaphp\\lazies tlaphp\\is_command_line tlaphp\\instance tlaphp\\fiber tlaphp\\file time_nanosleep time_sleep_until get_browser get_current_user tlaphp\\table tlaphp\\as_properties mt_srand srand ini_restore ini_get_all ini_alter php_ini_loaded_file php_ini_scanned_files assert_options tlaphp\\incomplete tlaphp\\given tlaphp\\serialized tlaphp\\parts ob_get_status array_key_exists key_exists get_defined_constants exit die register_tick_function unregister_tick_function';
+    private const string OWN = 'mb_split settype proc_open array_combine max min symlink link readlink shell_exec exec pcntl_signal_dispatch cli_set_process_title pcntl_signal_get_handler pcntl_alarm connection_aborted hash_copy hash_final hash_update hash_init filetype get_declared_traits gc_status php_strip_whitespace session_create_id putenv fileinode tlaphp\\shelf tlaphp\\symfony_fingerprint stream_set_chunk_size stream_context_set_option stream_context_set_options stream_context_set_params stream_context_set_default stream_context_get_options stream_context_get_params stream_context_get_default stream_context_create simplexml_load_string simplexml_load_file tlaphp\\xml libxml_get_errors libxml_get_last_error fopen fclose fread fwrite fputs fgets fgetc feof ftell fseek rewind ftruncate fflush fstat fgetcsv fputcsv fpassthru stream_get_contents stream_get_line stream_get_meta_data stream_copy_to_stream stream_set_blocking stream_set_timeout stream_set_write_buffer stream_set_read_buffer stream_is_local flock get_resource_type get_resource_id tmpfile vfprintf fprintf curl_version stream_get_wrappers stream_wrapper_register stream_wrapper_unregister stream_wrapper_restore sys_get_temp_dir getmypid php_uname gethostname getcwd umask clearstatcache gc_mem_caches memory_get_peak_usage memory_reset_peak_usage libxml_use_internal_errors libxml_clear_errors setlocale is_writable is_executable is_link opcache_is_script_cached opcache_invalidate stream_isatty pcntl_async_signals pcntl_signal extract tlaphp\\watch tlaphp\\class_files tlaphp\\track tlaphp\\tracked tlaphp\\watched get_error_handler get_exception_handler tlaphp\\is_whole tlaphp\\has_failures tlaphp\\forget_statics tlaphp\\symfony_container tlaphp\\stand_in file tlaphp\\kept tlaphp\\keep scandir realpath filemtime filesize get_declared_classes get_declared_interfaces tlaphp\\copy tlaphp\\reflect get_cfg_var array_intersect_assoc ini_get class_alias gettype call_user_func call_user_func_array extension_loaded getenv file_exists is_file is_dir is_readable file_get_contents func_get_args func_num_args func_get_arg function_exists is_callable is_object is_iterable is_countable is_a is_subclass_of get_class get_class_methods get_parent_class get_object_vars get_debug_type class_exists interface_exists enum_exists trait_exists method_exists property_exists iterator_to_array iterator_count json_encode compact strval count array_column array_find array_find_key array_any array_all sort rsort asort arsort array_diff_assoc array_unique in_array array_search time microtime hrtime date gmdate mktime strtotime sleep usleep random_bytes uniqid random_int rand mt_rand array_rand shuffle str_shuffle lcg_value spl_object_id spl_object_hash trigger_error user_error error_log define defined constant printf vprintf print_r var_dump var_export password_hash password_verify set_time_limit ignore_user_abort class_implements class_parents class_uses array_walk_recursive assert clone serialize unserialize tlaphp\\op tlaphp\\date tlaphp\\unsupported tlaphp\\invalid tlaphp\\native_json tlaphp\\param_types tlaphp\\halt tlaphp\\where tlaphp\\attributes tlaphp\\construct tlaphp\\uninitialized tlaphp\\write_property tlaphp\\read_property tlaphp\\properties tlaphp\\call tlaphp\\constant tlaphp\\freeze tlaphp\\thaw tlaphp\\attempt tlaphp\\migrations tlaphp\\returned tlaphp\\classes_in tlaphp\\classes_with tlaphp\\classes_of tlaphp\\methods_with tlaphp\\traits tlaphp\\declared_in tlaphp\\sql tlaphp\\note tlaphp\\method_info tlaphp\\is_stub tlaphp\\token tlaphp\\is_used tlaphp\\caller tlaphp\\oid tlaphp\\lazy tlaphp\\missing tlaphp\\blank tlaphp\\fill_defaults tlaphp\\wake tlaphp\\is_lazy tlaphp\\settle tlaphp\\is_settled tlaphp\\write_raw tlaphp\\yaml tlaphp\\is_xml tlaphp\\dotenv tlaphp\\render tlaphp\\destroy tlaphp\\run_each tlaphp\\values tlaphp\\file_has tlaphp\\version_of tlaphp\\column_size tlaphp\\placeholders tlaphp\\plural tlaphp\\singular tlaphp\\ascii gc_collect_cycles memory_get_usage error_reporting ini_set register_shutdown_function error_get_last error_clear_last ob_start ob_get_clean ob_get_contents ob_end_clean ob_end_flush ob_get_flush ob_flush ob_clean ob_get_level ob_get_length flush set_error_handler restore_error_handler set_exception_handler restore_exception_handler get_defined_vars get_called_class get_class_vars get_mangled_object_vars forward_static_call forward_static_call_array debug_backtrace debug_print_backtrace iterator_apply gc_enable gc_disable gc_enabled spl_autoload_register spl_autoload_unregister spl_autoload_functions spl_autoload_extensions spl_autoload_call spl_autoload spl_classes preg_replace_callback_array print tlaphp\\trace_text tlaphp\\exception_text tlaphp\\weak tlaphp\\deprecated tlaphp\\warn tlaphp\\plain_property tlaphp\\is_ddl tlaphp\\is_catalog tlaphp\\statements_of tlaphp\\pieces_of tlaphp\\only_migrated tlaphp\\project_file tlaphp\\root tlaphp\\draw tlaphp\\run_page fileowner filegroup tlaphp\\intl highlight_string highlight_file show_source connection_status posix_isatty posix_getpid posix_getuid posix_geteuid posix_getgid ob_implicit_flush php_sapi_name get_include_path set_include_path stream_resolve_include_path get_included_files get_required_files openlog syslog closelog ob_list_handlers tlaphp\\pages tlaphp\\set_input chdir readfile tlaphp\\dom_read tlaphp\\dom_write tlaphp\\dom_query tlaphp\\finfo strtok gettimeofday idate getdate localtime date_default_timezone_get date_default_timezone_set sizeof mb_convert_variables tlaphp\\lazies tlaphp\\is_command_line tlaphp\\instance tlaphp\\fiber tlaphp\\file time_nanosleep time_sleep_until get_browser get_current_user tlaphp\\table tlaphp\\as_properties mt_srand srand ini_restore ini_get_all ini_alter php_ini_loaded_file php_ini_scanned_files assert_options tlaphp\\incomplete tlaphp\\given tlaphp\\serialized tlaphp\\parts ob_get_status array_key_exists key_exists get_defined_constants exit die register_tick_function unregister_tick_function';
 
     /** Functions that open streams of their own, and how many. */
     private const array OPENING = ['file_get_contents' => 1, 'file_put_contents' => 1, 'file' => 1, 'readfile' => 1, 'scandir' => 1, 'copy' => 2];
@@ -78,7 +78,7 @@ final class Natives
             foreach (['scalar' => self::SCALAR, 'moving' => self::MOVING, 'calling' => self::CALLING, 'own' => self::OWN . ' ' . Files::FUNCTIONS] as $kind => $names) {
                 self::$kinds = array_merge(self::$kinds, array_fill_keys(explode(' ', $names), $kind));
             }
-            self::$kinds += array_fill_keys([...Disk::getFunctions(), ...Network::getFunctions(), ...Processes::getFunctions(), ...array_keys(Headers::FUNCTIONS + Installation::FUNCTIONS), 'getopt', 'get_defined_functions', 'register_tick_function', 'unregister_tick_function', 'strptime'], 'disk');
+            self::$kinds += array_fill_keys([...Disk::getFunctions(), ...Network::getFunctions(), ...Processes::getFunctions(), ...array_keys(Headers::FUNCTIONS + Installation::FUNCTIONS), 'getopt', 'get_defined_functions', 'register_tick_function', 'unregister_tick_function', 'strptime'], 'disk') + array_fill_keys([...Pictures::getFunctions(), ...Keys::FUNCTIONS], 'picture');
         }
     }
 
@@ -190,16 +190,29 @@ final class Natives
         return $this->isThere[$name] ??= $this->isOfKind($name, $kind);
     }
 
+    /** Writes bytes to a file or a stream of the program, or shows them. */
+    private function put(mixed $target, string $bytes): bool
+    {
+        if ($target === null || $target === 'php://output') {
+            $this->interpreter->output .= $bytes;
+            return true;
+        }
+        return $this->own(is_string($target) ? 'file_put_contents' : 'fwrite', [$target, $bytes], false) !== false;
+    }
+
     /** @var array<string, bool> */
     private array $isThere = [];
 
     private function isOfKind(string $name, ?string $kind): bool
     {
+        if ($kind === 'picture') {
+            return $this->interpreter->program->isWhole && self::reflect($name) !== null;
+        }
         // A command of an application asks for its options too.
         if ($name === 'getopt' && $this->interpreter->isPage) {
             return true;
         }
-        return ($kind === 'own' && $name !== 'print' && (PHP_VERSION_ID >= 80400 || ($name !== 'exit' && $name !== 'die'))) || ($kind !== null && ($kind !== 'disk' || $this->interpreter->isCommandLine) && ($name === 'getopt' || isset(Headers::FUNCTIONS[$name]) || self::reflect($name) !== null));
+        return ($kind === 'own' && $name !== 'print' && (PHP_VERSION_ID >= 80400 || ($name !== 'exit' && $name !== 'die'))) || ($kind !== null && ($kind !== 'disk' || $this->interpreter->isCommandLine || (in_array($name, ['phpinfo', 'stream_socket_client', 'fsockopen'], true) && $this->interpreter->program->isWhole)) && ($name === 'getopt' || isset(Headers::FUNCTIONS[$name]) || self::reflect($name) !== null));
     }
 
     /** Whether a stub of a web application has it too, which is not for the command line. */
@@ -441,10 +454,15 @@ final class Natives
                 }
                 return $result;
             }
+            if ($kind === 'picture' && $this->files() !== null) {
+                $args = array_is_list($args) ? $args : $this->position($name, $args);
+                $read = fn (string $path): string|false => $this->own('file_get_contents', [$path], false);
+                return in_array($name, Keys::FUNCTIONS, true) ? Keys::call($this->interpreter, $name, $args, $read) : Pictures::call($name, $args, $read, fn (mixed $target, string $bytes): bool => $this->put($target, $bytes));
+            }
             if ($kind === 'own' || $kind === 'disk') {
                 return $this->own($name, $args, $isStrict);
             }
-            if ($isShown && (isset(Arrays::LOOKING[$name]) || in_array($name, ['intval', 'floatval', 'doubleval', 'boolval'], true)) && array_is_list($args)) {
+            if (($isShown || $name === 'array_change_key_case') && (isset(Arrays::LOOKING[$name]) || in_array($name, ['intval', 'floatval', 'doubleval', 'boolval'], true)) && array_is_list($args)) {
                 if (!isset(Arrays::LOOKING[$name])) {
                     if ($args[0] instanceof Obj || Interpreter::isResource($args[0])) {
                         return $this->interpreter->castTo(['intval' => 'int', 'boolval' => 'bool'][$name] ?? 'float', $args[0]);
@@ -1120,6 +1138,7 @@ final class Natives
             foreach ($lines as [, $name, $value]) {
                 $this->environment[$name] = trim($value, " \"'\r");
             }
+            $this->environment = array_replace($this->environment, $this->interpreter->program->environment);
         }
         return $this->environment;
     }
@@ -1144,7 +1163,7 @@ final class Natives
         }
         $file = '/' . implode('/', $parts);
         $root = (string) realpath($this->interpreter->program->getRoot());
-        if (!str_starts_with($path, '/') || !str_starts_with("{$file}/", "{$root}/") || str_starts_with(basename($file), '.env')) {
+        if (!str_starts_with($path, '/') || !str_starts_with("{$file}/", "{$root}/") || (str_starts_with(basename($file), '.env') && !$this->interpreter->isArranging)) {
             if ($this->interpreter->program->isWhole) {
                 // The same answer on every machine: what the application finds outside of itself is no part of it.
                 $this->interpreter->notes['A file outside of the project is not there for the application'] = true;
@@ -1244,6 +1263,9 @@ final class Natives
             case 'is_dir':
             case 'is_readable':
                 $files = $this->files();
+                if ((string) $args[0] === '') {
+                    return false;
+                }
                 if ($files !== null) {
                     return ($name !== 'is_dir' && $files->has((string) $args[0])) || ($name !== 'is_file' && $files->hasDirectory((string) $args[0]));
                 }
@@ -1293,7 +1315,9 @@ final class Natives
                 // Those whose functions a scenario can call; libraries that prefer another one, as gmp to bcmath, then take what is modelled.
                 return in_array(strtolower($args[0]), ['bcmath', 'core', 'ctype', 'date', 'filter', 'hash', 'json', 'mbstring', 'pcre', 'pdo', 'pdo_mysql', 'pdo_pgsql', 'random', 'spl', 'standard'], true)
                     || ($interpreter->isCommandLine && in_array(strtolower($args[0]), ['dom', 'iconv', 'libxml', 'posix', 'reflection', 'session', 'simplexml', 'tokenizer', 'uri', 'xml', 'xmlwriter', 'zend opcache', 'zlib'], true) && extension_loaded($args[0]))
-                    || ($interpreter->program->isWhole && in_array(strtolower($args[0]), ['simplexml', 'libxml', 'dom', 'openssl', 'sodium', 'iconv', 'tokenizer', 'session', 'reflection', 'fileinfo', 'xml', 'mysqli', 'curl'], true))
+                    || ($interpreter->program->isWhole && in_array(strtolower($args[0]), ['simplexml', 'libxml', 'dom', 'openssl', 'sodium', 'iconv', 'tokenizer', 'session', 'reflection', 'fileinfo', 'xml', 'mysqli', 'curl', 'gd'], true) && (strtolower($args[0]) !== 'gd' || extension_loaded('gd')))
+                    // Composer installs nothing on a server that does not have it.
+                    || ($interpreter->program->isWhole && $interpreter->program->needsExtension($args[0]))
                     || (strtolower($args[0]) === 'intl' && extension_loaded('intl') && $interpreter->program->isWhole);
             case 'function_exists':
                 if ($interpreter->isCommandLine && PHP_VERSION_ID < 80500 && strcasecmp(ltrim($args[0], '\\'), 'clone') === 0) {
@@ -1702,6 +1726,9 @@ final class Natives
                     $name(...$args);
                 }
                 return null;
+            case 'mb_split':
+                // PHP is often built without the regular expressions of mbstring, and what these say is nearly always the same as elsewhere.
+                return function_exists('mb_split') ? mb_split(...$args) : preg_split('/' . str_replace('/', '\/', (string) $args[0]) . '/u', (string) $args[1], (int) ($args[2] ?? -1));
             case 'uniqid':
                 if ($interpreter->isCommandLine) {
                     return uniqid(...$args);
@@ -1723,6 +1750,10 @@ final class Natives
                 }
                 if (count($args) === 2 && $args[0] === $args[1] && in_array($name, ['random_int', 'mt_rand', 'rand'], true)) {
                     return $args[0];
+                }
+                if ($interpreter->isArranging) {
+                    // What a test makes up has to be different each time, and which it is matters to nobody.
+                    return in_array($name, ['shuffle', 'str_shuffle', 'array_rand', 'lcg_value'], true) ? $this->drawSome($name, $args) : $this->draw($args[0] ?? 0, $args[1] ?? mt_getrandmax());
                 }
                 if ($name === 'random_int' && $args[1] - $args[0] < 10) {
                     return $interpreter->ask('choose', [range($args[0], $args[1])]);
@@ -1811,7 +1842,7 @@ final class Natives
                 $interpreter->bufferer->hasSizes && $interpreter->bufferer->overflow();
                 return strlen($text);
             case 'define':
-                $this->needCommandLine($name);
+                $interpreter->program->isWhole || $this->needCommandLine($name);
                 if (str_contains($args[0], '::')) {
                     throw $interpreter->error('ValueError', 'define(): Argument #1 ($constant_name) cannot be a class constant');
                 }
@@ -2338,10 +2369,24 @@ final class Natives
                 if (trim((string) ($args[0] ?? '')) === 'whoami') {
                     return $name === 'exec' ? 'www-data' : "www-data\n";
                 }
+                if (preg_match('/^\s*(?:which|where|command\s+-v)\s+[\w.+-]+\s*(?:2>\s*(?:\/dev\/null|&1|NUL)\s*)?$/', (string) $args[0]) === 1) {
+                    $interpreter->notes['The server has no other programs: what `which` looks for is not there'] = true;
+                    if ($name === 'exec') {
+                        $args[1] = $args[1] ?? [];
+                        $args[2] = 1;
+                        return '';
+                    }
+                    return null;
+                }
                 throw $interpreter->unsupported("{$name}() runs a program outside of PHP, which is not modelled");
             case 'proc_open':
                 if (!$interpreter->isCommandLine && preg_match('/^(\S*\/)?stty\b/', is_array($args[0]) ? (string) ($args[0][0] ?? '') : $args[0]) === 1) {
                     return false; // a command of a scenario has no terminal, whose size this asks for
+                }
+                if ($interpreter->program->isWhole && !$interpreter->isCommandLine) {
+                    $interpreter->notes['The server has no other programs: what proc_open() starts fails'] = true;
+                    $interpreter->warn('proc_open(): Exec failed: No such file or directory');
+                    return false;
                 }
                 throw $interpreter->unsupported('proc_open() is not modelled');
             case 'symlink':
@@ -2371,6 +2416,15 @@ final class Natives
                 return match ($args[0] ?? 'a') {
                     's' => 'Linux', 'n' => 'localhost', 'r' => '6.0', 'v' => '#1', 'm' => 'x86_64', default => 'Linux localhost 6.0 #1 x86_64',
                 };
+            case 'stream_socket_client':
+            case 'fsockopen':
+                $this->needCommandLine($name);
+                $interpreter->notes["{$name}() connects to nobody: another server is modelled for requests of HTTP, mail, the database and Redis"] = true;
+                [$number, $text] = $name === 'fsockopen' ? [2, 3] : [1, 2];
+                $args += array_fill(0, 4, null);
+                [$args[$number], $args[$text]] = [111, 'Connection refused'];
+                $interpreter->warn("{$name}(): Unable to connect to {$args[0]}" . ($name === 'fsockopen' ? ':' . ($args[1] ?? -1) : '') . ' (Connection refused)');
+                return false;
             case 'gethostname':
                 return 'localhost';
             case 'getcwd':
@@ -2649,7 +2703,7 @@ final class Natives
             case 'tlaphp\watched':
                 return $interpreter->watchedArguments === null ? null : array_values($interpreter->watchedArguments)[$args[0]] ?? null;
             case 'tlaphp\forget_statics':
-                $interpreter->forgetStatics();
+                $interpreter->forgetStatics($args[0] ?? null);
                 return null;
             case 'tlaphp\symfony_container':
                 return SymfonyContainer::find($interpreter);

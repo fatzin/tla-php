@@ -39,6 +39,9 @@ vendor/bin/tla routes
 vendor/bin/tla new 'POST /orders'
 ```
 
+In Laravel there is a way without writing anything: `vendor/bin/tla tests` reads the feature tests that you have, and sends each request that changes something
+[twice at the same time](docs/routes.md#from-the-tests-you-have).
+
 `tla routes` asks the application's own router, and `tla new` writes a scenario that sends the request twice at the same time, through routes, middleware, login, controllers and listeners. No rule is
 needed: [two at once must end as if one came after the other](docs/routes.md). For a method alone, which is quicker to run and to read,
 

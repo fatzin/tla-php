@@ -92,6 +92,7 @@ final class CiRules
             'tests/Php/SimulatedSchedule.php' => ['test', 'mysql', 'postgres'],
             'tests/Php/SymfonyAppTest.php' => ['test', 'symfony'],
             'tests/Php/LaravelAppTest.php' => ['test', 'laravel'],
+            'tests/Php/ProjectTestsTest.php' => ['test', 'laravel'],
             'tests/Php/PlainAppTest.php' => ['test', 'plain'],
             'tests/Php/FrameworkAppsTest.php' => ['test', 'frameworks'],
             'tests/Php/RoutesTest.php' => ['test', 'laravel', 'frameworks'],

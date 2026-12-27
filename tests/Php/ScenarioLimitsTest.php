@@ -174,7 +174,7 @@ final class ScenarioLimitsTest extends TestCase
         yield 'a method of Yii 3' => ['\Yiisoft\Db\Connection\ConnectionInterface $db', '$db->getSchema();', 'getSchema'];
         yield 'a function of PHP that reads the world' => ['', 'file_get_contents("https://example.com");', 'file_get_contents'];
         yield 'an unknown function' => ['', 'some_helper(1);', 'some_helper'];
-        yield 'SQL that is not modelled' => ['\PDO $db', '$db->query("SELECT ROW_NUMBER() OVER (PARTITION BY a) FROM b");', ''];
+        yield 'SQL that is not modelled' => ['\PDO $db', '$db->query("SELECT SUM(a) OVER (ORDER BY a ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) FROM b");', ''];
         yield 'shell' => ['', '`ls`;', ''];
     }
 

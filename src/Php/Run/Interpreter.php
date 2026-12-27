@@ -224,10 +224,15 @@ final class Interpreter
     /** @var array<string, list<Obj>> the objects of some classes, for an adapter that asks what the framework made */
     public array $tracked = [];
 
-    /** Forgets what the classes of the application remember, as between two requests. */
-    public function forgetStatics(): void
+    /**
+     * Forgets what the classes of the application remember, as between two requests.
+     *
+     * @param list<string>|null $classes only these
+     */
+    public function forgetStatics(?array $classes = null): void
     {
-        $isOwn = static fn (string $owner) => str_starts_with($owner, 'TlaPhp\\');
+        $names = $classes === null ? null : array_map(strtolower(...), $classes);
+        $isOwn = static fn (string $owner) => $names === null ? str_starts_with($owner, 'TlaPhp\\') : !in_array(strtolower(explode('::', $owner)[0]), $names, true);
         $this->statics = array_filter($this->statics, $isOwn, ARRAY_FILTER_USE_KEY);
         $this->staticVariables = array_filter($this->staticVariables, $isOwn, ARRAY_FILTER_USE_KEY);
     }
@@ -7742,7 +7747,8 @@ final class Interpreter
         return $this->readConstant($e->name->toString(), $namespaced instanceof Node\Name ? $namespaced->toString() : null);
     }
 
-    /** @param string|null $namespaced the name in the namespace of the code, which comes first */
+    /** Whether a test of the project runs, which gets things ready for the request that the scenario is about. */
+    public bool $isArranging = false;
     /** @var array<string, string> the file whose define() made a constant */
     public array $definedIn = [];
     /** @var array<string, array{Stmt\Const_, string, bool}> where a constant was declared, and whether that file has strict types */
@@ -7772,6 +7778,7 @@ final class Interpreter
         return null;
     }
 
+    /** @param string|null $namespaced the name in the namespace of the code, which comes first */
     public function readConstant(string $name, ?string $namespaced = null): mixed
     {
         foreach ([$namespaced, $name] as $one) {
@@ -7807,6 +7814,11 @@ final class Interpreter
         if ($name === '__COMPILER_HALT_OFFSET__' && $this->isCommandLine && ($offset = $this->program->findHalt($this->where()[0])) !== null) {
             return $offset;
         }
+        $file = $this->isCommandLine ? null : $this->program->findDefining($name);
+        if ($file !== null && !isset($this->included[$file])) {
+            $this->includeFile($file);
+            return $this->readConstant($name, $namespaced);
+        }
         throw $this->isCommandLine ? $this->error('Error', 'Undefined constant "' . ($namespaced ?? $name) . '"') : $this->unsupported("The constant {$name} was not found");
     }
 
@@ -7834,6 +7846,13 @@ final class Interpreter
                 return $object instanceof Obj ? $object->class : ($class !== null && is_string($object) ? $class->name : throw $this->error('TypeError', 'Cannot use "::class" on ' . Types::nameOf($object)));
             }
             return $this->resolve($e->class, $s, true)->name;
+        }
+        if ($class === null && $e->class instanceof Node\Name\FullyQualified && Program::isOfPhp($e->class->toString()) && defined("{$e->class->toString()}::{$name}") && $this->findClass($e->class->toString()) === null) {
+            // The class is not modelled, but settings name its constants, for somebody who may never use them.
+            $value = constant("{$e->class->toString()}::{$name}");
+            if (is_scalar($value)) {
+                return $value;
+            }
         }
         $class ??= $this->resolve($e->class, $s);
         if ($class->node instanceof Stmt\Trait_ && $e->class instanceof Node\Name && !in_array($e->class->toLowerString(), ['self', 'static'], true) && isset($class->constants[$name])) {

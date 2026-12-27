@@ -10,6 +10,7 @@ use TlaPhp\Syntax\Ast\Module;
 use TlaPhp\Error\TlaError;
 use TlaPhp\Php\PhpCommand;
 use TlaPhp\Php\Start\StartCommand;
+use TlaPhp\Php\TestsCommand;
 use TlaPhp\Syntax\AstPrinter;
 use TlaPhp\Syntax\Parser;
 use TlaPhp\Value\Values;
@@ -88,6 +89,10 @@ final class Application
                                                  the same time, and say what it answers
           tla new 'App\Service\Checkout::pay' [--project DIR] [--output FILE | --stdout]
                                                  Write a first scenario for a method
+          tla tests [PATH] [--filter TEXT] [--all] [--project DIR] [--json]
+                                                 Run the tests of a Laravel application up to each
+                                                 request that may change something, and send that
+                                                 request twice at the same time, in every order
           tla skill [DIR] [--force] [--stdout]   Install the skill for coding agents in a project
           tla docs [page]                        List the pages of the manual, or print one
           tla parse <Spec.tla | Model.cfg>...   Parse files and print their syntax tree
@@ -125,6 +130,7 @@ final class Application
             'doctor' => (new StartCommand($this->stdout, $this->stderr))->doctor(array_slice($arguments, 1)),
             'routes' => (new StartCommand($this->stdout, $this->stderr))->routes(array_slice($arguments, 1)),
             'new' => (new StartCommand($this->stdout, $this->stderr))->create(array_slice($arguments, 1)),
+            'tests' => (new TestsCommand($this->stdout, $this->stderr))->run(array_slice($arguments, 1)),
             'skill' => (new ManualCommand($this->stdout, $this->stderr))->install(array_slice($arguments, 1)),
             'docs' => (new ManualCommand($this->stdout, $this->stderr))->print(array_slice($arguments, 1)),
             'php' => (new PhpCommand($this->stdout, $this->stderr))->run(array_slice($arguments, 1)),

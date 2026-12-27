@@ -136,7 +136,8 @@ final class Outcome
     {
         $id = $this->schema[$table]['id'] ?? null;
         foreach ($row as $column => $value) {
-            $row[$column] = $column === $id && isset($this->new[$table][$value]) ? '(new)' : $this->writeValue($value, $table, (string) $column);
+            // The number of a row that was there is its own, although a new row of another table may have the same.
+            $row[$column] = $column === $id && $value !== null ? (isset($this->new[$table][$value]) ? '(new)' : $value) : $this->writeValue($value, $table, (string) $column);
         }
         ksort($row);
         return $row;

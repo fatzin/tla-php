@@ -1260,7 +1260,7 @@ class PDO
         }
         $this->check_($sql, $parameters);
         $sql = $this->translate_($sql);
-        $result = $this->do_('sql', $sql, $parameters, $this->countsFound, $this->isLax, true);
+        $result = $this->do_('sql', $sql, $parameters, $this->countsFound, $this->isLax, true, ...($this->ignoresKeys ? [true] : []));
         $this->hear_();
         if (!$this->isOpen && preg_match('/^\s*select\b(?!.*\bfrom\b)/is', $sql) !== 1) {
             // A statement alone is a transaction too, when it looks at a table.
@@ -1307,6 +1307,7 @@ class PDO
     }
     /** Whether the SQL mode of this connection takes values that do not fit, and changes them. */
     private bool $isLax = false;
+    private bool $ignoresKeys = false;
 
     /** What a framework sends when it connects. False for another statement. */
     private function configure_(string $sql): bool
@@ -1331,6 +1332,11 @@ class PDO
             if (preg_match('/^(names|client_encoding|character\s+set|synchronous_commit|application_name|bytea_output|datestyle|intervalstyle|group_concat_max_len|wait_timeout|interactive_timeout|net_read_timeout|net_write_timeout|(?:statement|lock|innodb_lock_wait|idle_in_transaction_session)_timeout)\b/i', $part) === 1
                 || preg_match('/^(?:time_zone\s*=|time\s+zone|timezone\s*(?:=|to))\s*[\'"]?(?:\+0?0:00|utc|system|default|local)[\'"]?$/i', $part) === 1
                 || preg_match('/^search_path\s*(?:=|to)\s*[\'"]*(?:\$user[\'"]*\s*,\s*[\'"]*)?public[\'"]*$/i', $part) === 1) {
+                continue;
+            }
+            if ($this->driver !== 'pgsql' && preg_match('/^(foreign_key_checks|unique_checks)\s*=\s*[\'"]?(0|1|on|off)[\'"]?$/i', $part, $check) === 1) {
+                // MySQL still refuses a second row with the same key when unique_checks is off.
+                $this->ignoresKeys = strtolower($check[1][0]) === 'f' ? in_array(strtolower($check[2]), ['0', 'off'], true) : $this->ignoresKeys;
                 continue;
             }
             if (preg_match('/^sql_mode\s*=\s*[\'"]([\w, ]*)[\'"]$/i', $part, $mode) === 1) {
@@ -3045,6 +3051,20 @@ final class Runtime
         }
         self::end();
         return $result;
+    }
+
+    /** Runs a test of the project up to the request that the scenario is about. False when the test made no such request. */
+    public static function arrange(string $class, string $method): bool { return App\ProjectTest::arrange($class, $method); }
+    public static function request(object $scenario): void
+    {
+        try {
+            App\ProjectTest::send();
+        } catch (\Throwable $error) {
+            self::shutDown();
+            \TlaPhp\destroy(true);
+            throw $error;
+        }
+        self::end();
     }
 
     /** @param array{runner: string, body: mixed, attempts: int} $job */

@@ -48,6 +48,16 @@ final class ScenarioOrderTest extends TestCase
         self::assertSame($isSerial, $report->serialEndings === []);
     }
 
+    /** A row that was there may have the number of a new one in another table, and is not taken for it. */
+    public function testTheNumbersOfNewRowsMayBeThoseOfOldOnesElsewhere(): void
+    {
+        $report = $this->runCode("#[Scenario] class S { " . self::SETUP . "
+            private function add(string \$who): void { foreach ([1, 2] as \$n) { \$this->db()->exec(\"INSERT INTO sales (who) VALUES ('{\$who}{\$n}')\"); } }
+            #[Process] public function ana(): void { \$this->add('ana'); }
+            #[Process] public function bob(): void { \$this->add('bob'); } }");
+        self::assertSame(0, $report->exitCode, $report->toText());
+    }
+
     private const string LOST = "\$left = (int) \$db->query('SELECT `left` FROM stock WHERE id = 1')->fetchColumn(); \$db->exec('UPDATE stock SET `left` = ' . (\$left + 1) . ' WHERE id = 1');";
 
     public function testIsOnlyTellingWhenTheScenarioHasARule(): void

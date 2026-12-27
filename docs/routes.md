@@ -13,6 +13,38 @@ interpreted. Only what is outside of PHP is a model: the database, the queue, th
 
 So the packages of the project have to be installed (`composer install`). Nothing else has to run.
 
+## From the tests you have
+
+A feature test of Laravel already has the rows, the login and the request. So there is nothing to write:
+
+```console
+$ tla tests
+412 tests, 87 tests that may send a request that changes something. Each request is sent twice at the same time, in every order.
+LOOK     POST /api/products/1/take  tests/Feature/ShopTest.php:28
+         in this order only: POST /api/products/1/take: 200
+         only one after the other: POST /api/products/1/take: 409 sold out
+  ...
+ok       POST /api/orders  tests/Feature/ShopTest.php:40
+```
+
+There was one product left, and both requests got it. The steps that lead there come after these lines.
+
+Each test runs up to the request, on the database, cache and queue that `.env` says and not on those of `phpunit.xml`: a race of MySQL cannot be seen on SQLite in memory. What the test asserts
+before the request counts, and what comes after it is not looked at. A test with several requests is run again for each of them.
+
+Not every `LOOK` is a bug. A second click on "delete" that gets 204 instead of 404 does no harm, and a history with two lines may not either. When it matters, `tla new` writes a scenario for that route,
+where you can say what must be true.
+
+What it cannot do yet:
+
+- Tests of Pest, and of other frameworks than Laravel. Mocks of PHPUnit (`createMock()`) are refused; Mockery and the fakes of Laravel work.
+- With `#[DataProvider]` only the first set of data is used.
+- Limits of `throttle` are left out, and no request needs the token of a form.
+- No other server answers. Where a test has no `Http::fake()`, the connection fails.
+- Tests that expect a database that somebody filled before find an empty one.
+
+Without such tests, start from a route:
+
 ## 1. Which routes there are
 
 ```console

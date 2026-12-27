@@ -316,7 +316,7 @@ final class Arrays
     }
 
     /** Functions that look at each value of an array, and what they do. */
-    public const array LOOKING = ['array_sum' => 'Addition', 'array_product' => 'Multiplication', 'array_flip' => 'string and integer', 'array_count_values' => 'string and integer', 'array_fill_keys' => ''];
+    public const array LOOKING = ['array_sum' => 'Addition', 'array_product' => 'Multiplication', 'array_flip' => 'string and integer', 'array_count_values' => 'string and integer', 'array_fill_keys' => '', 'array_change_key_case' => ''];
 
     /**
      * Those functions, where objects or resources are in the array.
@@ -328,6 +328,13 @@ final class Arrays
         if ($name === 'array_fill_keys') {
             $keys = array_map(fn (mixed $key) => $key instanceof Obj || Interpreter::isResource($key) ? $this->toText($key) : $key, $args[0]);
             return array_fill_keys($keys, $args[1]);
+        }
+        if ($name === 'array_change_key_case') {
+            $changed = [];
+            foreach ($args[0] as $key => $value) {
+                $changed[is_string($key) ? (($args[1] ?? CASE_LOWER) === CASE_UPPER ? strtoupper($key) : strtolower($key)) : $key] = $value;
+            }
+            return $changed;
         }
         if ($name === 'array_flip' || $name === 'array_count_values') {
             // The host says of null what it says of an object.

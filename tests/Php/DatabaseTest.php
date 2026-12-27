@@ -217,6 +217,20 @@ final class DatabaseTest extends TestCase
         self::assertCount(2, $database->run(1, Sql::parse('SELECT u_id, title FROM p WHERE u_id IS NOT NULL GROUP BY u_id')));
     }
 
+    /** What MySQL 8.4 answered to functions with OVER, about these rows. */
+    public function testCountsInWindowsAsMySqlDoes(): void
+    {
+        $database = new Database();
+        $column = static fn (string $type): array => ['type' => $type, 'nullable' => true, 'default' => null, 'unsigned' => false, 'scale' => 0];
+        $database->declare('u', ['id' => $column('int'), 'name' => $column('string')], 'id');
+        $database->declare('p', ['id' => $column('int'), 'u_id' => $column('int'), 'title' => $column('string')], 'id');
+        $database->run(1, Sql::parse("INSERT INTO u (name) VALUES ('ana'), ('bob'), ('eve')"));
+        $database->run(1, Sql::parse("INSERT INTO p (u_id, title) VALUES (1, 'b'), (1, 'a'), (2, 'B'), (NULL, 'c'), (2, NULL), (1, 'a')"));
+        foreach ($this->readAnswers('windows') as [$sql, $expected]) {
+            self::assertSame(self::plain($expected), $this->answer($database, $sql, $expected), $sql);
+        }
+    }
+
     private function makeTables(): Database
     {
         $column = static fn (string $type, array $more = []): array => $more + ['type' => $type, 'nullable' => true, 'default' => null, 'unsigned' => false, 'scale' => 2];

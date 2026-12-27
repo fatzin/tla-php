@@ -150,7 +150,7 @@ abstract class Page
             \TlaPhp\op('cache_put', "session:{$id}", ['value' => \TlaPhp\freeze(self::$known)], null);
         } else {
             $_SESSION = self::$known;
-            self::$handler->open('', self::$name);
+            self::$handler->open(session_save_path(), self::$name);
             self::$handler->write($id, self::encode());
             self::$handler->close();
         }
@@ -167,7 +167,7 @@ abstract class Page
             self::$kept = $kept['value'] ?? [];
             return;
         }
-        self::$handler->open('', self::$name);
+        self::$handler->open(session_save_path(), self::$name);
         self::$read = (string) self::$handler->read(self::$id);
     }
     private static function close(): void
@@ -344,7 +344,12 @@ function session_gc(): int|false { return 0; }
 function session_register_shutdown(): void {}
 function session_cache_limiter(?string $value = null): string|false { $before = Page::$limiter; $value === null ? null : Page::$limiter = $value; return $before; }
 function session_cache_expire(?int $value = null): int|false { $before = Page::$minutes; $value === null ? null : Page::$minutes = $value; return $before; }
-function session_save_path(?string $path = null): string|false { return ''; }
+function session_save_path(?string $path = null): string|false
+{
+    $before = (string) ini_get('session.save_path');
+    $path === null || ini_set('session.save_path', $path);
+    return $before;
+}
 function session_module_name(?string $module = null): string|false { return 'files'; }
 function session_get_cookie_params(): array { return Page::$cookie; }
 function session_set_cookie_params(array|int $lifetime_or_options, ?string $path = null, ?string $domain = null, ?bool $secure = null, ?bool $httponly = null): bool
@@ -387,6 +392,18 @@ function readdir($dir_handle = null): string|false { $name = fgets($dir_handle);
 function rewinddir($dir_handle = null): void { rewind($dir_handle); }
 function closedir($dir_handle = null): void { fclose($dir_handle); }
 
+/** A picture: the bytes of a PNG, and what was set for drawing. See Pictures. */
+final class GdImage
+{
+    public string $bytes_ = '';
+    public array $set_ = [];
+}
+final class OpenSSLAsymmetricKey
+{
+    public string $text_ = '';
+    public ?string $phrase_ = null;
+    public bool $isPrivate_ = false;
+}
 /** What other servers answer is what the scenario says: see App::http(). */
 final class CurlHandle
 {

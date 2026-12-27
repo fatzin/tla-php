@@ -18,6 +18,9 @@ final class ForeignKeyTest extends TestCase
         yield 'by its own number' => ['INSERT INTO s (id, p) VALUES (7, 7)', '1'];
         yield 'changed to itself' => ['INSERT INTO s (id, p) VALUES (7, NULL); UPDATE s SET p = 7', '1'];
         yield 'of nobody' => ['INSERT INTO s (id, p) VALUES (7, 8)', '0'];
+        yield 'of nobody, and nobody asks' => ['SET FOREIGN_KEY_CHECKS=0; INSERT INTO s (id, p) VALUES (7, 8)', '1'];
+        yield 'of nobody, and it is asked again' => ['SET FOREIGN_KEY_CHECKS=0; SET @@SESSION.foreign_key_checks = 1; INSERT INTO s (id, p) VALUES (7, 8)', '0'];
+        yield 'to one that goes away' => ['INSERT INTO s (id, p) VALUES (7, NULL), (8, 7); SET foreign_key_checks = OFF; DELETE FROM s WHERE id = 7', '1'];
     }
 
     /** The root of a tree is its own parent, and MySQL takes such a row. */

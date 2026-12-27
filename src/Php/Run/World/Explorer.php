@@ -40,7 +40,7 @@ final class Explorer
     private array $nodes = [];
     /** @var array<string, int> nodes by the node before and the answer */
     private array $nodeIds = [];
-    /** @var list<array{world: array<string, mixed>, at: list<int>, jobs: array<int, array<string, mixed>>, left: array{int, int, int, int}, first: list<int>, wrote: array<int, bool>, quiet: list<string>}> `first` are those that were given a lock and go on before anyone else, `wrote` something so far (false until its transaction is committed), and `quiet` ended without that */
+    /** @var list<array{world: array<string, mixed>, at: list<int>, jobs: array<int, array<string, mixed>>, left: array{int, int, int, int}, first: list<int>, wrote: array<int, bool|'cache'|'same'>, quiet: list<string>}> `first` are those that were given a lock and go on before anyone else, `wrote` something so far (false until its transaction is committed, 'cache' when it was only there, 'same' when it changed nothing), and `quiet` ended without that */
     private array $states = [];
     /** @var list<array{int, array{process: string, file: ?string, line: ?int, what: string, result: ?string}}|null> how each state was first reached */
     private array $from = [];
@@ -52,6 +52,10 @@ final class Explorer
     private array $ids = [];
     /** @var array<int, list<int>> successors of each state, kept for #[Eventually] */
     private array $edges = [];
+    /** With how many switches from one process to another every order was tried, when there was no time for more; -1 for none. */
+    private ?int $switches = null;
+    /** @var array{here: list<string>, there: list<string>}|null */
+    private ?array $differences = null;
     /** @var array<string, bool> results of properties by what they depend on */
     private array $memo = [];
     /** @var list<ScenarioProperty> */
@@ -79,6 +83,8 @@ final class Explorer
     /** @var array<string, array<string, array{world: array<string, mixed>, cache: array<string, true>}>> how they can end one after the other, by who was left out and by outcome */
     private array $serial = [];
     private ?Garbage $garbage = null;
+    /** The application of a test of the project, where the request begins that the scenario is about. */
+    private ?Snapshot $arranged = null;
     /** What a process has when the application has started, false when each has to start it, and null before the first one did. */
     private Snapshot|false|null $started = null;
     /** @var array<int, Paused> processes that wait in memory for the answer of the node where they are */
@@ -104,7 +110,7 @@ final class Explorer
      * @param array<string, mixed> $overrides settings given on the command line
      * @param (\Closure(string): void)|null $onProgress
      */
-    public function __construct(private readonly Program $program, private readonly ClassDef $scenario, array $overrides = [], private readonly int $maxStates = 200_000, private readonly ?\Closure $onProgress = null)
+    public function __construct(private readonly Program $program, private readonly ClassDef $scenario, array $overrides = [], private readonly int $maxStates = 200_000, private readonly ?\Closure $onProgress = null, private ?Arrangement $arrangement = null)
     {
         Database::$notes = [];
         $this->interpreter = new Interpreter($program, new Replay([]));
@@ -185,6 +191,63 @@ final class Explorer
         }
     }
 
+    /** The one that started the application, for the tests of a project: what they do before their request needs it only once. */
+    private ?self $origin = null;
+
+    /** Starts the application for all the tests that run() is then given. */
+    public function prepare(): ?ScenarioReport
+    {
+        Budget::start();
+        $this->garbage = new Garbage();
+        try {
+            $problem = $this->setUp();
+            if ($problem !== null) {
+                return $this->report('error', 14, "setUp() failed: {$problem[0]}", $problem[1]);
+            }
+            // What the application asks its database when it starts is asked once too. When that cannot be kept, each test starts it.
+            $processes = $this->processes;
+            $state = (clone $this)->boot($this);
+            $this->processes = $processes;
+            if ($this->arranged !== null) {
+                $this->started = $this->arranged;
+                $this->arranged = null;
+                $this->world->state = $state['world'];
+            }
+            return null;
+        } finally {
+            $this->interpreter->saveKept();
+            $this->garbage->stop();
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function boot(self $origin): array
+    {
+        $state = $this->runAlone('boot', null);
+        $origin->arranged = $this->arranged;
+        return $state;
+    }
+
+    /** @return list<string> what may make all the rest wrong, known since prepare() */
+    public function getWarnings(): array
+    {
+        return array_values(array_filter(array_keys($this->interpreter->notes), static fn (string $note) => str_starts_with($note, 'WARNING')));
+    }
+
+    /** What prepare() started, for one test. */
+    public function with(Arrangement $arrangement): self
+    {
+        $one = clone $this;
+        $one->arrangement = $arrangement;
+        $one->origin = $this;
+        return $one;
+    }
+
+    public function __clone()
+    {
+        $this->world = clone $this->world;
+    }
+
     public function run(): ScenarioReport
     {
         Budget::start();
@@ -196,6 +259,9 @@ final class Explorer
                 $this->drop($paused);
             }
             $this->paused = [];
+            if ($this->origin !== null) {
+                $this->origin->started ??= $this->started;
+            }
             $this->interpreter->saveKept();
             $this->garbage->stop();
         }
@@ -212,11 +278,15 @@ final class Explorer
 
     private function goThrough(): ScenarioReport
     {
-        $problem = $this->setUp();
+        $problem = $this->origin === null ? $this->setUp() : null;
         if ($problem !== null) {
             return $this->report('error', 14, "setUp() failed: {$problem[0]}", $problem[1]);
         }
-        if ($this->world->state['queue'] === [] && array_filter($this->processes, static fn (array $process) => $process['spec'][0] === 'method') === []) {
+        if ($this->arrangement !== null) {
+            $this->arrange($this->arrangement);
+            Budget::start();
+        }
+        if ($this->arrangement === null && $this->world->state['queue'] === [] && array_filter($this->processes, static fn (array $process) => $process['spec'][0] === 'method') === []) {
             throw new PhpSourceError("{$this->scenario->shortName} has no #[Process] method, and setUp() put no job in the queue: nothing would run", $this->scenario->file, $this->scenario->node->getStartLine());
         }
         $first = ['world' => $this->world->state, 'at' => [], 'jobs' => [], 'left' => [$this->settings['crashes'], $this->settings['redeliveries'], 0, $this->settings['failures']], 'first' => [], 'wrote' => [], 'quiet' => []];
@@ -249,6 +319,9 @@ final class Explorer
                 return $found;
             }
         }
+        if ($this->arrangement !== null) {
+            return $this->goBySwitches();
+        }
         $started = microtime(true);
         for ($id = 0; isset($this->states[$id]); $id++) {
             if (count($this->states) > $this->maxStates) {
@@ -276,6 +349,116 @@ final class Explorer
             }
         }
         return $this->judgeEventually() ?? $this->report('ok', 0, null, null);
+    }
+
+    /**
+     * Tries the orders with the fewest switches from one process to another first. With large processes there may be no time for
+     * every order, and most races need one or two switches only. It is no switch when a process cannot go on.
+     */
+    private function goBySwitches(): ScenarioReport
+    {
+        $steps = $known = [];
+        $queues = [[]];
+        foreach (array_keys($this->states) as $id) {
+            $queues[0][] = [$id, null];
+        }
+        for ($switches = 0; isset($queues[$switches]); $switches++) {
+            while ($queues[$switches] !== []) {
+                [$id, $last] = array_pop($queues[$switches]);
+                if (isset($known[$id][$last ?? ''])) {
+                    continue;
+                }
+                $known[$id][$last ?? ''] = true;
+                if (!isset($steps[$id])) {
+                    if (count($this->states) > $this->maxStates || $this->isSpent()) {
+                        $this->switches = $switches - 1;
+                        $why = count($this->states) > $this->maxStates ? "{$this->maxStates} states were not enough to try every order" : Budget::describe(count($this->states));
+                        return $this->report('incomplete', 2, "Not finished: {$why}", null);
+                    }
+                    $steps[$id] = [];
+                    foreach ($this->expand($this->states[$id]) as [$after, $label]) {
+                        $this->generated++;
+                        [$next, $isNew] = $this->add($after, [$id, $label], $this->depths[$id] + 1);
+                        $steps[$id][] = [$next, $label['process']];
+                        if ($isNew && ($found = $this->judge($next)) !== null) {
+                            return $found;
+                        }
+                    }
+                    if ($steps[$id] === [] && ($found = $this->judgeEnd($id)) !== null) {
+                        return $found;
+                    }
+                }
+                $isFree = $last === null || !in_array($last, array_column($steps[$id], 1), true);
+                foreach (array_reverse($steps[$id]) as [$next, $process]) {
+                    $queues[$switches + (int) (!$isFree && $process !== $last)][] = [$next, $process];
+                }
+            }
+            unset($queues[$switches]);
+        }
+        return $this->report('ok', 0, null, null);
+    }
+
+    /**
+     * Runs a process with nobody else there, and then the jobs that it gave to the queue.
+     *
+     * @return array<string, mixed> where that ends
+     */
+    private function runAlone(string $what, ?Arrangement $arrangement): array
+    {
+        $this->processes = [['name' => 'the test', 'spec' => ['arrange', $what]], ['name' => 'worker', 'spec' => ['worker']]];
+        $this->interpreter->isArranging = true;
+        try {
+            $state = ['world' => $this->world->state, 'at' => [0, self::IDLE], 'jobs' => [], 'left' => [0, 0, 0, 0], 'first' => [], 'wrote' => [], 'quiet' => []];
+            $state['at'][0] = $this->makeNode(['arrange', $what], [], 'the test', $state['world']['now']);
+            $state = $this->settle($state, 0)[0][0];
+            while (true) {
+                $end = $state['at'][0] >= 0 ? $this->nodes[$state['at'][0]]['end'] : null;
+                $isDue = array_filter($state['world']['queue'], static fn (array $job) => $job['at'] <= $state['world']['now']) !== [];
+                $isOver = $end !== null || $state['at'][0] === self::DONE && $state['at'][1] === self::IDLE && !$isDue;
+                $problem = $end[1] ?? null;
+                $steps = $isOver ? [] : $this->expand($state);
+                if (!$isOver && $steps === []) {
+                    $problem = 'the test waits for something that nobody does';
+                }
+                if (!$isOver && $this->isSpent()) {
+                    $problem = 'the test did not come to its request ' . (Budget::getOption() === '--max-seconds' ? 'in ' . Budget::$seconds . ' seconds (--max-seconds)' : 'within the memory that there is');
+                }
+                if ($isOver || $problem !== null) {
+                    if ($arrangement !== null) {
+                        $arrangement->problem = $problem;
+                    }
+                    return $state;
+                }
+                $state = $steps[0][0];
+            }
+        } finally {
+            $this->interpreter->isArranging = false;
+        }
+    }
+
+    /**
+     * Runs a test of the project up to the request that is wanted, and then the jobs that it gave to the queue so far, one
+     * after the other as nobody else is there. The processes are that request, and begin where the test had come to.
+     */
+    private function arrange(Arrangement $arrangement): void
+    {
+        $workers = $this->processes;
+        $state = $this->runAlone('test', $arrangement);
+        // What it threw is no answer of a request.
+        $arrangement->problem ??= $this->exceptions === [] ? null : preg_replace('/^the test: /', '', (string) array_key_first($this->exceptions));
+        if ($arrangement->request === null || $this->arranged === null) {
+            $arrangement->isOver = $arrangement->problem === null;
+            throw new PhpSourceError($arrangement->problem ?? 'the test makes no other request that may change something', ...$arrangement->place);
+        }
+        $arrangement->problem = null;
+        $this->exceptions = $this->finished = $this->changed = $this->refused = $this->broken = [];
+        $this->hasCalls = $this->takesJobs = false;
+        $this->world->state = ['records' => [], 'answers' => [], 'queue' => [], 'failed' => []] + $state['world'];
+        $requests = [];
+        for ($i = 1; $i <= $arrangement->times; $i++) {
+            $requests[] = ['name' => "request #{$i}", 'spec' => ['request', 'request']];
+        }
+        $this->processes = [...$requests, ...$workers];
     }
 
     /** @return array{string, ?array{string, int}}|null what went wrong */
@@ -335,7 +518,21 @@ final class Explorer
         $interpreter->natives->seed = $seed;
         $interpreter->home = $this->homeOf($spec);
         $run = function () use ($spec): void {
+            if ($spec[0] === 'request') {
+                $this->callRuntime('request', [($this->arranged ?? throw new \LogicException())->restore($this->interpreter)]);
+                return;
+            }
             $scenario = $this->begin();
+            if ($spec === ['arrange', 'boot']) {
+                $this->arranged = Snapshot::take($scenario, [], $this->interpreter);
+                return;
+            }
+            if ($spec[0] === 'arrange') {
+                if ($this->callRuntime('arrange', [$this->arrangement?->class, $this->arrangement?->method]) === true) {
+                    $this->arranged = Snapshot::take($scenario, [], $this->interpreter);
+                }
+                return;
+            }
             $spec[0] === 'method' ? $this->callRuntime('run', [$scenario, $spec[1]]) : $this->callRuntime('work', [$scenario, $spec[1]]);
         };
         return $this->goOn(Fibers::areAvailable() ? new \Fiber($run) : $run, $replay, $spec, $log, $seed, $now);
@@ -553,6 +750,11 @@ final class Explorer
             $state['at'][$process] = $this->follow($state['at'][$process], ['ok', false], $state['world']['now']);
             return [[['ok', false], $state]];
         }
+        if ($wait->operation === 'take_request' || $this->interpreter->isArranging && $wait->operation === 'choose') {
+            $answer = ['ok', $wait->operation === 'choose' ? $wait->args[0][$this->arrangement?->choose(count($wait->args[0])) ?? 0] : $this->interpreter->isArranging && $this->arrangement?->takes($wait->args[0]) === true];
+            $state['at'][$process] = $this->follow($state['at'][$process], $answer, $state['world']['now']);
+            return [[$answer, $state]];
+        }
         if ($wait->operation === 'call') {
             $this->hasCalls = true;
             return $this->call($state, $process);
@@ -626,7 +828,7 @@ final class Explorer
             }
         }
         if ($spec[0] !== 'worker' && $answers === []) {
-            $this->changed[$what] = ($this->changed[$what] ?? false) || ($state['wrote'][$process] ?? false);
+            $this->changed[$what] = ($this->changed[$what] ?? false) || ($state['wrote'][$process] ?? false) !== false;
         }
         if ($answers !== [] && ($this->refused[$what] ?? null) !== false) {
             $last = $answers[array_key_last($answers)];
@@ -640,6 +842,13 @@ final class Explorer
         $state['at'][$process] = $spec[0] === 'worker' ? self::IDLE : self::DONE;
         if (($state['wrote'][$process] ?? false) === false) {
             $state = $this->letSkip($state, $process);
+        } elseif ($state['wrote'][$process] !== true && array_filter($answers, static fn (array $answer) => $answer['status'] < 400) === []) {
+            // It put away something for the next one, or wrote what was there already, and was refused: the next one is refused without it.
+            foreach (array_keys($state['world']['answers']) as $key) {
+                if ($state['world']['answers'][$key]['by'] === $process + 1) {
+                    $state['world']['answers'][$key]['isRefused'] = true;
+                }
+            }
         }
         unset($state['jobs'][$process], $state['wrote'][$process]);
         return $state;
@@ -1141,14 +1350,17 @@ final class Explorer
         }
         $isOpen = isset($state['world']['db']['tx'][$process + 1]);
         if (self::isChanged($before, $state['world']) || in_array($wait->operation, ['cache_put', 'redis', 'file'], true)) {
-            $new = true;
+            $new = str_starts_with($wait->operation, 'cache_') ? 'cache' : true;
         } elseif ($isDone && $this->world->database->written > 0) {
-            $new = !$isOpen;
+            $new = $isOpen ? false : 'same';
         } elseif ($known === false && !$isOpen) {
             $isBack = $wait->operation === 'rollback' || ($wait->operation === 'sql' && preg_match('/^\s*rollback/i', (string) $wait->args[0]) === 1) || (is_array($wait->args[0] ?? null) && ($wait->args[0]['kind'] ?? null) === 'rollback');
-            $new = $isDone && !$isBack ? true : null;
+            $new = $isDone && !$isBack ? 'same' : null;
         } else {
             $new = $known;
+        }
+        if (is_string($known)) {
+            $new = $new === true ? true : ($new === false || $known === 'same' ? 'same' : $new);
         }
         if ($new === null) {
             unset($state['wrote'][$process]);
@@ -1224,7 +1436,41 @@ final class Explorer
         foreach ($strange === [] ? array_slice($endings, 0, 3) : [$endings[$outcome]] as $ending) {
             $ways[] = [...$this->diff($this->first[0]['world'], $ending['world']), ...array_values(Outcome::writeCache($ending['world'], $this->first[0]['world'], $this->world->database->schema))];
         }
-        return $this->report('violation', 12, 'They got in each other\'s way: one after the other, in whatever order, they never ' . ($strange === [] ? 'end like this' : 'leave this: ' . implode('; ', $strange)), [$this->scenario->file, $this->scenario->node->getStartLine()], 'the same as one after the other', $id, [], $ways);
+        $this->differences = self::compareEndings([...$this->diff($this->first[0]['world'], $state['world']), ...array_values($cache)], $ways);
+        return $this->report('violation', 12, 'They got in each other\'s way: one after the other, in whatever order, they never ' . ($strange === [] ? 'end like this' : 'leave this: ' . implode('; ', $strange)), $this->arrangement->place ?? [$this->scenario->file, $this->scenario->node->getStartLine()], 'the same as one after the other', $id, [], $ways);
+    }
+
+    /**
+     * What is only in this ending, and what is only in the one of the others that is most like it. The numbers of rows make no difference.
+     *
+     * @param list<string> $here
+     * @param list<list<string>> $ways
+     * @return array{here: list<string>, there: list<string>}|null
+     */
+    private static function compareEndings(array $here, array $ways): ?array
+    {
+        $best = null;
+        foreach ($ways as $there) {
+            $only = $here;
+            $missing = [];
+            foreach ($there as $line) {
+                $found = array_filter($only, static fn (string $one) => self::withoutIds($one) === self::withoutIds($line));
+                if ($found === []) {
+                    $missing[] = $line;
+                } else {
+                    unset($only[array_key_first($found)]);
+                }
+            }
+            if ($best === null || count($only) + count($missing) < count($best['here']) + count($best['there'])) {
+                $best = ['here' => array_values($only), 'there' => $missing];
+            }
+        }
+        return $best;
+    }
+
+    private static function withoutIds(string $line): string
+    {
+        return (string) preg_replace(['/^(cache: [^=]*\(random\)[^=]*) = .*$/s', '/\bid \d+/', '/(?<=[\w}]) \d+: /', '/\d{4}-\d\d-\d\d[ T][\d:.]+Z?/'], ['$1', 'id #', ' #: ', '#'], $line);
     }
 
     /**
@@ -1492,7 +1738,7 @@ final class Explorer
             }
             . ($this->takesJobs && $this->settings['workers'] === 1 ? ' One worker takes the jobs (#[Scenario(workers: 2)] has two).' : '');
         $depth = $this->depths === [] ? 0 : max($this->depths);
-        return new ScenarioReport($this->scenario->name, $this->scenario->file, $status, $exitCode, $problem, $place, $violated, $trace, $this->properties, $this->exceptions, $notes, $settings, count($this->states), $this->generated, $depth, $this->endings, $status === 'ok' ? array_keys(array_filter($this->finished, static fn (bool $isFinished) => !$isFinished)) : [], $ways, $status === 'ok' ? array_filter($this->refused) : [], $status === 'ok' && $this->changed !== [] && !in_array(true, $this->changed, true) && in_array(true, $this->finished, true) && array_diff_key($this->finished, $this->changed) === []);
+        return new ScenarioReport($this->arrangement === null ? $this->scenario->name : "{$this->arrangement->class}::{$this->arrangement->method}", $this->arrangement->place[0] ?? $this->scenario->file, $status, $exitCode, $problem, $place, $violated, $trace, $this->properties, $this->exceptions, $notes, $settings, count($this->states), $this->generated, $depth, $this->endings, $status === 'ok' ? array_keys(array_filter($this->finished, static fn (bool $isFinished) => !$isFinished)) : [], $ways, $status === 'ok' ? array_filter($this->refused) : [], $status === 'ok' && $this->changed !== [] && !in_array(true, $this->changed, true) && in_array(true, $this->finished, true) && array_diff_key($this->finished, $this->changed) === [], $this->switches, $this->differences);
     }
 
     /** @return array<string, mixed> */

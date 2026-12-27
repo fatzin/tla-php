@@ -23,6 +23,8 @@ final readonly class ScenarioReport
      * @param list<string> $neverFinished methods and jobs that ended with an exception in every order
      * @param array<string, array{int, string, ?string}> $alwaysRefused methods whose requests got only answers from 400 on, in every order: the status, the request and why
      * @param bool $nothingChanged whether no process changed anything, in any order
+     * @param ?int $switches with how many switches from one process to another every order was tried, when there was no time for all
+     * @param ?array{here: list<string>, there: list<string>} $differences what only this ending has, and what only the most similar one has where one process comes after the other
      * @param list<list<string>> $serialEndings what the processes change when one comes after the other, when they never end as they did here
      */
     public function __construct(
@@ -46,6 +48,8 @@ final readonly class ScenarioReport
         public array $serialEndings = [],
         public array $alwaysRefused = [],
         public bool $nothingChanged = false,
+        public ?int $switches = null,
+        public ?array $differences = null,
     ) {
     }
 
@@ -136,8 +140,10 @@ final readonly class ScenarioReport
             'violated' => $this->violated,
             'neverFinished' => $this->neverFinished,
             'nothingChanged' => $this->nothingChanged,
+            'triedWithSwitches' => $this->switches,
             'alwaysRefused' => array_map(static fn (array $answer) => ['status' => $answer[0], 'request' => $answer[1], 'why' => $answer[2]], $this->alwaysRefused),
             'serialEndings' => $this->serialEndings,
+            'differences' => $this->differences,
             'trace' => $this->trace,
             'checked' => array_map(fn (ScenarioProperty $property) => ['name' => $property->getLabel($this->getShortName()), 'file' => $property->file, 'line' => $property->line], $this->properties),
             'serial' => $this->settings['serial'],

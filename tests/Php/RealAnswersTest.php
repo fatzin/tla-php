@@ -85,7 +85,8 @@ final class RealAnswersTest extends TestCase
         $exitCode = (new Application($stdout, $stderr))->run(['php', $file]);
         $text = (string) stream_get_contents($stdout, offset: 0);
         self::assertSame(0, $exitCode, $text . stream_get_contents($stderr, offset: 0));
-        self::assertSame(substr_count((string) file_get_contents($file), '#[Scenario]'), substr_count($text, 'No error found'));
+        // Those that only read are told that they changed nothing.
+        self::assertSame(substr_count((string) file_get_contents($file), '#[Scenario]'), preg_match_all('/^No (other )?error found/m', $text));
     }
 
     /**

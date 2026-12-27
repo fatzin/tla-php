@@ -189,7 +189,8 @@ final class Files
 
     private function getGivenKind(string $file): ?string
     {
-        return $this->inProject($file) === null || str_starts_with(basename($file), '.env') ? null : (is_file($file) ? 'file' : (is_dir($file) ? 'directory' : null));
+        // Some tests look for .env.testing before they do anything else.
+        return $this->inProject($file) === null || (str_starts_with(basename($file), '.env') && !$this->interpreter->isArranging) ? null : (is_file($file) ? 'file' : (is_dir($file) ? 'directory' : null));
     }
 
     public function hasDirectory(string $path): bool
