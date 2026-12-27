@@ -333,6 +333,49 @@ final class LaravelAppTest extends TestCase
         self::assertStringNotContainsString('from sessions', $text);
     }
 
+    /** @return iterable<string, array{string, bool}> what has to be true in the end, and whether it is */
+    public static function provideFailures(): iterable
+    {
+        yield 'the client of Laravel' => ['Model::recorded("http")', 'ConnectionException'];
+        yield 'Guzzle' => ['Model::recorded("guzzle")', 'ConnectException'];
+        yield 'curl' => ['Model::recorded("curl")', '28: Operation timed out'];
+        yield 'mail' => ['Model::recorded("mailer")', 'TransportException'];
+    }
+
+    /** The code of the application sees what it would see of a server that does not answer, though that did its work. */
+    #[DataProvider('provideFailures')]
+    public function testCallsToOtherSystemsFail(string $told, string $exception): void
+    {
+        $scenario = <<<'PHP'
+            <?php
+            use TlaPhp\Php\{App, Model};
+            use TlaPhp\Php\Attribute\{AtEnd, Process, Scenario};
+            #[Scenario(failures: 1)] final class Failing
+            {
+                public function boot(App $app): void { $app->http(function ($method, $url) { Model::record('done', basename($url)); return ['ok' => true]; }); }
+                #[Process] public function all(App $app): void
+                {
+                    $app->service('config');
+                    try { \Illuminate\Support\Facades\Http::post('https://pay.test/http'); } catch (\Exception $e) { Model::record('http', $e::class); }
+                    try { (new \GuzzleHttp\Client())->post('https://pay.test/guzzle'); } catch (\Exception $e) { Model::record('guzzle', $e::class); }
+                    $curl = curl_init('https://pay.test/curl');
+                    curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+                    if (curl_exec($curl) === false) { Model::record('curl', curl_errno($curl) . ': ' . curl_error($curl)); }
+                    try { $app->service('mailer')->raw('Hi', fn ($mail) => $mail->to('a@example.com')->subject('Hi')); } catch (\Exception $e) { Model::record('mailer', $e::class); }
+                }
+                #[AtEnd] public function isKnown(): bool { return %s; }
+            }
+            PHP;
+        $kind = trim(substr($told, strpos($told, '"')), '")');
+        $done = $kind === 'mailer' ? '(Model::recorded("mail") !== [])' : "in_array('{$kind}', Model::recorded('done'), true)";
+        $text = $this->run_(sprintf($scenario, "{$told} === [] || !{$done}"));
+        self::assertStringStartsWith('Not true when everything has finished: Failing::isKnown()', $text);
+        self::assertStringContainsString('-> fails: it gets there and is done, and the answer is lost', $text);
+        self::assertStringContainsString($exception, $text);
+        self::assertStringStartsWith('Not true when everything has finished: Failing::isKnown()', $text = $this->run_(sprintf($scenario, $done)));
+        self::assertStringContainsString('-> fails: it never gets there', $text);
+    }
+
     private function run_(string $scenario): string
     {
         file_put_contents($this->file, $scenario);

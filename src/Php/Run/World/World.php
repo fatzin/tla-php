@@ -12,7 +12,11 @@ namespace TlaPhp\Php\Run\World;
 final class World
 {
     /** Operations other processes can come between. */
-    public const array STEPS = ['sql', 'statement', 'commit', 'rollback', 'step', 'sleep', 'cache_get', 'cache_put', 'cache_add', 'cache_forget', 'cache_increment', 'cache_flush', 'cache_untag', 'cache_expire', 'cache_forget_if', 'lock_get', 'lock_block', 'lock_wait', 'lock_release', 'lock_refresh', 'redis', 'redis_read', 'file', 'file_read', 'push', 'job_release', 'job_fail'];
+    public const array STEPS = ['sql', 'statement', 'commit', 'rollback', 'step', 'call', 'sleep', 'cache_get', 'cache_put', 'cache_add', 'cache_forget', 'cache_increment', 'cache_flush', 'cache_untag', 'cache_expire', 'cache_forget_if', 'lock_get', 'lock_block', 'lock_wait', 'lock_release', 'lock_refresh', 'redis', 'redis_read', 'file', 'file_read', 'push', 'job_release', 'job_fail'];
+    /** What becomes of a call to another system: it goes well, it never gets there, or the work is done and nobody hears of it. */
+    public const int ANSWERED = 0;
+    public const int REFUSED = 1;
+    public const int UNANSWERED = 2;
     /** Operations that change nothing, allowed in invariants. */
     private const array READS = ['now', 'rows', 'recorded', 'answers', 'waiting', 'failed', 'cache_get', 'cache_ttl', 'columns', 'tables', 'catalog', 'cache_lock_owner', 'dialect', 'redis_read', 'file_read'];
 
@@ -245,6 +249,8 @@ final class World
                 return array_values($db->getCommitted($args[0]));
             case 'step':
                 return null;
+            case 'call':
+                return self::ANSWERED;
             case 'sleep':
                 $state['now'] += $args[0];
                 return null;
@@ -456,7 +462,7 @@ final class World
         $show = static fn (mixed $value) => is_string($value) && strlen($value) > 60 ? "'" . substr($value, 0, 57) . "...'" : (is_string($value) ? "'{$value}'" : json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR));
         return match ($operation) {
             'sql', 'statement' => $this->describeStatement($operation, $args),
-            'step' => (string) $args[0],
+            'step', 'call' => (string) $args[0],
             'sleep' => $args[0] === 0 ? 'pause' : "sleep {$args[0]} s",
             'cache_get' => "cache: read {$show($args[0])}",
             'cache_put' => "cache: write {$show($args[0])} = {$show($args[1])}",

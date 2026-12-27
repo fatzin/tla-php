@@ -72,6 +72,8 @@ Only those arguments are tried, so a default value that is not among them is not
 
 Parameters of type `bool`, an enum, or a PHPDoc `int<0, 5>` or `'a'|'b'` need no
 attribute. A PHPDoc range or literal type on a property is checked like an invariant.
+What a method returns is compared with its `@return` too, when that says more than PHP checks, such as
+`list<int>` or `int<0, 5>`. Another value is a warning in the notes, and no error.
 Temporal properties are only checked when the search ends without another error;
 otherwise the report lists them under "Not checked".
 

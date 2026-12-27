@@ -19,7 +19,7 @@ tla php scenarios/X.php                     runs it; a directory runs all of the
 tla skill                                   installs the skill for coding agents
 ```
 
-Options of `tla php`: `--class Name`, `--project DIR` (when the scenario is outside of the application), `--crashes 1`, `--redeliveries 1`, `--serial`,
+Options of `tla php`: `--class Name`, `--project DIR` (when the scenario is outside of the application), `--crashes 1`, `--redeliveries 1`, `--failures 1`, `--serial`,
 `--isolation read-committed|repeatable-read|serializable`, `--database mysql|postgres`, `--max-states N` (200000), `--max-seconds N`, `--memory 8G`, `--json`, `--github` (annotations in GitHub Actions).
 
 A scenario without #[Invariant], #[AtEnd] and #[Eventually] is checked against the queue: two at once must end as if one came after the other (exit code 12
@@ -291,7 +291,7 @@ A file with functions and no class is checked the same way: its state is the glo
 
 Attributes, in `TlaPhp\Php\Attribute`:
 
-- `#[Scenario(isolation: 'read committed', workers: 1, crashes: 0, redeliveries: 0, delays: [], database: null)]` on the class
+- `#[Scenario(isolation: 'read committed', workers: 1, crashes: 0, redeliveries: 0, delays: [], database: null, failures: 0)]` on the class
 - `#[Process(times: 1)]` a method that is one request, command or other process. Parameters are services, by type. Each process has its own services
 - `#[Invariant]` returns bool; checked after every step on what is committed
 - `#[AtEnd]` returns bool; checked when every process and job has finished
@@ -321,7 +321,7 @@ A step is one SQL statement, commit, cache or Redis operation, lock, push to a q
 
 1. State the rule in a sentence. 2. `tla new`, and run it: does it reach the last write? 3. Put the values at the limit (one in stock), both processes at the same row.
 4. Write the property about what was sold, charged or sent, not only about the counter. 5. For a bug: follow the steps, fix the code and not the scenario, run it again.
-6. Without a bug: remove the lock for a moment and see the scenario fail. 7. `--crashes 1` with two commits or another system, `--redeliveries 1` and `#[Scenario(workers: 2)]` with jobs and webhooks.
+6. Without a bug: remove the lock for a moment and see the scenario fail. 7. `--crashes 1` with two commits or another system, `--failures 1` when something outside is asked (HTTP, mail, a queue), `--redeliveries 1` and `#[Scenario(workers: 2)]` with jobs and webhooks.
 
 Before you call a counterexample a bug, try to prove it wrong. The rule must be one that somebody promised (docs, comments, tests), not one you expect. Look for the
 reason of the code: what looks careless may keep one user from the data of another. Check that a real caller can make these calls, that your fakes do what the real

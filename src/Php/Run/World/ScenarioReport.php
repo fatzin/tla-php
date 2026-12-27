@@ -22,6 +22,7 @@ final readonly class ScenarioReport
      * @param array<string, mixed> $settings
      * @param list<string> $neverFinished methods and jobs that ended with an exception in every order
      * @param array<string, array{int, string, ?string}> $alwaysRefused methods whose requests got only answers from 400 on, in every order: the status, the request and why
+     * @param bool $nothingChanged whether no process changed anything, in any order
      * @param list<list<string>> $serialEndings what the processes change when one comes after the other, when they never end as they did here
      */
     public function __construct(
@@ -44,6 +45,7 @@ final readonly class ScenarioReport
         public array $neverFinished = [],
         public array $serialEndings = [],
         public array $alwaysRefused = [],
+        public bool $nothingChanged = false,
     ) {
     }
 
@@ -54,7 +56,7 @@ final readonly class ScenarioReport
             foreach ($this->alwaysRefused as $method => [$status, $request, $why]) {
                 $lines[] = "WARNING: {$request} in {$method} answered {$status} every time, so it never did its work. Nothing below says that it works." . ($why === null || $why === '' ? '' : "\n  It said: {$why}");
             }
-            $lines[] = $this->alwaysRefused !== [] && $this->neverFinished === [] ? "No other error found in {$this->class}." : Report::getHeadline($this->class, $this->neverFinished);
+            $lines[] = $this->alwaysRefused !== [] && $this->neverFinished === [] ? "No other error found in {$this->class}." : Report::getHeadline($this->class, $this->neverFinished, $this->nothingChanged);
             foreach ($this->properties as $property) {
                 $lines[] = "  holds: {$property->getLabel($this->getShortName())}, line {$property->line}";
             }
@@ -133,6 +135,7 @@ final readonly class ScenarioReport
             'problem' => $this->problem === null ? null : ['message' => $this->problem, 'file' => $this->place[0] ?? null, 'line' => $this->place[1] ?? null],
             'violated' => $this->violated,
             'neverFinished' => $this->neverFinished,
+            'nothingChanged' => $this->nothingChanged,
             'alwaysRefused' => array_map(static fn (array $answer) => ['status' => $answer[0], 'request' => $answer[1], 'why' => $answer[2]], $this->alwaysRefused),
             'serialEndings' => $this->serialEndings,
             'trace' => $this->trace,

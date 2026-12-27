@@ -274,6 +274,7 @@ In a fake, these say what may happen:
 | Call | Meaning |
 | --- | --- |
 | `Model::step('charges 30')` | A step of its own: others may run before it, and a process may die after it |
+| `Model::call('charge 30', fn () => ..., new Timeout())` | Another system does what the closure says, and gives what it returns. With `failures: 1` the call may throw the exception: see [Calls that fail](#calls-that-fail) |
 | `Model::choose(['paid', 'declined'])` | Any of these values. All are tried |
 | `Model::mayThrow(new Timeout())` | Goes well or throws. Both are tried |
 | `Model::record('charges', $id)` | What the other system remembers |
@@ -281,7 +282,7 @@ In a fake, these say what may happen:
 
 HTTP clients of the frameworks have their own fakes: `Http::fake()` in Laravel, `MockHttpClient` in Symfony, `MockHandler` of Guzzle.
 
-A provider that takes the money and does not answer in time is worth trying. Record the charge first, and then `Model::mayThrow()`.
+A provider that takes the money and does not answer in time is worth trying: `--failures 1` does that to every call.
 
 ## Things that go wrong
 
@@ -289,13 +290,40 @@ A provider that takes the money and does not answer in time is worth trying. Rec
 | --- | --- |
 | `crashes: 1` | One process may die between any two steps. Its transaction is rolled back, and the job of a dead worker is delivered again |
 | `redeliveries: 1` | One job may be delivered twice |
+| `failures: 1` | One call to another system fails: see [Calls that fail](#calls-that-fail) |
 | `workers: 2` | Two workers take jobs at the same time |
 | `delays: [90]` | 90 seconds may pass at any moment, for locks and keys that expire. Otherwise time only moves when nothing else can |
 | `isolation: 'repeatable read'` | The isolation level: `read committed`, `repeatable read` or `serializable`. Without it, the default of the database: `repeatable read` for MySQL, `read committed` for PostgreSQL |
 | `serial: true` | Every order has to end as if one process came after the other: see [Without a rule](#without-a-rule) |
 | `database: 'postgres'` | `mysql` or `postgres`. Without it, what the project's configuration says |
 
-On the command line, `--crashes`, `--redeliveries`, `--isolation`, `--serial` and `--database` replace those of the attribute, so one scenario answers several questions.
+On the command line, `--crashes`, `--redeliveries`, `--failures`, `--isolation`, `--serial` and `--database` replace those of the attribute, so one scenario answers several questions.
+
+### Calls that fail
+
+With `failures: 1` one call to another system fails, at any place and in one of two ways:
+
+- **It never gets there**: the server cannot be reached, and nothing was done.
+- **It gets there and is done, and the answer is lost**: the customer has paid, and your code sees a timeout. The two look the same to the code, so whoever tries again pays twice.
+
+| What fails | What your code sees |
+| --- | --- |
+| Requests to `$app->http(...)`, through the clients of Laravel, Symfony and Guzzle, and `curl_exec()` | Their own exceptions, such as `ConnectionException` and `TransportException`, or `false` and `curl_errno()` |
+| Mail of Laravel and Symfony, with the transports `smtp`, `sendmail` and `log` | The `TransportException` of the mailer |
+| A job or message for a queue outside of the database | `RedisException` in Laravel, `TransportException` in Messenger |
+| `Model::call()` in a fake of your own | The exception that you give it |
+
+It takes a rule to find something, since a call can also fail when one process comes after the other:
+
+```php
+#[AtEnd]
+public function isPaidOnce(): bool
+{
+    return count(Model::recorded('charges')) <= 1;
+}
+```
+
+Redis, the cache and the database do not fail. A mail that Laravel gives to an API, such as that of Mailgun, is a request.
 
 ## What one step is
 

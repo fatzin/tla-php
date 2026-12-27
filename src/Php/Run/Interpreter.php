@@ -1115,6 +1115,8 @@ final class Interpreter
     public array $standIns = [];
     /** @var array{string, int}|null where to say something is wrong when only the framework's code is running */
     public ?array $home = null;
+    /** Whether calls to other systems may fail in this scenario. */
+    public bool $hasFailures = false;
 
     /** @return array{string, int} the file and line running now, in the project's code when it called a stub */
     public function where(): array

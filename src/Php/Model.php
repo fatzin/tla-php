@@ -22,6 +22,15 @@ final class Model
         throw self::outside();
     }
 
+    /**
+     * Asks another system for something, and gives what the closure returns, which stands for its work. With `failures` in
+     * #[Scenario] or `--failures 1` the call may also fail with the exception: before the work, or after it with the answer lost.
+     */
+    public static function call(string $what, \Closure $work, \Throwable $exception): mixed
+    {
+        throw self::outside();
+    }
+
     /** A point where the other processes may run: a call to another system, for example. */
     public static function step(string $what): void
     {

@@ -71,8 +71,8 @@ final class Application
                                                  (--workers are processes of this computer;
                                                  #[Scenario(workers: 2)] are those of the queue)
           tla php <File.php | directory> [--class Name] [--json] [--isolation LEVEL] [--crashes N]
-                    [--redeliveries N] [--serial] [--max-states N] [--max-seconds N]
-                    [--database mysql|postgres] [--project DIR]
+                    [--redeliveries N] [--failures N] [--serial] [--max-states N]
+                    [--max-seconds N] [--database mysql|postgres] [--project DIR]
                                                  Run classes with #[Scenario]: the requests,
                                                  commands and jobs of an application, in every
                                                  order, on a model of its database and queue

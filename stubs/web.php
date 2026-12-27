@@ -365,7 +365,9 @@ function session_set_save_handler(...$arguments): bool
 /** Sends nothing: the scenario has it in Model::recorded('mail'). */
 function mail(string $to, string $subject, string $message, array|string $additional_headers = [], string $additional_params = ''): bool
 {
-    \TlaPhp\op('step', "send mail to {$to}: {$subject}");
+    if (\TlaPhp\op('call', "send mail to {$to}: {$subject}") === 1) {
+        return false;
+    }
     \TlaPhp\op('record', 'mail', $to);
     return true;
 }
@@ -391,6 +393,7 @@ final class CurlHandle
     public array $options_ = [];
     public array $info_ = [];
     public int $errno_ = 0;
+    public string $error_ = '';
 }
 function curl_init(?string $url = null): CurlHandle|false
 {
@@ -420,7 +423,13 @@ function curl_exec(CurlHandle $handle): string|bool
         $headers['authorization'] = 'Basic ' . base64_encode($options[CURLOPT_USERPWD]);
     }
     $url = (string) ($options[CURLOPT_URL] ?? '');
-    [$status, $text, $answered] = \TlaPhp\Php\App::web_($method, $url, ['headers' => $headers, 'body' => is_array($body) ? $body : (string) $body]);
+    $handle->errno_ = 0;
+    try {
+        [$status, $text, $answered] = \TlaPhp\Php\App::web_($method, $url, ['headers' => $headers, 'body' => is_array($body) ? $body : (string) $body]);
+    } catch (\TlaPhp\Php\App\NoAnswer $error) {
+        [$handle->errno_, $handle->error_, $handle->info_] = [$error->getCode(), $error->getMessage(), ['url' => $url, 'http_code' => 0, 'total_time' => 0.1]];
+        return false;
+    }
     $handle->info_ = ['url' => $url, 'content_type' => $answered['content-type'] ?? null, 'http_code' => $status, 'total_time' => 0.1, 'size_download' => (float) strlen($text), 'redirect_count' => 0, 'primary_ip' => '127.0.0.1'];
     $head = "HTTP/1.1 {$status} \r\n";
     foreach ($answered as $name => $value) {
@@ -458,7 +467,7 @@ function curl_getinfo(CurlHandle $handle, ?int $option = null): mixed
     };
 }
 function curl_errno(CurlHandle $handle): int { return $handle->errno_; }
-function curl_error(CurlHandle $handle): string { return $handle->errno_ === 0 ? '' : 'The requested URL returned error: ' . ($handle->info_['http_code'] ?? 0); }
+function curl_error(CurlHandle $handle): string { return $handle->errno_ !== CURLE_HTTP_RETURNED_ERROR ? ($handle->errno_ === 0 ? '' : $handle->error_) : 'The requested URL returned error: ' . ($handle->info_['http_code'] ?? 0); }
 function curl_strerror(int $error_code): ?string { return $error_code === 0 ? 'No error' : "Error {$error_code}"; }
 function curl_escape(CurlHandle $handle, string $string): string|false { return rawurlencode($string); }
 function curl_unescape(CurlHandle $handle, string $string): string|false { return rawurldecode($string); }

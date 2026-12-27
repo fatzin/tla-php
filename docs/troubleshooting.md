@@ -49,7 +49,10 @@ scenario sends too little: `Request::create('/', 'POST', ['quantity' => 1])`.
 
 > WARNING: POST /orders/1/pay in pay() answered 409 every time, so it never did its work.
 
-The scenario proves nothing yet. The exceptions are listed below the result, and what the application said is below the warning. The usual reasons are a missing row, a user who is not logged in, a rule of
+> WARNING: nothing changed in anything that was tried, so only the state at the start was looked at.
+
+The scenario proves nothing yet. The exceptions are listed below the result, and what the application said is below the warning. When nothing changed, look for
+the `if` that was never true, and give `setUp()` or the constructor what it asks for. The usual reasons are a missing row, a user who is not logged in, a rule of
 validation that the request breaks, and a role that the user does not have.
 
 ## The search does not end
@@ -67,6 +70,7 @@ validation that the request breaks, and a role that the user does not have.
 - **Is the property too weak?** `stock >= 0` is true when an order got lost. Compare the number of orders with what is left.
 - **Is it the level of isolation?** Try `--isolation repeatable-read` and `read-committed`.
 - **Is it a crash, or a second delivery?** Try `--crashes 1` and `--redeliveries 1`.
+- **Is it another system that does not answer?** Try `--failures 1`.
 - **Is it in the notes?** A listener that could not be read does not run.
 
 ## It finds something, and it cannot happen

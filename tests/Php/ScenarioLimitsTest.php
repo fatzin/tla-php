@@ -31,6 +31,19 @@ final class ScenarioLimitsTest extends TestCase
         self::assertSame(0, $this->runCode($scenario, before: sprintf($handler, 'throw new \RuntimeException()'))->exitCode);
     }
 
+    public function testSaysThatNothingChanged(): void
+    {
+        $code = '#[Scenario] class S { #[Process(times: 2)] public function buy() { if (\Illuminate\Support\Facades\Cache::get("open")) { \Illuminate\Support\Facades\Cache::increment("sold"); } } %s }';
+        $report = $this->runCode(sprintf($code, ''));
+        self::assertSame([0, true], [$report->exitCode, $report->nothingChanged]);
+        self::assertStringStartsWith("WARNING: nothing changed in anything that was tried, so only the state at the start was looked at. Nothing below says that it works.\n", $report->toText());
+        // With another that does its work, a note says who did not.
+        $report = $this->runCode(sprintf($code, '#[Process] public function other() { \Illuminate\Support\Facades\Cache::put("a", 1); }'));
+        self::assertSame([0, false], [$report->exitCode, $report->nothingChanged]);
+        self::assertStringContainsString('buy() changed nothing, in any order. ', $report->toText());
+        self::assertStringNotContainsString('other() changed nothing', $report->toText());
+    }
+
     /** @return iterable<string, array{string, string, list<string>}> */
     public static function provideDumps(): iterable
     {

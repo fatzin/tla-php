@@ -415,7 +415,7 @@ class StreamHandler extends \TlaPhp\Php\App\GuzzleWeb {}
 }
 
 namespace Symfony\Component\Mailer\Transport\Smtp {
-/** A server of mail that takes every message. */
+/** A server of mail that takes every message, unless it is one of the calls that fail. */
 class EsmtpTransport extends \Symfony\Component\Mailer\Transport\AbstractTransport
 {
     const IS_SHARED = true;
@@ -423,7 +423,23 @@ class EsmtpTransport extends \Symfony\Component\Mailer\Transport\AbstractTranspo
     public function __toString(): string { return "smtp://{$this->host}"; }
     public function getStream(): object { return new \stdClass(); }
     public function __call(string $name, array $arguments): static { return $this; }
-    protected function doSend(\Symfony\Component\Mailer\SentMessage $message): void {}
+    protected function doSend(\Symfony\Component\Mailer\SentMessage $message): void { \TlaPhp\Php\App\Mails::take($message->getEnvelope(), $message->getOriginalMessage()); }
+}
+}
+
+namespace Illuminate\Mail\Transport {
+/** What a developer has instead of a server of mail, and stands for one. */
+class LogTransport implements \Stringable, \Symfony\Component\Mailer\Transport\TransportInterface
+{
+    public function __construct(protected $logger) {}
+    public function send(\Symfony\Component\Mime\RawMessage $message, ?\Symfony\Component\Mailer\Envelope $envelope = null): ?\Symfony\Component\Mailer\SentMessage
+    {
+        $sent = new \Symfony\Component\Mailer\SentMessage($message, $envelope ?? \Symfony\Component\Mailer\Envelope::create($message));
+        \TlaPhp\Php\App\Mails::take($sent->getEnvelope(), $message);
+        return $sent;
+    }
+    public function logger() { return $this->logger; }
+    public function __toString(): string { return 'log'; }
 }
 }
 

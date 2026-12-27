@@ -108,7 +108,7 @@ final class PhpCommand
             } elseif ($option === '--stuck') {
                 $this->findStuck = true;
                 $this->classOptions[] = $option;
-            } elseif (in_array($option, ['--isolation', '--database', '--crashes', '--redeliveries', '--max-states', '--max-seconds'], true)) {
+            } elseif (in_array($option, ['--isolation', '--database', '--crashes', '--redeliveries', '--failures', '--max-states', '--max-seconds'], true)) {
                 $value = $arguments[++$i] ?? null;
                 if ($option === '--database' && !in_array($value, ['mysql', 'postgres'], true)) {
                     return '--database needs mysql or postgres.';
@@ -169,7 +169,7 @@ final class PhpCommand
             return '--github adds lines to the report for people, so it does not go with --json.';
         }
         return $this->file === null
-            ? "Usage: tla php File.php [--class Name] [--json | --github] [--memory 4G]\n  a class:   [--write directory] [--stuck] [--workers N|auto] [--max-states N] [--max-seconds N]\n  scenarios: [--isolation LEVEL] [--database mysql|postgres] [--crashes N] [--redeliveries N] [--serial] [--max-states N]\n             [--max-seconds N]\n             [--project DIR], the application when the scenario is not inside of it; a directory runs all scenarios in it"
+            ? "Usage: tla php File.php [--class Name] [--json | --github] [--memory 4G]\n  a class:   [--write directory] [--stuck] [--workers N|auto] [--max-states N] [--max-seconds N]\n  scenarios: [--isolation LEVEL] [--database mysql|postgres] [--crashes N] [--redeliveries N] [--failures N] [--serial]\n             [--max-states N] [--max-seconds N]\n             [--project DIR], the application when the scenario is not inside of it; a directory runs all scenarios in it"
             : null;
     }
 

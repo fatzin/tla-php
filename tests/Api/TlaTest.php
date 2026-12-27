@@ -43,8 +43,8 @@ final class TlaTest extends TestCase
         yield 'a scenario' => ['api/Voucher.php', new PhpOptions(), []];
         yield 'a scenario with all options' => [
             'api/Voucher.php',
-            new PhpOptions(class: 'Voucher', project: self::FIXTURES . '/php', database: 'postgres', isolation: 'repeatable-read', crashes: 1, redeliveries: 1, serial: true, maxStates: 5000, maxSeconds: 60, memory: '1G'),
-            ['--class', 'Voucher', '--project', self::FIXTURES . '/php', '--database', 'postgres', '--isolation', 'repeatable-read', '--crashes', '1', '--redeliveries', '1', '--serial', '--max-states', '5000', '--max-seconds', '60', '--memory', '1G'],
+            new PhpOptions(class: 'Voucher', project: self::FIXTURES . '/php', database: 'postgres', isolation: 'repeatable-read', crashes: 1, redeliveries: 1, serial: true, maxStates: 5000, maxSeconds: 60, memory: '1G', failures: 1),
+            ['--class', 'Voucher', '--project', self::FIXTURES . '/php', '--database', 'postgres', '--isolation', 'repeatable-read', '--crashes', '1', '--redeliveries', '1', '--serial', '--max-states', '5000', '--max-seconds', '60', '--memory', '1G', '--failures', '1'],
         ];
         yield 'a scenario, with a limit' => ['api/Voucher.php', new PhpOptions(maxStates: 3), ['--max-states', '3']];
         yield 'a directory' => ['scenarios/plain', new PhpOptions(), []];

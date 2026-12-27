@@ -12,6 +12,7 @@ use TlaPhp\Error\TlaAssertionError;
 use TlaPhp\Error\TlaError;
 use TlaPhp\Error\TlaEvaluationError;
 use TlaPhp\Eval\Model;
+use TlaPhp\Php\Run\Objects\ObjectChecker;
 use TlaPhp\Syntax\Ast\Expr;
 use TlaPhp\Syntax\Parser;
 use TlaPhp\Value\BoolValue;
@@ -33,6 +34,10 @@ final class ClassChecker
     private const int GROWTH = 100;
     /** Calls to try when looking for one of each method that does not throw. */
     private const int FINISHING = 20_000;
+    /** In how many states to compare what methods return with their PHPDoc. */
+    private const int COMPARING = 2_000;
+    /** How many of them to make only to see whether each changes something. */
+    private const int CHANGING = 5_000;
 
     private readonly Model $model;
     private readonly CheckerOutput $output;
@@ -85,7 +90,8 @@ final class ClassChecker
                 . 'No error was found in the others, which proves nothing about the rest; use fewer values or a #[Constraint], or raise --max-seconds', null, null, $notChecked);
         }
         if ($result->exitCode === 0) {
-            return $this->report($result, 'ok', null, null, null, $notChecked, neverFinished: $this->findNeverFinished());
+            [$neverFinished, $idle, $nothingChanged] = $this->findIdle();
+            return $this->report($result, 'ok', null, null, null, $notChecked, neverFinished: $neverFinished, moreNotes: [...$idle, ...$this->findBrokenPromises()], nothingChanged: $nothingChanged);
         }
 
         $steps = $this->readSteps();
@@ -112,14 +118,15 @@ final class ClassChecker
      * @param list<array{?Call, array<string, Value>}> $steps
      * @param list<Check> $alsoViolated
      * @param list<string> $neverFinished
+     * @param list<string> $moreNotes
      */
-    private function report(CheckResult $result, string $status, ?string $problem, ?array $place, ?Check $violated, array $notChecked, array $steps = [], ?Call $failed = null, array $alsoViolated = [], array $neverFinished = []): Report
+    private function report(CheckResult $result, string $status, ?string $problem, ?array $place, ?Check $violated, array $notChecked, array $steps = [], ?Call $failed = null, array $alsoViolated = [], array $neverFinished = [], array $moreNotes = [], bool $nothingChanged = false): Report
     {
         $loopCall = null;
         if ($this->output->loopLabel !== null && $steps !== []) {
             $loopCall = $this->readCall($this->output->loopLabel, end($steps)[1]);
         }
-        return new Report($this->translation, $result, $status, $problem, $place, $violated, $steps, $failed, $this->output->loopsTo, $loopCall, $notChecked, $alsoViolated, $neverFinished);
+        return new Report($this->translation, $result, $status, $problem, $place, $violated, $steps, $failed, $this->output->loopsTo, $loopCall, $notChecked, $alsoViolated, $neverFinished, $moreNotes, $nothingChanged);
     }
 
     /**
@@ -401,10 +408,18 @@ final class ClassChecker
             && str_contains(implode("\n", $this->output->errors), stripslashes(basename($call->thrown['file'])) . ":{$call->thrown['line']}: {$call->method->getLabel()} throws " . substr(Tla::string($call->thrown['class']), 1, -1));
     }
 
-    /** @return list<string> methods that threw in every call of every state, so that nothing says what they do */
-    private function findNeverFinished(): array
+    /**
+     * The methods of which nothing says what they do.
+     *
+     * @return array{list<string>, list<string>, bool} those that threw in every call of every state, what to say of those that
+     *   could change the object and never did, and whether that is all that could
+     */
+    private function findIdle(): array
     {
         $waiting = $this->translation->actions;
+        $find = fn (string $name) => $this->translation->class->getMethod($name)?->node;
+        $writers = array_filter(array_map(static fn (Action $action) => Writes::find($action->method->node, $find), $this->translation->actions), is_int(...));
+        $idle = $writers;
         $variables = array_keys($this->translation->properties);
         $states = array_filter([$this->findFirstState()]);
         if ($this->translation->constructor !== null) {
@@ -420,13 +435,15 @@ final class ClassChecker
         $seen = [];
         $budget = self::FINISHING;
         // Nearly always over in the first states.
-        for ($at = 0; $waiting !== [] && isset($states[$at]); $at++) {
+        for ($at = 0; ($waiting !== [] || $idle !== []) && isset($states[$at]); $at++) {
             if (!$this->isInside($states[$at])) {
                 continue;
             }
             foreach ($this->translation->actions as $name => $action) {
                 foreach ($this->enumerate($action) as $arguments) {
-                    if (--$budget < 0) {
+                    if (--$budget < 0 || ($waiting === [] && $budget < self::FINISHING - self::CHANGING)) {
+                        // Too few were seen to say that they never do.
+                        $idle = [];
                         break 3;
                     }
                     [$call, $after] = $this->perform($action, $arguments, $states[$at]);
@@ -434,6 +451,9 @@ final class ClassChecker
                         unset($waiting[$name]);
                     }
                     $key = (new TupleValue($after))->getKey();
+                    if ($key !== (new TupleValue(array_values($states[$at])))->getKey()) {
+                        unset($idle[$name]);
+                    }
                     if (!isset($seen[$key])) {
                         $seen[$key] = true;
                         $states[] = array_combine($variables, $after);
@@ -442,7 +462,34 @@ final class ClassChecker
             }
         }
         $limit = $budget < 0 ? ' (in the first ' . self::FINISHING . ' calls)' : '';
-        return [...$this->translation->neverFinished, ...array_values(array_map(static fn (Action $action) => $action->method->getLabel() . $limit, $waiting))];
+        $told = [];
+        foreach (array_diff_key($idle, $waiting) as $name => $line) {
+            $method = $this->translation->actions[$name]->method;
+            $told[] = Report::describeIdle($method->getLabel(), $method->class->file, $line);
+        }
+        return [
+            [...$this->translation->neverFinished, ...array_values(array_map(static fn (Action $action) => $action->method->getLabel() . $limit, $waiting))],
+            $told,
+            $told !== [] && count($told) === count($writers),
+        ];
+    }
+
+    /**
+     * The translation has what methods change, and not what those return that change nothing: their code is run for that.
+     *
+     * @return list<string> notes
+     */
+    private function findBrokenPromises(): array
+    {
+        $class = $this->translation->class;
+        if (array_filter($class->methods, static fn (MethodInfo $method) => $method->node->isPublic() && Promise::read($method->node) !== null) === []) {
+            return [];
+        }
+        try {
+            return ObjectChecker::check($class->file, $class->name, false, self::COMPARING, null, null, static fn (ObjectChecker $checker) => $checker->findBrokenPromises());
+        } catch (TlaError $error) {
+            return ["What the methods return was not compared with their PHPDoc: {$error->getMessage()}"];
+        }
     }
 
     /** @param array<string, Value> $state */

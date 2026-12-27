@@ -629,6 +629,7 @@ interface ExceptionInterface extends \Throwable {}
 interface UnrecoverableExceptionInterface extends \Throwable {}
 interface RecoverableExceptionInterface extends \Throwable { public function getRetryDelay(): ?int; }
 class RuntimeException extends \RuntimeException implements ExceptionInterface {}
+class TransportException extends RuntimeException {}
 class LogicException extends \LogicException implements ExceptionInterface {}
 class NoHandlerForMessageException extends LogicException {}
 class UnrecoverableMessageHandlingException extends RuntimeException implements UnrecoverableExceptionInterface {}
@@ -1010,7 +1011,9 @@ class MessageBus implements MessageBusInterface
                 $envelope = $this->handle_($envelope->with(new Stamp\ReceivedStamp($transport)));
                 continue;
             }
-            \TlaPhp\op('push', substr($message::class, (strrpos($message::class, '\\') ?: -1) + 1), ['runner' => self::class, 'class' => $message::class, 'body' => ['message' => \TlaPhp\freeze($message), 'transport' => $transport]], $delay === null ? 0 : (int) ceil($delay->getDelay() / 1000), self::isInDatabase($transport), self::lease($transport));
+            $name = substr($message::class, (strrpos($message::class, '\\') ?: -1) + 1);
+            $give = fn () => \TlaPhp\op('push', $name, ['runner' => self::class, 'class' => $message::class, 'body' => ['message' => \TlaPhp\freeze($message), 'transport' => $transport]], $delay === null ? 0 : (int) ceil($delay->getDelay() / 1000), self::isInDatabase($transport), self::lease($transport));
+            self::isInDatabase($transport) ? $give() : \TlaPhp\Php\Model::ask_("give the queue {$name}", $give, fn () => new Exception\TransportException('The queue did not answer'), false);
             $class = self::senderClass($transport);
             $envelope = $class === null ? $envelope : $envelope->with(new Stamp\SentStamp($class, $transport));
         }
@@ -1431,7 +1434,10 @@ class MockHttpClient implements \Symfony\Contracts\HttpClient\HttpClientInterfac
     public function __construct($responseFactory = null, ?string $baseUri = 'https://example.com') { $this->factory = $responseFactory; }
     public function request(string $method, string $url, array $options = []): \Symfony\Contracts\HttpClient\ResponseInterface
     {
-        \TlaPhp\op('step', "{$method} {$url}");
+        return \TlaPhp\Php\Model::ask_("{$method} {$url}", fn () => $this->answer_($method, $url, $options), fn (bool $isDone) => new Exception\TransportException($isDone ? "Idle timeout reached for \"{$url}\"." : "Couldn't connect to server for \"{$url}\"."));
+    }
+    private function answer_(string $method, string $url, array $options): \Symfony\Contracts\HttpClient\ResponseInterface
+    {
         $factory = $this->factory;
         return $factory instanceof \Closure ? $factory($method, $url, $options) : (is_array($factory) ? (array_shift($this->factory) ?? throw new Exception\TransportException('The response factory iterator passed to MockHttpClient is empty.')) : ($factory ?? new Response\MockResponse()));
     }
@@ -1447,7 +1453,12 @@ class Email extends RawMessage { public function __call(string $method, array $a
 namespace Symfony\Bridge\Twig\Mime { class TemplatedEmail extends \Symfony\Component\Mime\Email {} }
 namespace Symfony\Component\Mailer {
 interface MailerInterface { const MODELLED_BY = Mailer::class; }
-class Mailer implements MailerInterface { public function send($message, $envelope = null): void { \TlaPhp\op('step', 'send mail'); \TlaPhp\op('record', 'mail', $message::class); } }
+class Mailer implements MailerInterface { public function send($message, $envelope = null): void { \TlaPhp\Php\Model::ask_('send mail', fn () => \TlaPhp\op('record', 'mail', $message::class), fn () => new \Symfony\Component\Mailer\Exception\TransportException('The mail server did not answer')); } }
+}
+namespace Symfony\Component\Mailer\Exception {
+interface ExceptionInterface extends \Throwable {}
+interface TransportExceptionInterface extends ExceptionInterface {}
+class TransportException extends \RuntimeException implements TransportExceptionInterface {}
 }
 
 namespace Symfony\Component\Validator {

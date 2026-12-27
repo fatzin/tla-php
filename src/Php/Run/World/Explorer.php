@@ -40,7 +40,7 @@ final class Explorer
     private array $nodes = [];
     /** @var array<string, int> nodes by the node before and the answer */
     private array $nodeIds = [];
-    /** @var list<array{world: array<string, mixed>, at: list<int>, jobs: array<int, array<string, mixed>>, left: array{int, int, int}, first: list<int>, wrote: array<int, bool>, quiet: list<string>}> `first` are those that were given a lock and go on before anyone else, `wrote` something so far (false until its transaction is committed), and `quiet` ended without that */
+    /** @var list<array{world: array<string, mixed>, at: list<int>, jobs: array<int, array<string, mixed>>, left: array{int, int, int, int}, first: list<int>, wrote: array<int, bool>, quiet: list<string>}> `first` are those that were given a lock and go on before anyone else, `wrote` something so far (false until its transaction is committed), and `quiet` ended without that */
     private array $states = [];
     /** @var list<array{int, array{process: string, file: ?string, line: ?int, what: string, result: ?string}}|null> how each state was first reached */
     private array $from = [];
@@ -70,6 +70,8 @@ final class Explorer
     /** @var array<string, string> the classes that #[Bind] gives, by what they stand for */
     private array $given = [];
     private bool $takesJobs = false;
+    /** Whether a process asked another system for something. */
+    private bool $hasCalls = false;
     private int $generated = 0;
     private int $endings = 0;
     /** @var list<array<string, mixed>> where the processes can begin */
@@ -95,8 +97,8 @@ final class Explorer
     private array $changed = [];
     /** The first ending that no serial order has, when it is only told and not a failure. */
     private ?int $outOfOrder = null;
-    /** @var array{isolation: ?string, workers: int, crashes: int, redeliveries: int, delays: list<int>, database: ?string, serial: ?bool} */
-    private array $settings = ['isolation' => null, 'workers' => 1, 'crashes' => 0, 'redeliveries' => 0, 'delays' => [], 'database' => null, 'serial' => null];
+    /** @var array{isolation: ?string, workers: int, crashes: int, redeliveries: int, delays: list<int>, database: ?string, serial: ?bool, failures: int} */
+    private array $settings = ['isolation' => null, 'workers' => 1, 'crashes' => 0, 'redeliveries' => 0, 'delays' => [], 'database' => null, 'serial' => null, 'failures' => 0];
 
     /**
      * @param array<string, mixed> $overrides settings given on the command line
@@ -142,6 +144,7 @@ final class Explorer
         if (!in_array($this->settings['database'], ['mysql', 'postgres'], true)) {
             throw new PhpSourceError("There is no database '{$this->settings['database']}': use mysql or postgres", $scenario->file, $scenario->node->getStartLine());
         }
+        $this->interpreter->hasFailures = $this->settings['failures'] > 0;
         $this->settings['isolation'] ??= $this->settings['database'] === 'postgres' ? Database::READ_COMMITTED : Database::REPEATABLE_READ;
         $this->world = new World($this->settings['isolation'], $this->settings['database']);
         $this->readMethods();
@@ -216,7 +219,7 @@ final class Explorer
         if ($this->world->state['queue'] === [] && array_filter($this->processes, static fn (array $process) => $process['spec'][0] === 'method') === []) {
             throw new PhpSourceError("{$this->scenario->shortName} has no #[Process] method, and setUp() put no job in the queue: nothing would run", $this->scenario->file, $this->scenario->node->getStartLine());
         }
-        $first = ['world' => $this->world->state, 'at' => [], 'jobs' => [], 'left' => [$this->settings['crashes'], $this->settings['redeliveries'], 0], 'first' => [], 'wrote' => [], 'quiet' => []];
+        $first = ['world' => $this->world->state, 'at' => [], 'jobs' => [], 'left' => [$this->settings['crashes'], $this->settings['redeliveries'], 0, $this->settings['failures']], 'first' => [], 'wrote' => [], 'quiet' => []];
         $starts = [[$first, []]];
         foreach ($this->processes as $index => $process) {
             $next = [];
@@ -486,7 +489,7 @@ final class Explorer
     /**
      * Does the operations of a process that happen together with its last step.
      *
-     * @param array{world: array<string, mixed>, at: list<int>, jobs: array<int, array<string, mixed>>, left: array{int, int, int}, first: list<int>} $state
+     * @param array{world: array<string, mixed>, at: list<int>, jobs: array<int, array<string, mixed>>, left: array{int, int, int, int}, first: list<int>} $state
      * @param list<string> $chosen
      * @return list<array{array<string, mixed>, list<string>}> the states it can come to, each with what was chosen on the way
      */
@@ -550,6 +553,10 @@ final class Explorer
             $state['at'][$process] = $this->follow($state['at'][$process], ['ok', false], $state['world']['now']);
             return [[['ok', false], $state]];
         }
+        if ($wait->operation === 'call') {
+            $this->hasCalls = true;
+            return $this->call($state, $process);
+        }
         $this->world->state = $state['world'];
         $this->world->database->written = 0;
         try {
@@ -567,6 +574,24 @@ final class Explorer
             }
             $after['at'][$process] = $this->follow($state['at'][$process], $answer, $after['world']['now']);
             $results[] = [$answer, $after];
+        }
+        return $results;
+    }
+
+    /**
+     * Another system is asked: every way it can go, as long as failures are left.
+     *
+     * @param array<string, mixed> $state
+     * @return list<array{list<mixed>, array<string, mixed>}>
+     */
+    private function call(array $state, int $process): array
+    {
+        $results = [];
+        foreach ($state['left'][3] > 0 ? [World::ANSWERED, World::REFUSED, World::UNANSWERED] : [World::ANSWERED] as $fate) {
+            $after = $state;
+            $after['left'][3] -= $fate === World::ANSWERED ? 0 : 1;
+            $after['at'][$process] = $this->follow($state['at'][$process], ['ok', $fate], $state['world']['now']);
+            $results[] = [['ok', $fate], $after];
         }
         return $results;
     }
@@ -970,6 +995,9 @@ final class Explorer
             return $answer[2];
         }
         $value = $answer[1];
+        if ($operation === 'call') {
+            return [World::ANSWERED => null, World::REFUSED => 'fails: it never gets there', World::UNANSWERED => 'fails: it gets there and is done, and the answer is lost'][$value];
+        }
         if ($operation === 'job_release') {
             return $value === false ? 'nothing, as another worker has it' : null;
         }
@@ -1414,7 +1442,7 @@ final class Explorer
         if ($status === 'ok') {
             $this->noteExceptions();
             $this->noteBroken();
-            foreach ($this->program->isWhole ? array_keys($this->changed, false, true) : [] as $what) {
+            foreach (array_keys($this->changed, false, true) as $what) {
                 $this->notes["{$what} changed nothing, in any order. If it should have, setUp() may not have given it anything to do, and nothing here says that its work is right"] = true;
             }
         }
@@ -1455,9 +1483,16 @@ final class Explorer
         $notes[] = 'Database: ' . ($settings['database'] === 'postgres' ? 'PostgreSQL' : 'MySQL') . "{$where}, {$settings['isolation']} " . ($settings['isolation'] === Database::REPEATABLE_READ && $settings['database'] === 'mysql' ? '(its default; --isolation read-committed tries what many servers are set to). ' : '(--isolation changes it). ')
             . ($settings['crashes'] > 0 ? "Up to {$settings['crashes']} processes may die half-way." : 'No process dies half-way (--crashes 1 tries that).')
             . ($settings['redeliveries'] > 0 ? " Up to {$settings['redeliveries']} jobs are delivered twice." : ' The queue delivers each job once (--redeliveries 1 tries twice).')
+            . match (true) {
+                $settings['failures'] > 0 && !$this->hasCalls => ' Nobody called another system, so no failure of one was tried.',
+                $settings['failures'] === 1 => ' One call to another system may fail, before or after it did its work.',
+                $settings['failures'] > 0 => " Up to {$settings['failures']} calls to other systems may fail, before or after these did their work.",
+                $this->hasCalls => ' No call to another system fails (--failures 1 tries that).',
+                default => '',
+            }
             . ($this->takesJobs && $this->settings['workers'] === 1 ? ' One worker takes the jobs (#[Scenario(workers: 2)] has two).' : '');
         $depth = $this->depths === [] ? 0 : max($this->depths);
-        return new ScenarioReport($this->scenario->name, $this->scenario->file, $status, $exitCode, $problem, $place, $violated, $trace, $this->properties, $this->exceptions, $notes, $settings, count($this->states), $this->generated, $depth, $this->endings, $status === 'ok' ? array_keys(array_filter($this->finished, static fn (bool $isFinished) => !$isFinished)) : [], $ways, $status === 'ok' ? array_filter($this->refused) : []);
+        return new ScenarioReport($this->scenario->name, $this->scenario->file, $status, $exitCode, $problem, $place, $violated, $trace, $this->properties, $this->exceptions, $notes, $settings, count($this->states), $this->generated, $depth, $this->endings, $status === 'ok' ? array_keys(array_filter($this->finished, static fn (bool $isFinished) => !$isFinished)) : [], $ways, $status === 'ok' ? array_filter($this->refused) : [], $status === 'ok' && $this->changed !== [] && !in_array(true, $this->changed, true) && in_array(true, $this->finished, true) && array_diff_key($this->finished, $this->changed) === []);
     }
 
     /** @return array<string, mixed> */

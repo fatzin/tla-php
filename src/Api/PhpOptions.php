@@ -24,6 +24,7 @@ final readonly class PhpOptions
      * @param string|null $memory the memory that PHP may use during the check, such as 512M. Null leaves the limit of the program as it is
      * @param bool $stuck whether an object that no call can change any more is an error; for a class
      * @param int|null $workers processes that check a class
+     * @param int|null $failures calls to other systems that may fail, before or after these did their work
      * @throws InvalidOptions
      */
     public function __construct(
@@ -39,6 +40,7 @@ final readonly class PhpOptions
         public ?string $memory = '4G',
         public bool $stuck = false,
         public ?int $workers = null,
+        public ?int $failures = null,
     ) {
         if (!in_array($database, [null, 'mysql', 'postgres'], true)) {
             throw new InvalidOptions("There is no database '{$database}': use mysql or postgres.");
@@ -46,7 +48,7 @@ final readonly class PhpOptions
         if (!in_array($isolation, [null, 'read-committed', 'repeatable-read', 'serializable'], true)) {
             throw new InvalidOptions("There is no isolation level '{$isolation}': use read-committed, repeatable-read or serializable.");
         }
-        self::checkNumbers(['crashes' => $crashes, 'redeliveries' => $redeliveries, 'maxStates' => $maxStates, 'maxSeconds' => $maxSeconds], 0);
+        self::checkNumbers(['crashes' => $crashes, 'redeliveries' => $redeliveries, 'failures' => $failures, 'maxStates' => $maxStates, 'maxSeconds' => $maxSeconds], 0);
         self::checkNumbers(['workers' => $workers], 1);
         self::checkMemory($memory);
     }

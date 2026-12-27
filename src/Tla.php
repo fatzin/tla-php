@@ -45,6 +45,7 @@ final class Tla
             'database' => $options->database,
             'crashes' => $options->crashes,
             'redeliveries' => $options->redeliveries,
+            'failures' => $options->failures,
             'serial' => $options->serial ?: null,
         ], static fn (mixed $value) => $value !== null);
         $scenarioOptions = array_map(static fn (string $name) => "--{$name}", [...array_keys($settings), ...($project === null ? [] : ['project'])]);

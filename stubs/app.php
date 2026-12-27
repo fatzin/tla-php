@@ -77,8 +77,7 @@ final class App
         if (self::$web_ === null) {
             \TlaPhp\invalid("The application sends {$method} {$url} to another server. Say what it answers, in boot() of the scenario: \$app->http(fn (\$method, \$url) => ['ok' => true])");
         }
-        \TlaPhp\op('step', "send {$method} {$url}");
-        $answer = (self::$web_)($method, $url, $options);
+        $answer = Model::ask_("send {$method} {$url}", fn () => (self::$web_)($method, $url, $options), fn (bool $isDone) => new App\NoAnswer($isDone, $url));
         if ($answer instanceof Answer) {
             return [$answer->status, $answer->body, array_change_key_case($answer->headers) + ['content-type' => json_validate($answer->body) ? 'application/json' : 'text/html']];
         }
@@ -1276,6 +1275,10 @@ final class Laravel implements Framework
 
     private static function noteMail(object $event): void
     {
+        if (Mails::$isTold) {
+            Mails::$isTold = false;
+            return;
+        }
         $message = $event->message;
         $to = implode(', ', array_map(fn ($address) => $address->getAddress(), [...$message->getTo(), ...$message->getCc(), ...$message->getBcc()]));
         \TlaPhp\op('step', "send mail to {$to}" . ($message->getSubject() === null ? '' : ": {$message->getSubject()}"));
@@ -1540,7 +1543,9 @@ final class LaravelQueue extends \Illuminate\Queue\Queue implements \Illuminate\
         } else {
             \TlaPhp\note("After how long the queue {$this->connectionName} gives a job that is still running to another worker is not modelled.");
         }
-        return \TlaPhp\op('push', class_basename($content['displayName'] ?? 'job'), ['runner' => self::class, 'class' => $content['data']['commandName'] ?? '', 'body' => ['payload' => $payload, 'connection' => $this->connectionName, 'queue' => $name]], $delay, $driver === 'database', $lease);
+        $job = class_basename($content['displayName'] ?? 'job');
+        $push = fn () => \TlaPhp\op('push', $job, ['runner' => self::class, 'class' => $content['data']['commandName'] ?? '', 'body' => ['payload' => $payload, 'connection' => $this->connectionName, 'queue' => $name]], $delay, $driver === 'database', $lease);
+        return $driver === 'database' ? $push() : \TlaPhp\Php\Model::ask_("give the queue {$job}", $push, fn () => $driver === 'redis' ? new \RedisException('Connection lost') : new \RuntimeException('The queue did not answer'), false);
     }
 
     /** What `queue:work` does with one job. */
@@ -1577,6 +1582,29 @@ final class LaravelJob extends \Illuminate\Queue\Jobs\Job implements \Illuminate
     }
 }
 
+/** Another server that cannot be reached, or that did its work and whose answer got lost: `code` is what curl calls it. */
+final class NoAnswer extends \RuntimeException
+{
+    public function __construct(bool $isDone, string $url)
+    {
+        $isDone ? parent::__construct("Operation timed out after 30001 milliseconds with 0 bytes received for {$url}", CURLE_OPERATION_TIMEDOUT) : parent::__construct("Failed to connect to {$url}: Connection refused", CURLE_COULDNT_CONNECT);
+    }
+}
+
+/** What takes mail. */
+abstract class Mails
+{
+    /** Whether it was told already, for those who hear of a mail after it was sent. */
+    public static bool $isTold = false;
+    public static function take(\Symfony\Component\Mailer\Envelope $envelope, object $message): void
+    {
+        $to = implode(', ', array_map(fn ($address) => $address->getAddress(), $envelope->getRecipients()));
+        $subject = $message instanceof \Symfony\Component\Mime\Email ? $message->getSubject() : null;
+        \TlaPhp\Php\Model::ask_("send mail to {$to}" . ($subject === null ? '' : ": {$subject}"), fn () => \TlaPhp\op('record', 'mail', $to), fn (bool $isDone) => new \Symfony\Component\Mailer\Exception\TransportException($isDone ? 'Connection to the mail server has been closed unexpectedly.' : 'Connection could not be established with the mail server'));
+        self::$isTold = true;
+    }
+}
+
 /** What other servers answer, for Guzzle. */
 abstract class GuzzleWeb
 {
@@ -1585,6 +1613,8 @@ abstract class GuzzleWeb
     {
         try {
             [$status, $body, $headers] = \TlaPhp\Php\App::web_($request->getMethod(), (string) $request->getUri(), ['body' => (string) $request->getBody(), 'headers' => $request->getHeaders()]);
+        } catch (NoAnswer $error) {
+            return \GuzzleHttp\Promise\Create::rejectionFor(new \GuzzleHttp\Exception\ConnectException("cURL error {$error->getCode()}: {$error->getMessage()}", $request, null, ['errno' => $error->getCode(), 'error' => $error->getMessage()]));
         } catch (\Throwable $error) {
             return \GuzzleHttp\Promise\Create::rejectionFor($error);
         }
@@ -1616,7 +1646,9 @@ final class SymfonyTransport implements \Symfony\Component\Messenger\Transport\T
             \TlaPhp\op('job_fail', ['name' => $name, 'job' => $job]);
             return $envelope;
         }
-        $id = \TlaPhp\op('push', $name, $job, (int) ceil($delay / 1000), str_starts_with($this->dsn, 'doctrine:'));
+        $isInDatabase = str_starts_with($this->dsn, 'doctrine:');
+        $push = fn () => \TlaPhp\op('push', $name, $job, (int) ceil($delay / 1000), $isInDatabase);
+        $id = $isInDatabase ? $push() : \TlaPhp\Php\Model::ask_("give the queue {$name}", $push, fn () => new \Symfony\Component\Messenger\Exception\TransportException('The queue did not answer'), false);
         return $envelope->with(new \Symfony\Component\Messenger\Stamp\TransportMessageIdStamp($id));
     }
     public function get(int $fetchSize = 1): iterable
@@ -1652,11 +1684,7 @@ final class SymfonyMail extends \Symfony\Component\Mailer\Transport\AbstractTran
     public function __toString(): string { return explode(':', $this->dsn)[0] . '://'; }
     protected function doSend(\Symfony\Component\Mailer\SentMessage $message): void
     {
-        $to = implode(', ', array_map(fn ($address) => $address->getAddress(), $message->getEnvelope()->getRecipients()));
-        $original = $message->getOriginalMessage();
-        $subject = $original instanceof \Symfony\Component\Mime\Email ? $original->getSubject() : null;
-        \TlaPhp\op('step', "send mail to {$to}" . ($subject === null ? '' : ": {$subject}"));
-        \TlaPhp\op('record', 'mail', $to);
+        Mails::take($message->getEnvelope(), $message->getOriginalMessage());
     }
 }
 
@@ -1666,7 +1694,11 @@ final class SymfonyWeb extends \Symfony\Component\HttpClient\MockHttpClient impl
     public function setLogger(\Psr\Log\LoggerInterface $logger): void {}
     public static function answer(string $method, string $url, array $options = []): object
     {
-        [$status, $body, $headers] = \TlaPhp\Php\App::web_($method, $url, $options);
+        try {
+            [$status, $body, $headers] = \TlaPhp\Php\App::web_($method, $url, $options);
+        } catch (NoAnswer $error) {
+            return new \Symfony\Component\HttpClient\Response\MockResponse('', ['error' => $error->getMessage()]);
+        }
         return new \Symfony\Component\HttpClient\Response\MockResponse($body, ['http_code' => $status, 'response_headers' => $headers]);
     }
 }

@@ -203,6 +203,9 @@ final class PhpCheck
         foreach ($data['neverFinished'] as $method) {
             $warnings[] = "{$method} threw every time, and never did its work";
         }
+        if (($data['nothingChanged'] ?? false) === true) {
+            $warnings[] = Report::NOTHING_CHANGED;
+        }
         foreach ($data['alwaysRefused'] ?? [] as $method => ['status' => $status, 'request' => $request]) {
             $warnings[] = "{$request} in {$method} answered {$status} every time, so it never did its work";
         }

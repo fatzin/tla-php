@@ -22,6 +22,7 @@ final readonly class Scenario
      * @param ?bool $serial whether every order has to end as if one process came after the other, in whatever order; without it, only
      *     when no method says what must be true, and with a warning otherwise
      * @param ?string $database mysql or postgres; without it, what the configuration of the project says, or else mysql
+     * @param int $failures how many calls to other systems (HTTP, mail, a queue) may fail, before or after these did their work
      */
     public function __construct(
         public ?string $isolation = null,
@@ -31,6 +32,7 @@ final readonly class Scenario
         public array $delays = [],
         public ?string $database = null,
         public ?bool $serial = null,
+        public int $failures = 0,
     ) {
     }
 }

@@ -26,6 +26,7 @@ final readonly class ObjectReport
      * @param list<string> $notes
      * @param list<array{name: string, file: string, line: int}> $alsoViolated the other invariants that do not hold in the last state
      * @param list<string> $neverFinished methods that threw in every call
+     * @param bool $nothingChanged whether no method that could change the object ever did
      */
     public function __construct(
         public string $class,
@@ -49,6 +50,7 @@ final readonly class ObjectReport
         public int $depth,
         public array $alsoViolated = [],
         public array $neverFinished = [],
+        public bool $nothingChanged = false,
     ) {
     }
 
@@ -56,7 +58,7 @@ final readonly class ObjectReport
     {
         $lines = [];
         if ($this->problem === null) {
-            $lines[] = Report::getHeadline($this->class, $this->neverFinished);
+            $lines[] = Report::getHeadline($this->class, $this->neverFinished, $this->nothingChanged);
             foreach ($this->checked as $check) {
                 $lines[] = "  holds: {$check['name']}, line {$check['line']}";
             }
@@ -140,6 +142,7 @@ final readonly class ObjectReport
             'violated' => $this->violated,
             'alsoViolated' => $this->alsoViolated,
             'neverFinished' => $this->neverFinished,
+            'nothingChanged' => $this->nothingChanged,
             'trace' => array_map(static fn (array $step) => ['call' => $step['call'], 'properties' => (object) array_map(static fn (array $value) => $value[1], $step['state'])], $this->steps),
             'failedCall' => $this->failedCall['call'] ?? null,
             'loop' => $this->loopsTo === null ? null : ['backToStep' => $this->loopsTo, 'call' => $this->loopCall['call'] ?? null],

@@ -21,6 +21,8 @@ use TlaPhp\Php\CheckerOutput;
 use TlaPhp\Php\DocTypeParser;
 use TlaPhp\Php\Kind;
 use TlaPhp\Php\PhpSourceError;
+use TlaPhp\Php\Promise;
+use TlaPhp\Php\Report;
 use TlaPhp\Php\Run\AttributeRules;
 use TlaPhp\Php\Run\Budget;
 use TlaPhp\Php\Run\ClassDef;
@@ -38,6 +40,7 @@ use TlaPhp\Php\Run\World\Copier;
 use TlaPhp\Php\Throws;
 use TlaPhp\Php\TranslationFailure;
 use TlaPhp\Php\Type;
+use TlaPhp\Php\Writes;
 use TlaPhp\Syntax\Parser;
 
 /**
@@ -102,6 +105,12 @@ final class ObjectChecker
     private ?array $failure = null;
     /** @var array<string, true> the actions that returned at least once */
     private array $finished = [];
+    /** @var array<string, Promise> what the PHPDoc of the actions says that they return */
+    private array $promises = [];
+    /** @var array<string, string> what to say of each action that returned something else */
+    private array $broken = [];
+    /** @var array<string, true> the actions that changed something at least once */
+    private array $changing = [];
     /** @var array<int, array<string, true>> the actions that returned, or changed something, in each state */
     private array $alive = [];
     private int $generated = 0;
@@ -266,6 +275,17 @@ final class ObjectChecker
         });
     }
 
+    /**
+     * The methods that return something else than their PHPDoc says, for a class with an exact translation, which looks only at what they change.
+     *
+     * @return list<string> notes
+     */
+    public function findBrokenPromises(): array
+    {
+        $report = $this->run();
+        return $this->broken === [] && $report->exitCode !== 0 ? ['What the methods return was compared with their PHPDoc only in the first ' . count($this->states) . ' states'] : array_values($this->broken);
+    }
+
     private function readMembers(): void
     {
         foreach ($this->class->methods as $key => $method) {
@@ -387,6 +407,7 @@ final class ObjectChecker
             $this->skipped[] = self::join(array_values($helpers)) . ': only called by the other functions, for lack of values';
         }
         $this->actions = array_diff_key($this->actions, $pure, $inherited, $helpers);
+        $this->promises = array_filter(array_map(static fn (FunctionDef $method) => Promise::read($method->node), $this->actions));
         if ($errors !== []) {
             throw new TranslationFailure($errors);
         }
@@ -561,6 +582,11 @@ final class ObjectChecker
             }
             if ($result instanceof Lambda) {
                 $this->interpreter->notes["{$method->getLabel()} returns a closure, which is not called: what it would do is not in the model"] = true;
+            }
+            $key = strtolower($method->name);
+            $promise = $this->promises[$key] ?? null;
+            if ($promise !== null && !isset($this->broken[$key]) && !$promise->isKept($result)) {
+                $this->broken[$key] = "WARNING: {$method->getLabel()} returned " . Memory::show($result, $this->interpreter) . ', and its PHPDoc in ' . basename($method->file) . ":{$method->getLine()} says {$promise}";
             }
             $returns = $method->returnType instanceof Node\Identifier ? $method->returnType->toLowerString() : null;
             if (!in_array($returns, ['void', 'never'], true) && !($returns === null && $method->returnType === null && $result === null)) {
@@ -762,7 +788,7 @@ final class ObjectChecker
         $number = $this->numbers[$key] ??= count($this->states);
         if ($before !== null && $number !== $before) {
             $this->moves[$action][$before][$number] ??= $call;
-            $this->alive[$before][$action] = true;
+            $this->alive[$before][$action] = $this->changing[$action] = true;
         }
         if (!$isNew) {
             return null;
@@ -1158,6 +1184,22 @@ final class ObjectChecker
         if ($checked === []) {
             $notes[] = "{$this->class->file}:{$this->class->node->getStartLine()}: {$this->class->shortName} " . ($this->functions === null ? 'has nothing to check; mark a boolean method' : 'have nothing to check; mark a boolean function') . ' with #[Invariant]';
         }
-        return new ObjectReport($this->class->name, $this->class->file, $status, $exitCode, $problem, $place, $violated, $steps, $failedCall, $loopsTo, $loopCall, $checked, $notChecked, $this->skipped, $notes, $this->constraints !== [], count($inside), $this->generated, $inside === [] ? 0 : max(array_intersect_key($this->depths, $inside)), $alsoViolated, $status === 'ok' ? array_values(array_map(static fn (FunctionDef $method) => $method->getLabel(), array_diff_key($this->actions, $this->finished))) : []);
+        array_push($notes, ...array_values($this->broken));
+        $writers = $status === 'ok' ? $this->findWriters() : [];
+        $idle = array_intersect_key(array_diff_key($writers, $this->changing), $this->finished);
+        foreach ($idle as $key => $line) {
+            $notes[] = Report::describeIdle($this->actions[$key]->getLabel(), $this->actions[$key]->file, $line);
+        }
+        return new ObjectReport($this->class->name, $this->class->file, $status, $exitCode, $problem, $place, $violated, $steps, $failedCall, $loopsTo, $loopCall, $checked, $notChecked, $this->skipped, $notes, $this->constraints !== [], count($inside), $this->generated, $inside === [] ? 0 : max(array_intersect_key($this->depths, $inside)), $alsoViolated, $status === 'ok' ? array_values(array_map(static fn (FunctionDef $method) => $method->getLabel(), array_diff_key($this->actions, $this->finished))) : [], $idle !== [] && count($idle) === count($writers));
+    }
+
+    /** @return array<string, int> the actions that plainly can change the object, and the line where */
+    private function findWriters(): array
+    {
+        $find = function (string $name): ?Node\Stmt\ClassMethod {
+            $node = $this->class->getMethod($name)?->node;
+            return $node instanceof Node\Stmt\ClassMethod ? $node : null;
+        };
+        return array_filter(array_map(static fn (FunctionDef $method) => $method->node instanceof Node\Stmt\ClassMethod ? Writes::find($method->node, $find) : null, $this->actions), is_int(...));
     }
 }

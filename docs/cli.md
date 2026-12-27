@@ -83,6 +83,7 @@ Runs the classes with `#[Scenario]` in a file or a directory. A class without on
 | `--isolation LEVEL` | `read-committed`, `repeatable-read` or `serializable`. Without it, the default of the database |
 | `--crashes N` | Processes that may die between two steps |
 | `--redeliveries N` | Jobs that may be delivered twice |
+| `--failures N` | Calls to other systems (HTTP, mail, a queue) that may fail, before or after these did their work |
 | `--serial` | Every order has to end [as if one process came after the other](scenarios.md#without-a-rule), also when the scenario has rules |
 | `--max-states N` | Ends the search after N states: 200,000 |
 | `--max-seconds N` | Ends each search after N seconds, with exit code 2 |
@@ -123,6 +124,7 @@ the report to the summary of the job. The [GitHub Action](ci.md) uses it.
 | `problem` | `message`, `file` and `line` of the property that is false |
 | `trace` | The steps: `process`, `what`, `result`, `file`, `line`, `changes` |
 | `neverFinished` | Processes that threw in every order |
+| `nothingChanged` | `true` when no process changed anything, so that only the start was looked at |
 | `alwaysRefused` | Processes whose requests were answered with 400 or more in every order: `status`, `request` and `why`. They checked nothing |
 | `notes` | What was assumed |
 | `states` | How many were visited |

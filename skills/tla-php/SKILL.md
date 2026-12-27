@@ -44,7 +44,7 @@ No: a pure function, a page that only reads, validation, layout. Write a normal 
    finds what is wrong for one request alone, and run it again. A `WARNING` in the notes says that the queue would end otherwise: `--serial` shows how.
 7. **If it finds something**, follow the steps in the code, and go through "Before you call it a bug" below. Then fix the code, never the scenario, and run it again.
 8. **If it finds nothing**, prove that the scenario could: remove the lock or the condition for a moment and see it fail. Put it back.
-9. **Try what else happens**: `--crashes 1` when there are two commits or another system, `--redeliveries 1` and `#[Scenario(workers: 2)]` for jobs and webhooks: the queue has one worker otherwise, `--isolation repeatable-read` for MySQL.
+9. **Try what else happens**: `--crashes 1` when there are two commits or another system, `--failures 1` when something outside is asked, such as a payment provider or a mail server, `--redeliveries 1` and `#[Scenario(workers: 2)]` for jobs and webhooks: the queue has one worker otherwise, `--isolation repeatable-read` for MySQL.
 
 ## Before you call it a bug
 

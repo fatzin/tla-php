@@ -51,6 +51,8 @@ final class GithubLog
             $lines .= $this->annotate('warning', ['file' => $report['file'] ?? null, 'line' => 1], "{$name}: some calls threw every time", $text);
         } elseif ($exitCode === 0 && ($report['alwaysRefused'] ?? []) !== []) {
             $lines .= $this->annotate('warning', ['file' => $report['file'] ?? null, 'line' => 1], "{$name}: some requests were refused every time", $text);
+        } elseif ($exitCode === 0 && ($report['nothingChanged'] ?? false) === true) {
+            $lines .= $this->annotate('warning', ['file' => $report['file'] ?? null, 'line' => 1], "{$name}: nothing changed in any call", $text);
         }
         if ($this->summary !== '' && !isset($this->told[$name])) {
             $this->told[$name] = true;

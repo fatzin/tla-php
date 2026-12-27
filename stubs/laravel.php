@@ -4880,7 +4880,9 @@ class Dispatcher implements \Illuminate\Contracts\Bus\QueueingDispatcher
             }
             $delay = $job->delay ?? null;
             $delay = $delay instanceof \DateTimeInterface ? max(0, $delay->getTimestamp() - time()) : ($delay instanceof \DateInterval ? now()->add($delay)->getTimestamp() - time() : (int) $delay);
-            return \TlaPhp\op('push', class_basename(method_exists($job, 'displayName') ? $job->displayName() : $job::class), ['runner' => \Illuminate\Queue\Worker::class, 'class' => $job::class, 'body' => \Illuminate\Queue\Worker::pack($job)], $delay, self::isInDatabase(), self::lease($job));
+            $name = class_basename(method_exists($job, 'displayName') ? $job->displayName() : $job::class);
+            $give = fn () => \TlaPhp\op('push', $name, ['runner' => \Illuminate\Queue\Worker::class, 'class' => $job::class, 'body' => \Illuminate\Queue\Worker::pack($job)], $delay, self::isInDatabase(), self::lease($job));
+            return self::isInDatabase() ? $give() : \TlaPhp\Php\Model::ask_("give the queue {$name}", $give, fn () => new \RedisException('Connection lost'), false);
         };
         $connection = $isSync ? 'sync' : config('queue.default', 'database');
         if (($job->afterCommit ?? null) === true || (($job->afterCommit ?? null) === null && ($job instanceof \Illuminate\Contracts\Queue\ShouldQueueAfterCommit || config("queue.connections.{$connection}.after_commit", false)))) {
@@ -6083,8 +6085,7 @@ class Mailable implements \Illuminate\Contracts\Mail\Mailable
                 $this->{$method}();
             }
         }
-        \TlaPhp\op('step', 'send mail ' . class_basename($this));
-        \TlaPhp\op('record', 'mail', static::class);
+        \TlaPhp\Php\Model::ask_('send mail ' . class_basename($this), fn () => \TlaPhp\op('record', 'mail', static::class), fn () => new \Symfony\Component\Mailer\Exception\TransportException('The mail server did not answer'));
     }
     public function queue($queue = null)
     {
@@ -6382,8 +6383,7 @@ class ChannelManager
             if ($message instanceof \Illuminate\Mail\Mailable) {
                 return $message->send(app(\Illuminate\Mail\Mailer::class));
             }
-            \TlaPhp\op('step', 'send mail ' . class_basename($notification));
-            \TlaPhp\op('record', 'mail', $notification::class);
+            \TlaPhp\Php\Model::ask_('send mail ' . class_basename($notification), fn () => \TlaPhp\op('record', 'mail', $notification::class), fn () => new \Symfony\Component\Mailer\Exception\TransportException('The mail server did not answer'));
 
             return;
         }
@@ -9619,12 +9619,13 @@ class Factory
     {
         foreach ($this->fakes as $pattern => $answer) {
             if ($pattern === '*' || \Illuminate\Support\Str::is(\Illuminate\Support\Str::startsWith($pattern, ['http://', 'https://', '*']) ? $pattern : "*{$pattern}", $url)) {
-                \TlaPhp\op('step', "{$method} {$url}");
                 $request = new ModelledRequest($method, $url, $data, $headers);
-                while ($answer instanceof \Closure || $answer instanceof ResponseSequence) {
-                    $answer = $answer($request);
-                }
-                $answer = $answer instanceof Response ? $answer : new Response($answer);
+                $answer = \TlaPhp\Php\Model::ask_("{$method} {$url}", function () use ($answer, $request) {
+                    while ($answer instanceof \Closure || $answer instanceof ResponseSequence) {
+                        $answer = $answer($request);
+                    }
+                    return $answer instanceof Response ? $answer : new Response($answer);
+                }, fn (bool $isDone) => new ConnectionException($isDone ? "cURL error 28: Operation timed out for {$url}" : "cURL error 7: Failed to connect to {$url}"));
                 $this->recorded[] = [$request, $answer];
 
                 return $answer;

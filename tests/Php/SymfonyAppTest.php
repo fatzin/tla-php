@@ -353,6 +353,28 @@ final class SymfonyAppTest extends TestCase
         self::assertSame(1, substr_count($text, '/slots/9/take: 401'), $text);
     }
 
+    /** The code of the application sees what it would see of a server that does not answer, though that did its work. */
+    public function testCallsToOtherSystemsFail(): void
+    {
+        $scenario = <<<'PHP'
+            <?php
+            use TlaPhp\Php\{App, Model, Rows};
+            use TlaPhp\Php\Attribute\{AtEnd, Process, Scenario};
+            #[Scenario(failures: 1)] final class Failing
+            {
+                public function boot(App $app): void { $app->http(function () { Model::record('done'); return ['rate' => 2]; }); }
+                public function setUp(): void { Rows::add(\App\Entity\Purchase::class); }
+                #[Process] public function rate(App $app): void { $answer = $app->post('/orders/1/rate'); Model::record('said', $answer->status); }
+                #[AtEnd] public function isKnown(): bool { return %s; }
+            }
+            PHP;
+        $text = $this->run_(sprintf($scenario, "Model::recorded('done') === [] || Model::recorded('said') === [200]"));
+        self::assertStringStartsWith('Not true when everything has finished: Failing::isKnown()', $text);
+        self::assertStringContainsString('-> fails: it gets there and is done, and the answer is lost', $text);
+        self::assertStringContainsString('said: + 502', $text);
+        self::assertStringContainsString('-> fails: it never gets there', $this->run_(sprintf($scenario, "Model::recorded('done') !== []")));
+    }
+
     private function run_(string $scenario): string
     {
         file_put_contents($this->file, $scenario);

@@ -2060,6 +2060,23 @@ final class Model
         }
     }
 
+    /** Asks another system: with failures, it may fail before the work or after it. */
+    public static function call(string $what, \Closure $work, \Throwable $exception): mixed { return self::ask_($what, $work, fn () => $exception); }
+
+    /**
+     * Another system does something. The exception is made for whether it did its work, and nobody heard of it. What is
+     * no step of its own, as a job for a queue, is one only when it may fail.
+     */
+    public static function ask_(string $what, \Closure $work, \Closure $fail, bool $isStep = true): mixed
+    {
+        $fate = $isStep || \TlaPhp\has_failures() ? \TlaPhp\op('call', $what) : 0;
+        if ($fate === 1) {
+            throw $fail(false);
+        }
+        $result = $work();
+        return $fate === 2 ? throw $fail(true) : $result;
+    }
+
     /** A point where the other processes may run: a call to another system, for example. */
     public static function step(string $what): void { \TlaPhp\op('step', $what); }
 

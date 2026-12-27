@@ -66,7 +66,7 @@ foreach ($report->results as $result) {
 Plain\Transfer: no-error-found, 34 states
 ```
 
-`PhpOptions` has `class`, `project`, `database`, `isolation`, `crashes`, `redeliveries`, `serial`, `maxStates`, `maxSeconds`, `memory`, `stuck` and `workers`.
+`PhpOptions` has `class`, `project`, `database`, `isolation`, `crashes`, `redeliveries`, `serial`, `maxStates`, `maxSeconds`, `memory`, `stuck`, `workers` and `failures`.
 
 `SpecificationOptions` has `config`, `deadlock`, `workers`, `seed`, `simulate`, `depth`, `maxDepth` (`-dfid`), `invariants` (`-inv`), `liveness` (`-lncheck`), `maxSetSize` and `memory`. The options
 that print more or write files, such as `-dump` and `-coverage`, are only on the command line.
@@ -102,7 +102,7 @@ use TlaPhp\Tla;
 
 require 'vendor/autoload.php';
 
-file_put_contents('Counter.php', '<?php final class Counter { private int $count = 0; public function reset(): void { $this->count = 0; } }');
+file_put_contents('Counter.php', '<?php final class Counter { private int $count = 0; public function reset(): void { $this->count = 1; } }');
 $report = Tla::checkPhp('Counter.php');
 
 var_dump($report->exitCode, $report->isSuccess(), $report->verdict === Verdict::Warned);

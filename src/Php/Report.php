@@ -11,6 +11,9 @@ use TlaPhp\Value\Value;
 /** The result of checking a class, in terms of its PHP. */
 final readonly class Report
 {
+    /** Why it says little that nothing was found. */
+    public const string NOTHING_CHANGED = 'nothing changed in anything that was tried, so only the state at the start was looked at';
+
     /**
      * @param string $status ok, violation, stuck, incomplete or error
      * @param string|null $problem one sentence on what went wrong
@@ -21,6 +24,8 @@ final readonly class Report
      * @param list<string> $notChecked
      * @param list<Check> $alsoViolated the other invariants that do not hold in the last state
      * @param list<string> $neverFinished methods that threw in every call
+     * @param list<string> $moreNotes what the search showed, after those of the translation
+     * @param bool $nothingChanged whether no method that could change the object ever did
      */
     public function __construct(
         public Translation $translation,
@@ -36,6 +41,8 @@ final readonly class Report
         public array $notChecked,
         public array $alsoViolated = [],
         public array $neverFinished = [],
+        public array $moreNotes = [],
+        public bool $nothingChanged = false,
     ) {
     }
 
@@ -45,7 +52,7 @@ final readonly class Report
         $lines = [];
         if ($this->problem === null) {
             $held = array_filter($this->translation->checks, fn (Check $check) => !in_array($check->label, $this->notChecked, true));
-            $lines[] = self::getHeadline($class->name, $this->neverFinished);
+            $lines[] = self::getHeadline($class->name, $this->neverFinished, $this->nothingChanged);
             foreach ($held as $check) {
                 $lines[] = "  holds: {$check->label}, line {$check->line}";
             }
@@ -75,7 +82,7 @@ final readonly class Report
         } elseif ($this->loopsTo !== null) {
             $lines[] = sprintf('%3d. no other call is made', $next);
         }
-        foreach (['Not checked:' => $this->notChecked, 'Not in the model:' => $this->translation->skipped, 'Notes:' => $this->translation->notes] as $title => $items) {
+        foreach (['Not checked:' => $this->notChecked, 'Not in the model:' => $this->translation->skipped, 'Notes:' => [...$this->translation->notes, ...$this->moreNotes]] as $title => $items) {
             if ($items !== []) {
                 $lines[] = '';
                 $lines[] = $title;
@@ -95,10 +102,19 @@ final readonly class Report
      *
      * @param list<string> $neverFinished
      */
-    public static function getHeadline(string $class, array $neverFinished): string
+    public static function getHeadline(string $class, array $neverFinished, bool $nothingChanged = false): string
     {
-        return $neverFinished === [] ? "No error found in {$class}."
-            : 'WARNING: ' . implode(', ', $neverFinished) . ' threw every time, and never did its work. Nothing below says that it works.' . "\nNo other error found in {$class}.";
+        return match (true) {
+            $neverFinished !== [] => 'WARNING: ' . implode(', ', $neverFinished) . ' threw every time, and never did its work. Nothing below says that it works.' . "\nNo other error found in {$class}.",
+            $nothingChanged => 'WARNING: ' . self::NOTHING_CHANGED . ". Nothing below says that it works.\nNo other error found in {$class}.",
+            default => "No error found in {$class}.",
+        };
+    }
+
+    /** What to say of a method that could change its object, and did not in any call. */
+    public static function describeIdle(string $method, string $file, int $line): string
+    {
+        return "{$method} never changed anything, in any state that was reached, though " . basename($file) . ":{$line} would. What it does then was not looked at";
     }
 
     private function formatCall(int $number, ?Call $call): string
@@ -181,13 +197,14 @@ final readonly class Report
             'violated' => $this->violated === null ? null : $describe($this->violated),
             'alsoViolated' => array_map($describe, $this->alsoViolated),
             'neverFinished' => $this->neverFinished,
+            'nothingChanged' => $this->nothingChanged,
             'trace' => $trace,
             'failedCall' => $this->failedCall?->toArray(),
             'loop' => $this->loopsTo === null ? null : ['backToStep' => $this->loopsTo, 'call' => $this->loopCall?->toArray()],
             'checked' => array_values(array_map($describe, array_filter($this->translation->checks, fn (Check $check) => !in_array($check->label, $this->notChecked, true)))),
             'notChecked' => $this->notChecked,
             'notInModel' => $this->translation->skipped,
-            'notes' => $this->translation->notes,
+            'notes' => [...$this->translation->notes, ...$this->moreNotes],
             'isBounded' => $this->translation->isBounded,
             'states' => ['distinct' => $this->result->distinct, 'generated' => $this->result->generated, 'depth' => $this->result->depth],
         ];

@@ -2,8 +2,15 @@
 
 ## Not released
 
+New:
+
+- The report starts with a warning when nothing changed in anything that was tried: a class whose methods never got past an `if`, or a scenario whose `setUp()` gives the processes nothing to do. A note names each method that could change its object and never did.
+- `--failures 1`, or `#[Scenario(failures: 1)]`: one call to another system fails, before it did its work or after it, when only the answer got lost. It reaches HTTP, mail and queues of Laravel and Symfony, Guzzle and curl, and `Model::call()` in a fake.
+- What a method returns is compared with its `@return`: `list<int>`, `int<0, 5>` and other types that PHP does not check.
+
 These hid errors:
 
+- Mail that was given to the SMTP transport of Symfony without its `Transport` factory was not recorded.
 - A transaction that adds a row and deletes it again, or changes its unique key, keeps the old key until it ends, in MySQL and in PostgreSQL. Others that add the same key wait for it, so a lock in the database that is taken inside of a transaction can be a deadlock.
 
 ## 0.1.2 (25 December 2026)

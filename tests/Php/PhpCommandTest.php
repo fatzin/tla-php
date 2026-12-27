@@ -132,6 +132,53 @@ final class PhpCommandTest extends TestCase
         self::assertSame(['Example::none()', 'Example::pay()'], $never);
     }
 
+    #[DataProvider('provideWays')]
+    public function testSaysThatNothingChanged(string $more): void
+    {
+        $buy = 'public function buy(): void { if ($this->isOpen) { $this->add(); } } private function add(): void { $this->sold++; } #[Invariant] public function ok(): bool { return $this->sold <= 1; }';
+        $file = $this->writeClass("private int \$sold = 0; private bool \$isOpen = false;{$more}\n{$buy}");
+        [$exitCode, $output] = self::runPhp($file);
+        self::assertSame(0, $exitCode);
+        self::assertStringStartsWith("WARNING: nothing changed in anything that was tried, so only the state at the start was looked at. Nothing below says that it works.\nNo other error found in Example.\n", $output);
+        self::assertStringContainsString('Example::buy() never changed anything, in any state that was reached, though ' . basename($file) . ':', $output);
+        self::assertTrue(self::runJson($file)[1]['nothingChanged']);
+        // Another one does change something, so only a note is left.
+        $file = $this->writeClass("private int \$sold = 0; private bool \$isOpen = false; private bool \$isNew = true;{$more}\n{$buy}\npublic function use(): void { \$this->isNew = false; }");
+        $output = self::runPhp($file)[1];
+        self::assertStringStartsWith("No error found in Example.\n", $output);
+        self::assertStringContainsString('Example::buy() never changed anything', $output);
+        self::assertStringNotContainsString('Example::use() never', $output);
+    }
+
+    #[DataProvider('provideWays')]
+    public function testAClassThatChangesNothingIsNoWarning(string $more): void
+    {
+        [$exitCode, $data] = self::runJson($this->writeClass("private int \$n = 1;{$more}\npublic function get(): int { \$n = \$this->n; \$n++; return \$n; }\n#[Invariant] public function ok(): bool { return \$this->n === 1; }"));
+        self::assertSame([0, false, []], [$exitCode, $data['nothingChanged'], array_filter($data['notes'], static fn (string $note) => str_contains($note, 'never changed'))]);
+    }
+
+    #[DataProvider('provideWays')]
+    public function testComparesWhatMethodsReturnWithTheirPhpDoc(string $more): void
+    {
+        $file = $this->writeClass(<<<PHP
+            private int \$n = 0;{$more}
+            /** @return int<0, 2> */ public function add(): int { \$this->n = min(\$this->n + 1, 2); return \$this->n; }
+            /** @return int<0, 1> */ public function get(): int { return \$this->n; }
+            /** @return non-empty-list<int> */ public function all(): array { return []; }
+            /** @return array<string, int> */ public function named(): array { return ['1' => 1, 'b' => 2]; }
+            /** @return Something<int> */ public function unknown(): array { return []; }
+            /** @return int<0, 1>|null */ public function maybe(): ?int { return null; }
+            #[Invariant] public function ok(): bool { return \$this->n < 3; }
+            PHP);
+        [$exitCode, $data] = self::runJson($file);
+        self::assertSame(0, $exitCode);
+        $told = array_values(array_filter($data['notes'], static fn (string $note) => str_starts_with($note, 'WARNING: ')));
+        sort($told);
+        self::assertCount(2, $told, implode("\n", $told));
+        self::assertMatchesRegularExpression('/^WARNING: Example::all\(\) returned \[\], and its PHPDoc in \S+:\d+ says non-empty-list<int>$/', $told[0]);
+        self::assertMatchesRegularExpression('/^WARNING: Example::get\(\) returned 2, and its PHPDoc in \S+:\d+ says int<0, 1>$/', $told[1]);
+    }
+
     public function testCountsTheStatesInsideTheConstraint(): void
     {
         $members = 'private float $x = 0.0; private int $n = 0; private int $m = 0; public function step(#[Range(0, 30)] int $m): void { $this->n++; $this->m = $m; } #[Constraint] public function small(): bool { return $this->n === 0 || $this->m === 0 && $this->n < 9; }';
