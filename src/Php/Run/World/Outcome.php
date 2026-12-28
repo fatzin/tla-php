@@ -56,8 +56,9 @@ final class Outcome
      * @param array<string, mixed> $world
      * @param array<string, mixed> $start
      * @param array<string, array<string, mixed>> $schema
+     * @param bool $withRefusals also the answers that only refused
      */
-    public static function write(array $world, array $start, array $schema): string
+    public static function write(array $world, array $start, array $schema, bool $withRefusals = false): string
     {
         $outcome = new self($world, $start, $schema);
         $text = [];
@@ -67,18 +68,18 @@ final class Outcome
         ksort($text);
         $records = array_map(static fn (array $values) => self::sort(array_map(static fn (mixed $value) => $outcome->writeValue($value, null, ''), $values)), $world['records']);
         ksort($records);
-        return serialize([array_filter($text), $records, self::sort(array_column($world['queue'], 'name')), self::sort(array_column($world['failed'], 'name')), self::sort(self::listAnswers($world))]);
+        return serialize([array_filter($text), $records, self::sort(array_column($world['queue'], 'name')), self::sort(array_column($world['failed'], 'name')), self::sort(self::listAnswers($world, $withRefusals))]);
     }
 
     /**
-     * The answers of the application, without those that only refused.
+     * The answers of the application, mostly without those that only refused.
      *
      * @param array<string, mixed> $world
      * @return list<string>
      */
-    private static function listAnswers(array $world): array
+    private static function listAnswers(array $world, bool $withRefusals): array
     {
-        return array_values(array_map(static fn (array $answer) => "{$answer['status']} {$answer['to']}", array_filter($world['answers'], static fn (array $answer) => !isset($answer['isRefused']))));
+        return array_values(array_map(static fn (array $answer) => "{$answer['status']} {$answer['to']}", array_filter($world['answers'], static fn (array $answer) => $withRefusals || !isset($answer['isRefused']))));
     }
 
     /**

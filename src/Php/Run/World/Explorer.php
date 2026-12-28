@@ -80,7 +80,7 @@ final class Explorer
     private int $endings = 0;
     /** @var list<array<string, mixed>> where the processes can begin */
     private array $first = [];
-    /** @var array<string, array<string, array{world: array<string, mixed>, cache: array<string, true>}>> how they can end one after the other, by who was left out and by outcome */
+    /** @var array<string, array<string, array{world: array<string, mixed>, whole: array<string, true>, cache: array<string, true>}>> how they can end one after the other, by who was left out and by outcome */
     private array $serial = [];
     private ?Garbage $garbage = null;
     /** The application of a test of the project, where the request begins that the scenario is about. */
@@ -1416,11 +1416,16 @@ final class Explorer
         $state = $this->states[$id];
         $outcome = Outcome::write($state['world'], $this->first[0]['world'], $this->world->database->schema);
         $cache = Outcome::writeCache($state['world'], $this->first[0]['world'], $this->world->database->schema);
+        $whole = Outcome::write($state['world'], $this->first[0]['world'], $this->world->database->schema, withRefusals: true);
         $strange = [];
         foreach ($state['quiet'] === [] ? [[]] : [[], $state['quiet']] as $skipped) {
             $endings = $this->findSerialEndings($skipped);
             if ($endings === null) {
                 return $this->isOrderAsked() ? $this->report('incomplete', 2, 'Not finished: there are too many orders to know whether the processes end as they do one after the other. Use fewer or shorter processes, or raise --max-states or ' . Budget::getOption(), null) : null;
+            }
+            if (!isset($endings[$outcome])) {
+                // Who was refused may have written something small here, such as when its token was last used, which the other one did there.
+                $outcome = array_key_first(array_filter($endings, static fn (array $ending) => isset($ending['whole'][$whole]))) ?? $outcome;
             }
             if (isset($endings[$outcome]) && array_diff_key($cache, $endings[$outcome]['cache']) === []) {
                 return null;
@@ -1477,7 +1482,7 @@ final class Explorer
      * Every way in which the processes can end when none starts before another has finished or died. Jobs count as processes.
      *
      * @param list<string> $skipped names of those that may be left out, each as many times as it is there
-     * @return array<string, array{world: array<string, mixed>, cache: array<string, true>}>|null by outcome, or null when there are too many orders
+     * @return array<string, array{world: array<string, mixed>, whole: array<string, true>, cache: array<string, true>}>|null by outcome, or null when there are too many orders
      */
     private function findSerialEndings(array $skipped): ?array
     {
@@ -1548,6 +1553,7 @@ final class Explorer
             if ($next === [] && array_filter($state['at'], static fn (int $at) => $at >= 0) === []) {
                 $outcome = Outcome::write($state['world'], $this->first[0]['world'], $this->world->database->schema);
                 $endings[$outcome]['world'] ??= $state['world'];
+                $endings[$outcome]['whole'][Outcome::write($state['world'], $this->first[0]['world'], $this->world->database->schema, withRefusals: true)] = true;
                 $endings[$outcome]['cache'] = ($endings[$outcome]['cache'] ?? []) + array_fill_keys(array_keys(Outcome::writeCache($state['world'], $this->first[0]['world'], $this->world->database->schema)), true);
             }
             foreach ($next as $one) {

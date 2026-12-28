@@ -102,6 +102,36 @@ final class PlainAppTest extends TestCase
         self::assertStringStartsWith('No error found', $said);
     }
 
+    /** Who is refused may have been the first to write something small, which the other one does when it comes first. */
+    public function testARefusalAfterASmallWriteIsStillARefusal(): void
+    {
+        $app = sys_get_temp_dir() . '/tla-refusal-' . bin2hex(random_bytes(4));
+        mkdir($app);
+        $page = static fn (string $ignore) => "<?php\n\$db = new PDO('mysql:host=db', '', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);\n\$db->exec('UPDATE tokens SET used = 1 WHERE id = 1');\n"
+            . "if (\$db->query('SELECT COUNT(*) FROM links')->fetchColumn() > 0 || \$db->exec(\"INSERT{$ignore} INTO links (url) VALUES ('a')\") === 0) { http_response_code(422); echo 'taken'; }\n";
+        $scenario = static fn (string $unique) => "#[Scenario] final class Adds
+            {
+                public function setUp(): void
+                {
+                    Model::table('tokens', ['id' => 'integer', 'used' => 'integer']);
+                    Model::table('links', ['id' => 'integer', 'url' => 'string']{$unique});
+                    Model::insert('tokens', ['id' => 1, 'used' => 0]);
+                }
+                #[Process(times: 2)] public function add(App \$app): void { \$app->post('/index.php'); }
+            }";
+        try {
+            file_put_contents("{$app}/index.php", $page(' IGNORE'));
+            $right = $this->runScenario($app, $scenario(", unique: [['url']]"));
+            file_put_contents("{$app}/index.php", $page(''));
+            $wrong = $this->runScenario($app, $scenario(''));
+        } finally {
+            unlink("{$app}/index.php");
+            rmdir($app);
+        }
+        self::assertStringStartsWith('No error found', $right);
+        self::assertStringContainsString("They got in each other's way", $wrong);
+    }
+
     /** Without a framework nothing makes the services of a request, so nothing could give another one. */
     public function testRefusesToBindForAPage(): void
     {

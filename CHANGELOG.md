@@ -14,6 +14,7 @@ New:
 
 These hid errors, or showed some that were not there:
 
+- One of two requests was refused, as it is when they come one after the other, but had been the first to write something small, such as when its token was last used: that was told as an error.
 - A row that was there before, with the number of a new row in another table, was taken for the new one, so an ending could look as if no serial order had it.
 - A request that was refused, and before that only wrote what was there already, such as the time when a token was last used, counted as one that changed something.
 - Mail that was given to the SMTP transport of Symfony without its `Transport` factory was not recorded.
