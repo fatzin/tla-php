@@ -231,6 +231,29 @@ final class DatabaseTest extends TestCase
         }
     }
 
+    /** What MySQL 8.4 answered: it sorts an ENUM by the place in its list, and compares it as a text. */
+    public function testSortsAnEnumByItsPlaceAndComparesItAsAText(): void
+    {
+        $database = new Database();
+        $column = static fn (array $more): array => $more + ['type' => 'string', 'nullable' => true, 'default' => null, 'unsigned' => false, 'scale' => 0];
+        $database->declare('k', ['id' => $column(['type' => 'int']), 'kind' => $column(['allowed' => ['small', 'medium', 'large']])], 'id');
+        $database->run(1, Sql::parse("INSERT INTO k (id, kind) VALUES (1, 'medium'), (2, 'large'), (3, 'small'), (4, NULL), (5, 'medium')"));
+        foreach ([
+            'SELECT id FROM k ORDER BY kind, id' => [4, 3, 1, 5, 2],
+            'SELECT id FROM k ORDER BY kind DESC, id' => [2, 1, 5, 3, 4],
+            'SELECT id, kind AS q FROM k ORDER BY q, id' => [4, 3, 1, 5, 2],
+            'SELECT id FROM (SELECT id, kind FROM k) t ORDER BY kind, id' => [4, 3, 1, 5, 2],
+            "SELECT id FROM k ORDER BY CONCAT(kind, ''), id" => [4, 2, 1, 5, 3],
+            "SELECT id FROM k WHERE kind > 'medium' ORDER BY id" => [3],
+            "SELECT id FROM k WHERE kind < 'medium' ORDER BY id" => [2],
+        ] as $sql => $expected) {
+            self::assertSame($expected, array_column($database->run(1, Sql::parse($sql)), 'id'), $sql);
+        }
+        self::assertSame([['a' => 'large', 'b' => 'small']], $database->run(1, Sql::parse('SELECT MIN(kind) AS a, MAX(kind) AS b FROM k')));
+        self::assertSame([['ids' => '4,3,1,5,2']], $database->run(1, Sql::parse('SELECT GROUP_CONCAT(id ORDER BY kind, id) AS ids FROM k')));
+        self::assertSame([3, 5, 2, 1, 4], array_column($database->run(1, Sql::parse('SELECT id, ROW_NUMBER() OVER (ORDER BY kind, id) AS n FROM k ORDER BY id')), 'n'));
+    }
+
     private function makeTables(): Database
     {
         $column = static fn (string $type, array $more = []): array => $more + ['type' => $type, 'nullable' => true, 'default' => null, 'unsigned' => false, 'scale' => 2];

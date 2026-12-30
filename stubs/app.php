@@ -1828,8 +1828,13 @@ final class Tables
     /** What the database keeps in a column, from the words that Doctrine declares it with. */
     private static function describe(object $column, object $platform): array
     {
-        $sql = strtolower($column->getColumnDefinition() ?? $column->getType()->getSQLDeclaration($column->toArray(), $platform));
-        $match = [];
+        $written = $column->getColumnDefinition() ?? $column->getType()->getSQLDeclaration($column->toArray(), $platform);
+        $sql = strtolower($written);
+        $match = $allowed = [];
+        if (preg_match('/^\s*enum\s*\(((?:[^\')]|\'(?:[^\']|\'\')*\')*)\)/i', $written, $match) === 1) {
+            preg_match_all('/\'((?:[^\']|\'\')*)\'/', $match[1], $allowed);
+            $allowed = array_map(fn ($one) => str_replace("''", "'", $one), $allowed[1]);
+        }
         preg_match('/^([a-z ]+?)(?:\s*\((\d+)(?:,\s*(\d+))?\))?(?:\s+(?:unsigned|with|without|charset|character|collate|comment|not|null|default|generated|auto_increment|identity)\b.*|\s*)$/s', $sql, $match);
         $type = $match[1] ?? $sql;
         $size = $match[2] ?? null;
@@ -1854,6 +1859,7 @@ final class Tables
             $default = (int) $default;
         }
         return ['type' => $kind, 'nullable' => !$column->getNotnull(), 'default' => $default, 'unsigned' => str_contains($sql, 'unsigned'), 'scale' => $kind === 'decimal' ? (int) ($match[3] ?? 0) : 0]
+            + ($allowed === [] ? [] : ['allowed' => $allowed])
             + \TlaPhp\column_size($type === 'tinyint' && $size === '1' ? 'tinyint' : $type, $size);
     }
 }

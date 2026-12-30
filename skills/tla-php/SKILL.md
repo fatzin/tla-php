@@ -59,7 +59,7 @@ A counterexample shows that the code **and your assumptions** can break your rul
 3. **See it in the real code.** Write a test or a script that runs the application's own code, with its real framework and a database of tests, and shows the wrong
    result. It is not against production. When you cannot, say so: you have a finding of a model.
 4. **Does the fix take something away?** Ask what the old code protected: who may see or do what, what is kept apart for each user, validation, limits, locks, inputs that
-   work today. Run the tests of the project, and a few calls next to the one that failed. Never remove a check to make a scenario pass.
+   work today. Run the tests of the project, and a few calls next to the one that failed, with other kinds of data too ("Try the fix on other data" below). Never remove a check to make a scenario pass.
 
 A `WARNING` about the queue and a message that starts with "Cannot go on" are places to look, and not bugs by themselves. To find no bug is a good result.
 Report nothing to the maintainers of a project without the user's yes.
@@ -198,11 +198,30 @@ You may not change the code? Bind a subclass with the corrected method, and run 
 
 A transaction alone fixes no check before a write. For another system: an idempotency key, and a row that says "started" before the call.
 
+## Try the fix on other data
+
+A scenario says nothing about data that it does not have. A fix that passes with an `int` id can lose rows with another kind of id that the old code read correctly. So before you call a fix
+done, and also when you look for bugs in a package, list what the code **assumes** about its data, add a case that breaks each assumption, and run the old and the new code on all of them: a
+case that only the new code gets wrong is a bug of the fix.
+
+- **Kinds of ids and keys**: two columns; a relation as a part of the id; a UUID that is an object in PHP and bytes in the table; text such as `0e1` and `0e2`, which `==` takes for the same
+  number; an integer above 2^53; `0` and negative ones; an `ENUM`.
+- **Sorted one way, compared another way**: a loop that goes on "after the last one" needs `ORDER BY` and `>` to agree. For an `ENUM` of MySQL they do not: it is sorted by position and
+  compared as text. A `FLOAT` column is not equal to the number that PHP read from it. What sorts in PHP may sort differently in the database (upper case, accents).
+- **The type of a parameter**: a value that is sent back to the database needs the type of its column. Find where the type comes from, and what happens when it is null: in Doctrine
+  `getTypeOfField()` is null for a relation, so its id is sent as text.
+- **Loops over pages**: more rows than one page, exactly one page, a page of 1, no rows, and rows that somebody adds or deletes in between. Does the loop end when a page comes twice?
+- **What a missing row does**: when "not seen" means "delete it", the code has to stop with an error if it cannot be sure that it saw everything.
+- **What the project allows**: read its docs and its mapping for what it supports, and leave out what the framework refuses anyway.
+
+Use a small page size and five to seven rows, so that each case is quick. TLA-PHP follows MySQL for an `ENUM` and for bytes, but repeat what you find on the real database.
+
 ## What to tell the user
 
 - What was checked: which actions, how many at a time, with crashes or not. "No error found" holds for these, and for nothing else.
 - For a bug: the story in two or three sentences (who reads what, who writes when), the lines, what a customer would see, and the fix with the result of the run after it.
 - Whether you saw it only in the model, or in a run of the real code too, and how. A counterexample is a good reason to look, and no observation of production.
 - Why it could be on purpose, and what you found about that.
+- Which kinds of data were tried (ids, page sizes, empty tables), and which were not.
 - What you had to fake or leave out, and the notes of the report that matter.
 - Never call code correct because a scenario passes that you did not see fail.

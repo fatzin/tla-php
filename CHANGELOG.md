@@ -11,12 +11,14 @@ New:
 - The report starts with a warning when nothing changed in anything that was tried: a class whose methods never got past an `if`, or a scenario whose `setUp()` gives the processes nothing to do. A note names each method that could change its object and never did.
 - `--failures 1`, or `#[Scenario(failures: 1)]`: one call to another system fails, before it did its work or after it, when only the answer got lost. It reaches HTTP, mail and queues of Laravel and Symfony, Guzzle and curl, and `Model::call()` in a fake.
 - What a method returns is compared with its `@return`: `list<int>`, `int<0, 5>` and other types that PHP does not check.
+- The skill for coding agents says how to try a fix on other data: kinds of ids, what is sorted one way and compared another way, types of parameters, and loops over pages.
 
 These hid errors, or showed some that were not there:
 
 - One of two requests was refused, as it is when they come one after the other, but had been the first to write something small, such as when its token was last used: that was told as an error.
 - A row that was there before, with the number of a new row in another table, was taken for the new one, so an ending could look as if no serial order had it.
 - A request that was refused, and before that only wrote what was there already, such as the time when a token was last used, counted as one that changed something.
+- MySQL sorts an `ENUM` by the place of its values in the list and compares it as a text. Both were done as a text, so code that reads in batches after the last value seemed right, where it misses rows.
 - Mail that was given to the SMTP transport of Symfony without its `Transport` factory was not recorded.
 - A transaction that adds a row and deletes it again, or changes its unique key, keeps the old key until it ends, in MySQL and in PostgreSQL. Others that add the same key wait for it, so a lock in the database that is taken inside of a transaction can be a deadlock.
 

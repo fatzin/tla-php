@@ -232,6 +232,40 @@ final class SymfonyAppTest extends TestCase
         }
     }
 
+    /** Code that goes on after the last value of a batch misses rows with an ENUM: MySQL sorts it by its place in the list, and compares it as a text. */
+    public function testKnowsTheOrderOfAnEnumOfDoctrine(): void
+    {
+        $text = $this->run_(<<<'PHP'
+            <?php
+            use App\Entity\Shirt;
+            use TlaPhp\Php\{App, Model, Rows};
+            use TlaPhp\Php\Attribute\{AtEnd, Process, Scenario};
+
+            #[Scenario] final class Batches
+            {
+                public function setUp(): void
+                {
+                    foreach (['Extra, large (XL)', 'small', 'medium'] as $i => $size) {
+                        Rows::add(Shirt::class, ['id' => $i + 1, 'size' => $size]);
+                    }
+                    Rows::add(Shirt::class, ['id' => 9]);
+                }
+                #[Process] public function read(App $app): void
+                {
+                    $em = $app->service('doctrine')->getManager();
+                    $sizes = fn (string $dql) => array_column($em->createQuery($dql)->getArrayResult(), 'size');
+                    Model::record('sorted', implode('|', $sizes('SELECT s.size FROM App\Entity\Shirt s WHERE s.id < 9 ORDER BY s.size')));
+                    Model::record('after', implode('|', $sizes("SELECT s.size FROM App\Entity\Shirt s WHERE s.id < 9 AND s.size > 'small'")));
+                }
+                #[AtEnd] public function isLikeMySql(): bool
+                {
+                    return Model::recorded('sorted') === ['small|medium|Extra, large (XL)'] && Model::recorded('after') === [''];
+                }
+            }
+            PHP);
+        self::assertStringStartsWith('No error found in Batches', $text);
+    }
+
     /** An entity with InheritanceType has rows in the tables of its parents, or a column that says which class it is. */
     public function testFillsInTheRowsOfEntitiesThatInherit(): void
     {

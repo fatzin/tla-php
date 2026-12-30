@@ -382,8 +382,8 @@ class Database
             if (!isset($row[$id])) {
                 return $rows;
             }
-            if ($last !== null && static::compare($last, $row[$id], $kind) > 0) {
-                uasort($rows, static fn (array $a, array $b) => static::compare($a[$id] ?? null, $b[$id] ?? null, $kind));
+            if ($last !== null && static::order($last, $row[$id], $kind) > 0) {
+                uasort($rows, static fn (array $a, array $b) => static::order($a[$id] ?? null, $b[$id] ?? null, $kind));
                 return $rows;
             }
             $last = $row[$id];
@@ -1346,7 +1346,7 @@ class Database
         uasort($envs, function (array $a, array $b) use ($order, $kinds, $process): int {
             foreach ($order as $i => [$expression, $direction]) {
                 [$x, $y] = [$this->evaluate($expression, $a, $process), $this->evaluate($expression, $b, $process)];
-                $result = $x === null || $y === null ? $this->nulls * (($x !== null) <=> ($y !== null)) : static::compare($x, $y, $kinds[$i]);
+                $result = $x === null || $y === null ? $this->nulls * (($x !== null) <=> ($y !== null)) : static::order($x, $y, $kinds[$i]);
                 if ($result !== 0) {
                     return $direction === 'desc' ? -$result : $result;
                 }
@@ -1906,6 +1906,16 @@ class Database
         return (is_string($a) ? (float) $a : $a) <=> (is_string($b) ? (float) $b : $b);
     }
 
+    /** What ORDER BY says of two values. MySQL sorts an ENUM by the place of its values in the type, but compares it as a text. */
+    protected static function order(mixed $a, mixed $b, ?string $kind): int
+    {
+        if ($kind !== null && str_starts_with($kind, 'enum:')) {
+            $places = array_flip(json_decode(substr($kind, 5), true, flags: JSON_THROW_ON_ERROR));
+            return ($places[$a] ?? -1) <=> ($places[$b] ?? -1);
+        }
+        return static::compare($a, $b, $kind);
+    }
+
     /** A time as a text that sorts, whatever way it was written in. */
     protected static function toTime(string $kind, string $text): string
     {
@@ -1954,7 +1964,7 @@ class Database
                     'date_add', 'date_sub', 'adddate', 'subdate', 'date_trunc' => 'time',
                     'lower', 'upper', 'concat' => $this->kindOfAll($e[2], $env, false) === 'exact' ? 'exact' : null,
                     'if' => $this->kindOfAll(array_slice($e[2], 1), $env, true),
-                    'nullif' => $this->kindOf($e[2][0], $env),
+                    'nullif' => $this->kindOfAll([$e[2][0]], $env, true),
                     'coalesce', 'ifnull', 'greatest', 'least', 'min', 'max' => $this->kindOfAll($e[2], $env, true),
                     'cast' => match ($e[2][1][1]) { 'binary' => 'exact', 'date' => 'date', 'datetime', 'timestamp', 'timestamptz' => 'time', default => null },
                     default => null,
@@ -1974,6 +1984,8 @@ class Database
     protected function kindOfAll(array $expressions, array $env, bool $isResult): ?string
     {
         $kinds = array_map(fn (array $e) => $this->kindOf($e, $env), array_filter($expressions, static fn (array $e) => $e[0] !== '*' && !($e[0] === 'val' && $e[1] === null)));
+        // Anywhere but in ORDER BY, an ENUM is a text.
+        $kinds = array_map(static fn (?string $kind) => $kind === null || str_starts_with($kind, 'enum:') ? null : $kind, $kinds);
         foreach (['text', 'exact'] as $kind) {
             if (in_array($kind, $kinds, true)) {
                 return $kind;
@@ -1991,6 +2003,7 @@ class Database
             ($column['isExact'] ?? false) || ($column['isJson'] ?? false) => 'exact',
             $column['type'] === 'datetime' => 'time',
             $column['type'] === 'date' => 'date',
+            isset($column['allowed']) => 'enum:' . json_encode($column['allowed'], JSON_THROW_ON_ERROR),
             default => null,
         };
     }
